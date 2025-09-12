@@ -1,0 +1,13 @@
+# Dependencies
+/node_modules
+
+# Uploaded files from users
+/uploads
+
+# Environment variables and secrets (DO NOT UPLOAD)
+.env
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*

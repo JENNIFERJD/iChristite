@@ -1,0 +1,935 @@
+
+<!-- Save as public/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Caprae Capital · InterviewPro Admin</title>
+
+  <!-- Quill -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.snow.min.css" rel="stylesheet">
+
+  <style>
+    /* THEME: greyish-black style */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f6f6f7; color: #111827; }
+    .container { max-width: 1100px; margin: 28px auto; padding: 18px; }
+    .card { background: #fff; border-radius: 8px; padding: 18px; border: 1px solid #e6e6e6; margin-bottom: 16px; box-shadow: 0 4px 16px rgba(16,24,40,0.03); }
+    .header { background:#111827; color:white; padding:18px; border-radius:8px; text-align:center; margin-bottom:18px; }
+    .logo { font-weight:800; font-size:22px; }
+    .tagline { color: #d1d5db; margin-top:6px; font-size:13px; }
+
+    label{display:block;margin-bottom:6px;font-weight:600;color:#111827}
+    input,select,textarea{width:100%;padding:10px;border-radius:6px;border:1px solid #d1d5db;font-size:14px}
+    input:focus,select:focus,textarea:focus{outline:none;border-color:#1f2937;box-shadow:0 0 0 3px rgba(17,24,39,0.06)}
+    .btn{background:#111827;color:white;border:none;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:700;display:inline-flex;gap:8px;align-items:center}
+    .btn:hover{opacity:.95}
+    .btn-secondary{background:#6b7280}
+    .btn-ghost{background:transparent;border:1px solid #e6e6e6;color:#111827}
+    .btn-small{padding:6px 10px;font-size:13px;border-radius:6px}
+    .flex{display:flex;gap:12px;align-items:center}
+    .hidden{display:none!important}
+    .notification{position:fixed;top:18px;right:18px;padding:12px 16px;border-radius:6px;background:#10b981;color:#fff;transform:translateX(320px);transition:transform .3s;z-index:9999}
+    .notification.show{transform:translateX(0)}
+    .notification.error{background:#ef4444}
+
+    /* Dashboard */
+    .dashboard-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+    .filter-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+    .stat-card{background:#fafafa;border:1px solid #f0f0f0;padding:12px;border-radius:8px;text-align:center}
+    .stat-number{font-weight:800;font-size:20px}
+
+    .interviews-grid{display:grid;gap:12px}
+    .interview-card{padding:12px;border-radius:8px;border:1px solid #eaeaea;background:white}
+    .interview-header{display:flex;justify-content:space-between;gap:12px;align-items:center}
+    .status{padding:6px 10px;border-radius:12px;font-weight:700;font-size:12px}
+    .status.pending{background:#fff3cd;color:#92400e}
+    .status.completed{background:#d1fae5;color:#065f46}
+
+    /* Create interview */
+    .questions-list{display:grid;gap:10px;margin-top:12px}
+    .question-item{border:1px solid #eef0f6;padding:10px;border-radius:8px;background:#fff}
+    .question-controls{display:flex;gap:8px;justify-content:flex-end}
+
+    /* Email preview */
+    #email-preview{border-radius:8px;border:1px solid #eee;overflow:hidden;margin-top:10px}
+    .email-header{display:flex;align-items:center;gap:12px;padding:12px;background:#fafafa;border-bottom:1px solid #eee}
+    .email-header img{height:44px;border-radius:6px}
+    .email-body{padding:18px;background:#fff;min-height:220px}
+    .email-cta{text-align:center;margin:18px 0}
+    .cta-button{display:inline-block;background:#111827;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:800}
+    .raw-link{word-break:break-all;color:#111827;background:#f7f7f9;padding:6px;border-radius:6px;font-family:monospace;display:block;margin-top:10px}
+
+    /* Quill */
+    .ql-toolbar{border-radius:6px 6px 0 0}
+    .ql-container{border-radius:0 0 6px 6px}
+    .ql-editor{min-height:180px}
+
+    @media(max-width:720px){
+      .dashboard-header{flex-direction:column;align-items:flex-start}
+      .filter-bar{flex-direction:column}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header card">
+      <div class="logo">Caprae Capital · InterviewPro</div>
+      <div class="tagline">Candidate Interviews — Admin Panel</div>
+    </div>
+
+    <!-- Login -->
+    <div id="login-page" class="card">
+      <h2 style="margin-bottom:12px">Admin Login</h2>
+      <div style="margin-bottom:12px">
+        <label>Email</label>
+        <input id="admin-email" type="email" value="admin@interviewpro.com" />
+      </div>
+      <div style="margin-bottom:12px">
+        <label>Password</label>
+        <input id="admin-password" type="password" value="admin123" />
+      </div>
+      <div>
+        <button id="login-btn" class="btn">🔐 Login</button>
+      </div>
+      <p style="color:#6b7280;margin-top:12px">Demo: admin@interviewpro.com / admin123</p>
+    </div>
+
+    <!-- Main app -->
+    <div id="main-app" class="hidden">
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div class="flex">
+          <button id="nav-dashboard" class="btn btn-small nav-btn active">📊 Dashboard</button>
+          <button id="nav-create" class="btn btn-small nav-btn">➕ Create Interview</button>
+          <button id="nav-email" class="btn btn-small nav-btn">📧 Email</button>
+        </div>
+        <div class="flex">
+          <div style="color:#10b981;font-weight:700">✅ admin</div>
+          <button id="logout-btn" class="btn btn-secondary btn-small">Logout</button>
+        </div>
+      </div>
+
+      <!-- Dashboard page -->
+      <div id="dashboard-page" class="card">
+        <div class="dashboard-header">
+          <div>
+            <h2 style="margin:0">Dashboard</h2>
+            <div style="color:#6b7280;margin-top:4px">Manage interviews & recordings</div>
+          </div>
+          <div class="filter-bar">
+            <select id="filter-type"><option value="">All Types</option><option value="intern">Intern</option><option value="job">Job</option></select>
+            <select id="filter-role"><option value="">All Roles</option><option value="frontend">Frontend</option><option value="backend">Backend</option><option value="pe-intern">PE Intern</option><option value="ml">ML</option></select>
+            <input id="search-box" type="text" placeholder="Search candidate name or email" style="min-width:220px" />
+            <button id="reset-filters" class="btn-secondary btn-small">Reset</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-number" id="total-interviews">0</div><div style="color:#6b7280">Total Interviews</div></div>
+          <div class="stat-card"><div class="stat-number" id="completed-interviews">0</div><div style="color:#6b7280">Completed</div></div>
+          <div class="stat-card"><div class="stat-number" id="pending-interviews">0</div><div style="color:#6b7280">Pending</div></div>
+          <div class="stat-card"><div class="stat-number" id="total-candidates">0</div><div style="color:#6b7280">Candidates</div></div>
+        </div>
+
+        <div id="empty-state" style="text-align:center;padding:40px;color:#6b7280">
+          <div style="font-size:48px;opacity:.2">📋</div>
+          <h3>No interviews yet</h3>
+          <p>Create an interview to get started</p>
+        </div>
+
+        <div id="interviews-list" class="interviews-grid"></div>
+      </div>
+
+      <!-- Create interview page -->
+      <div id="create-page" class="card hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <h3 style="margin:0">Create Interview</h3>
+          <div class="flex">
+            <button id="back-to-dash" class="btn-secondary btn-small">← Back</button>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
+          <div><label>Interview Title</label><input id="interview-title" placeholder="e.g., Frontend Screening"/></div>
+          <div><label>Type</label><select id="interview-type"><option value="">-- Select --</option><option value="intern">Intern</option><option value="job">Job</option></select></div>
+          <div><label>Role</label><select id="interview-role"><option value="">-- Select --</option><option value="frontend">Frontend</option><option value="backend">Backend</option><option value="pe-intern">PE Intern</option><option value="ml">ML Engineer</option></select></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px">
+          <div><label>Candidate Name</label><input id="candidate-name-create" placeholder="Full name"/></div>
+          <div><label>Candidate Email</label><input id="candidate-email-create" type="email" placeholder="candidate@example.com"/></div>
+        </div>
+
+        <hr style="margin:16px 0;border:none;border-top:1px solid #eef0f6" />
+
+        <div><label>Intro Video (common) — Drive or YouTube</label><input id="intro-link" placeholder="https://drive.google.com/file/d/xxx/..." /></div>
+
+        <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+          <input id="new-question-url" placeholder="Add question video link (Drive or YouTube)" style="flex:1" />
+          <button id="add-question" class="btn btn-small">+ Add</button>
+        </div>
+
+        <div class="questions-list" id="questions-list"></div>
+
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+          <button id="generate-link" class="btn">Generate Candidate Link</button>
+          <small style="color:#6b7280">Generates a personalized one-time link for the candidate</small>
+        </div>
+
+        <div id="generated-link-box" class="hidden" style="margin-top:12px">
+          <label>Generated Candidate Link</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input id="generated-link" readonly style="font-family:monospace;background:#f7f7fb"/>
+            <button id="copy-link" class="btn-secondary btn-small">Copy</button>
+            <button id="open-link" class="btn-small btn-ghost">Open</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Email page -->
+      <div id="email-page" class="card hidden">
+        <h3>Email Invitation</h3>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
+          <div><label>Candidate Name</label><input id="candidate-name-email" /></div>
+          <div><label>Candidate Email</label><input id="candidate-email-email" type="email" /></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px">
+          <div><label>Job Role</label><select id="job-role-email"><option value="">-- Select --</option><option value="frontend">Frontend</option><option value="backend">Backend</option><option value="pe-intern">PE Intern</option><option value="ml">ML Engineer</option></select></div>
+          <div><label>Position Type</label><select id="position-type-email"><option value="job">Full-time</option><option value="intern">Intern</option></select></div>
+        </div>
+
+        <div style="margin-top:12px">
+          <label>Email Subject</label>
+          <input id="email-subject" placeholder="Interview Invitation"/>
+        </div>
+
+        <div style="margin-top:12px">
+          <label>Email Preview & Editor</label>
+          <div id="email-preview">
+            <div class="email-header">
+              <div style="display:flex;align-items:center;gap:12px">
+                <img id="preview-logo" src="" alt="logo" style="display:none"/>
+                <div>
+                  <div id="preview-title" style="font-weight:800">Interview Invitation</div>
+                  <div id="preview-subtitle" style="color:#6b7280;font-size:13px">Caprae Capital</div>
+                </div>
+              </div>
+              <div id="preview-date" style="color:#6b7280;font-size:13px"></div>
+            </div>
+            <div class="email-body">
+              <div id="email-editor"></div>
+              <div id="email-cta-container" class="email-cta hidden">
+                <a id="email-cta-button" class="cta-button" href="#" target="_blank">Start Your Interview</a>
+                <div><span id="email-raw-link" class="raw-link"></span></div>
+              </div>
+            </div>
+            <div style="padding:12px;color:#6b7280;text-align:center;font-size:13px">This is an automated mail from Caprae Capital</div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+          <button id="generate-from-create" class="btn">Load from last generated</button>
+          <button id="send-email" class="btn btn-small">📧 Send Email</button>
+          <button id="clear-email" class="btn-secondary btn-small">Clear</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="notification" class="notification"><span id="notification-text"></span></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.min.js"></script>
+
+  <script>
+  (function(){
+    'use strict';
+    /********************** CONFIG **********************/
+    // Set to your hosted logo URL (public). If empty, preview shows text only.
+    const LOGO_URL = ""; // <-- set to e.g. "https://cdn.example.com/caprae-logo.png"
+
+    // Base domain for personalized links (as requested).
+    // This will be used as the visible link in email and generated link (not used to actually host in this demo).
+    const BASE_DOMAIN = "https://capraecapital.com"; // personalized link format: BASE_DOMAIN/{slug}-{token}
+    /*****************************************************/
+
+    // DOM
+    const loginPage = document.getElementById('login-page');
+    const mainApp = document.getElementById('main-app');
+    const notification = document.getElementById('notification');
+    const notifText = document.getElementById('notification-text');
+
+    // nav
+    const navDashboard = document.getElementById('nav-dashboard');
+    const navCreate = document.getElementById('nav-create');
+    const navEmail = document.getElementById('nav-email');
+    const logoutBtn = document.getElementById('logout-btn');
+
+    // pages
+    const dashboardPage = document.getElementById('dashboard-page');
+    const createPage = document.getElementById('create-page');
+    const emailPage = document.getElementById('email-page');
+
+    // Dashboard elements
+    const filterType = document.getElementById('filter-type');
+    const filterRole = document.getElementById('filter-role');
+    const searchBox = document.getElementById('search-box');
+    const resetFilters = document.getElementById('reset-filters');
+    const interviewsList = document.getElementById('interviews-list');
+    const emptyState = document.getElementById('empty-state');
+    const totalInterviewsEl = document.getElementById('total-interviews');
+    const completedInterviewsEl = document.getElementById('completed-interviews');
+    const pendingInterviewsEl = document.getElementById('pending-interviews');
+    const totalCandidatesEl = document.getElementById('total-candidates');
+
+    // Create
+    const backToDash = document.getElementById('back-to-dash');
+    const interviewTitle = document.getElementById('interview-title');
+    const interviewType = document.getElementById('interview-type');
+    const interviewRole = document.getElementById('interview-role');
+    const candidateNameCreate = document.getElementById('candidate-name-create');
+    const candidateEmailCreate = document.getElementById('candidate-email-create');
+    const introLinkInput = document.getElementById('intro-link');
+    const newQuestionUrlInput = document.getElementById('new-question-url');
+    const addQuestionBtn = document.getElementById('add-question');
+    const questionsList = document.getElementById('questions-list');
+    const generateLinkBtn = document.getElementById('generate-link');
+    const generatedLinkBox = document.getElementById('generated-link-box');
+    const generatedLinkInput = document.getElementById('generated-link');
+    const copyLinkBtn = document.getElementById('copy-link');
+    const openLinkBtn = document.getElementById('open-link');
+
+    // Email
+    const candidateNameEmail = document.getElementById('candidate-name-email');
+    const candidateEmailEmail = document.getElementById('candidate-email-email');
+    const jobRoleEmail = document.getElementById('job-role-email');
+    const positionTypeEmail = document.getElementById('position-type-email');
+    const emailSubjectInput = document.getElementById('email-subject');
+    const previewTitle = document.getElementById('preview-title');
+    const previewSubtitle = document.getElementById('preview-subtitle');
+    const previewLogo = document.getElementById('preview-logo');
+    const previewDate = document.getElementById('preview-date');
+    const emailCtaContainer = document.getElementById('email-cta-container');
+    const emailCtaButton = document.getElementById('email-cta-button');
+    const emailRawLink = document.getElementById('email-raw-link');
+    const generateFromCreateBtn = document.getElementById('generate-from-create');
+    const sendEmailBtn = document.getElementById('send-email');
+    const clearEmailBtn = document.getElementById('clear-email');
+
+    // login
+    const loginBtn = document.getElementById('login-btn');
+    const adminEmailInput = document.getElementById('admin-email');
+    const adminPasswordInput = document.getElementById('admin-password');
+
+    // Quill editor
+    let quill = null;
+
+    // Local state
+    let questions = []; // {id, rawUrl, embedUrl, type}
+    let lastGeneratedToken = null;
+
+    // helpers
+    function showNotification(msg, type='success') {
+      notifText.textContent = msg;
+      notification.className = `notification show ${type}`;
+      setTimeout(()=> notification.classList.remove('show'), 3600);
+    }
+    function slugify(name) {
+      return name.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'');
+    }
+    function generateToken(){ return Math.random().toString(36).slice(2,10); }
+
+    // convert links to embed (YouTube & Drive & fallback)
+    function convertToEmbedUrl(url){
+      if(!url) return null;
+      url = url.trim();
+      // youtube id
+      const yt = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|v\/))([A-Za-z0-9_-]{11})/);
+      if(yt && yt[1]) return { type:'youtube', raw:url, embed:`https://www.youtube.com/embed/${yt[1]}` };
+      // drive id
+      const dm = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if(dm && dm[1]) return { type:'drive', raw:url, embed:`https://drive.google.com/file/d/${dm[1]}/preview` };
+      // drive id param
+      const dp = url.match(/id=([a-zA-Z0-9_-]+)/);
+      if(dp && dp[1]) return { type:'drive', raw:url, embed:`https://drive.google.com/file/d/${dp[1]}/preview` };
+      // already /preview
+      if(url.includes('/preview')) return { type:'drive', raw:url, embed:url };
+      // fallback
+      if(url.startsWith('http')) return { type:'other', raw:url, embed:url };
+      return null;
+    }
+
+    // render question list
+    function renderQuestions() {
+      questionsList.innerHTML = '';
+      if(!questions.length){
+        questionsList.innerHTML = `<div style="color:#6b7280">No questions added yet</div>`;
+        return;
+      }
+      questions.forEach((q, idx) => {
+        const div = document.createElement('div');
+        div.className = 'question-item';
+        div.dataset.id = q.id;
+        div.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><strong>Question ${idx+1}</strong></div>
+            <div class="question-controls">
+              <button data-action="edit" data-id="${q.id}" class="btn-small btn-ghost">Edit</button>
+              <button data-action="delete" data-id="${q.id}" class="btn-small btn-ghost">Delete</button>
+            </div>
+          </div>
+          <div id="embed-${q.id}" style="margin-top:8px"></div>
+        `;
+        questionsList.appendChild(div);
+        const embedContainer = document.getElementById(`embed-${q.id}`);
+        if(q.embedUrl){
+          const iframe = document.createElement('iframe');
+          iframe.src = q.embedUrl;
+          iframe.width = '100%';
+          iframe.height = 220;
+          iframe.style.border = '0';
+          iframe.style.borderRadius = '6px';
+          embedContainer.appendChild(iframe);
+        } else {
+          embedContainer.textContent = q.rawUrl;
+        }
+      });
+      // handlers
+      questionsList.querySelectorAll('[data-action]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          const action = e.currentTarget.getAttribute('data-action');
+          const id = e.currentTarget.getAttribute('data-id');
+          if(action === 'edit') startEditQuestion(id);
+          if(action === 'delete') removeQuestion(id);
+        });
+      });
+    }
+
+    function addQuestion(rawUrl){
+      const parsed = convertToEmbedUrl(rawUrl);
+      if(!parsed) { showNotification('Invalid link', 'error'); return false; }
+      const id = 'q_' + Math.random().toString(36).slice(2,9);
+      questions.push({ id, rawUrl: parsed.raw, embedUrl: parsed.embed, type: parsed.type });
+      renderQuestions();
+      return true;
+    }
+    function removeQuestion(id){ questions = questions.filter(q=>q.id!==id); renderQuestions(); }
+    function startEditQuestion(id){
+      const item = Array.from(questionsList.children).find(c => c.dataset.id === id);
+      if(!item) return;
+      const embedContainer = item.querySelector(`#embed-${id}`);
+      const current = questions.find(q=>q.id===id);
+      embedContainer.innerHTML = `<div style="display:flex;gap:8px"><input id="edit-url-${id}" type="url" style="flex:1" value="${current.rawUrl}"><button id="save-${id}" class="btn-small btn">Save</button><button id="cancel-${id}" class="btn-small btn-secondary">Cancel</button></div>`;
+      document.getElementById(`save-${id}`).addEventListener('click', ()=>{
+        const newUrl = document.getElementById(`edit-url-${id}`).value.trim();
+        const parsed = convertToEmbedUrl(newUrl);
+        if(!parsed) return showNotification('Invalid link', 'error');
+        questions = questions.map(q=> q.id===id ? { id, rawUrl: parsed.raw, embedUrl: parsed.embed, type: parsed.type} : q);
+        renderQuestions();
+      });
+      document.getElementById(`cancel-${id}`).addEventListener('click', ()=> renderQuestions());
+    }
+
+    // Save interview to localStorage + server placeholder (server also will have interview records on upload)
+    function saveInterview(token, arrRaw, details){
+      // store client-side for listing (server uploads will save actual recordings)
+      localStorage.setItem('interview_' + token, JSON.stringify(arrRaw));
+      localStorage.setItem('interview_details_' + token, JSON.stringify(details));
+    }
+
+    // load dashboard from localStorage
+    function loadDashboard(){
+      const items = [];
+      for(let i=0;i<localStorage.length;i++){
+        const key = localStorage.key(i);
+        if(!key) continue;
+        if(key.startsWith('interview_details_')){
+          try{ items.push(JSON.parse(localStorage.getItem(key))); }catch(e){}
+        }
+      }
+      const fType = filterType.value;
+      const fRole = filterRole.value;
+      const q = (searchBox.value||'').toLowerCase();
+      const filtered = items.filter(d=>{
+        if(fType && d.type !== fType) return false;
+        if(fRole && d.role !== fRole) return false;
+        if(q && !((d.candidateName||'').toLowerCase().includes(q) || (d.candidateEmail||'').toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      // stats
+      const total = items.length;
+      let completed = 0;
+      items.forEach(it=>{
+        try{
+          const r = JSON.parse(localStorage.getItem('interview_recordings_' + it.token) || '{}');
+          if(Object.keys(r||{}).length) completed++;
+        } catch(e){}
+      });
+      const pending = total - completed;
+      totalInterviewsEl.textContent = total;
+      completedInterviewsEl.textContent = completed;
+      pendingInterviewsEl.textContent = pending;
+      totalCandidatesEl.textContent = total;
+
+      // render cards
+      interviewsList.innerHTML = '';
+      if(!filtered.length){ emptyState.classList.remove('hidden'); return; }
+      emptyState.classList.add('hidden');
+      filtered.sort((a,b)=> new Date(b.createdAt) - new Date(a.createdAt));
+      filtered.forEach(d=>{
+        const token = d.token;
+        const link = `${BASE_DOMAIN}/${slugify(d.candidateName)}-${token}`;
+        const status = (localStorage.getItem('interview_recordings_' + token) ? (Object.keys(JSON.parse(localStorage.getItem('interview_recordings_' + token) || '{}')).length ? 'completed' : 'pending') : 'pending');
+        const card = document.createElement('div');
+        card.className = 'interview-card';
+        card.innerHTML = `
+          <div class="interview-header">
+            <div>
+              <div style="font-weight:700">${escapeHtml(d.title)}</div>
+              <div style="color:#6b7280;font-size:13px">${escapeHtml(d.candidateName)} • ${escapeHtml(d.candidateEmail)}</div>
+            </div>
+            <div style="text-align:right">
+              <div class="status ${status}">${status}</div>
+              <div style="font-size:12px;color:#6b7280;margin-top:6px">${new Date(d.createdAt).toLocaleString()}</div>
+            </div>
+          </div>
+          <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <div style="flex:1"><div style="font-family:monospace;background:#f7f7fb;padding:8px;border-radius:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(link)}</div></div>
+            <div style="display:flex;gap:8px">
+              <button class="btn-small" data-open="${token}">Open</button>
+              <button class="btn-small btn-secondary" data-email="${token}">Email</button>
+              <button class="btn-small btn-ghost" data-recordings="${token}">Recordings</button>
+            </div>
+          </div>
+        `;
+        interviewsList.appendChild(card);
+      });
+
+      // handlers
+      interviewsList.querySelectorAll('[data-open]').forEach(btn=>btn.addEventListener('click', e=>{
+        const token = e.currentTarget.getAttribute('data-open');
+        openInterviewInAdmin(token);
+      }));
+      interviewsList.querySelectorAll('[data-email]').forEach(btn=>btn.addEventListener('click', e=>{
+        const token = e.currentTarget.getAttribute('data-email');
+        openEmailFromInterview(token);
+      }));
+      interviewsList.querySelectorAll('[data-recordings]').forEach(btn=>btn.addEventListener('click', e=>{
+        const token = e.currentTarget.getAttribute('data-recordings');
+        openRecordingsModal(token);
+      }));
+    }
+
+    function openInterviewInAdmin(token){
+      const detailsRaw = localStorage.getItem('interview_details_' + token);
+      if(!detailsRaw) return showNotification('Interview not found','error');
+      const details = JSON.parse(detailsRaw);
+      interviewTitle.value = details.title||'';
+      interviewType.value = details.type||'';
+      interviewRole.value = details.role||'';
+      candidateNameCreate.value = details.candidateName||'';
+      candidateEmailCreate.value = details.candidateEmail||'';
+      const qRaw = JSON.parse(localStorage.getItem('interview_' + token) || '[]');
+      questions = [];
+      if(Array.isArray(qRaw) && qRaw.length){
+        introLinkInput.value = qRaw[0] || '';
+        for(let i=1;i<qRaw.length;i++){
+          const p = convertToEmbedUrl(qRaw[i]);
+          if(p) questions.push({ id:'q'+i, rawUrl:p.raw, embedUrl:p.embed, type:p.type });
+        }
+      } else {
+        introLinkInput.value = '';
+        questions = [];
+      }
+      renderQuestions();
+      showSection('create');
+    }
+
+    function openEmailFromInterview(token){
+      const detailsRaw = localStorage.getItem('interview_details_' + token);
+      if(!detailsRaw) return showNotification('Interview not found','error');
+      const details = JSON.parse(detailsRaw);
+      candidateNameEmail.value = details.candidateName||'';
+      candidateEmailEmail.value = details.candidateEmail||'';
+      jobRoleEmail.value = details.role||'';
+      positionTypeEmail.value = details.type||'job';
+      lastGeneratedToken = token;
+      const link = `${BASE_DOMAIN}/${slugify(details.candidateName)}-${token}`;
+      emailCtaContainer.classList.remove('hidden');
+      emailCtaButton.href = link;
+      emailRawLink.textContent = link;
+      emailSubjectInput.value = `${details.role} Interview - ${details.candidateName}`;
+      if(quill) quill.root.innerHTML = `<p>Hi <strong>${escapeHtml(details.candidateName)}</strong>,</p><p>Please use the button below to start your interview for the <strong>${escapeHtml(details.role)}</strong> role.</p>`;
+      syncPreviewSubject();
+      showSection('email');
+    }
+
+    // recordings modal & download via server
+    function openRecordingsModal(token){
+      // Fetch recordings metadata from server
+      fetch(`/recordings/${token}`)
+        .then(r=>r.json())
+        .then(data=>{
+          if(!data.ok) return showNotification('No recordings found on server', 'info');
+          const list = data.files || [];
+          const modal = document.createElement('div');
+          modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;padding:20px;z-index:9999';
+          modal.innerHTML = `<div style="background:#fff;border-radius:8px;max-width:900px;width:100%;max-height:90vh;overflow:auto;padding:16px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+              <h3 style="margin:0">Recordings — ${escapeHtml(token)}</h3>
+              <div><button id="close-modal" class="btn-small btn-secondary">Close</button></div>
+            </div>
+            <div id="modal-content"></div>
+          </div>`;
+          document.body.appendChild(modal);
+          const content = modal.querySelector('#modal-content');
+          if(!list.length) content.innerHTML = '<p style="color:#6b7280">No recordings saved on server.</p>';
+          list.forEach(f=>{
+            content.innerHTML += `<div style="margin-bottom:12px;border:1px solid #eee;padding:12px;border-radius:6px">
+              <strong>${escapeHtml(f.filename)}</strong>
+              <div style="margin-top:8px;display:flex;gap:8px">
+                <a href="/download/${token}/${encodeURIComponent(f.filename)}" class="btn-small btn">Download</a>
+              </div>
+            </div>`;
+          });
+          modal.querySelector('#close-modal').addEventListener('click', ()=> modal.remove());
+        })
+        .catch(err=> { console.error(err); showNotification('Failed to fetch recordings', 'error'); });
+    }
+
+    // generate link (saves interview array intro+questions to localStorage)
+    generateLinkBtn.addEventListener('click', ()=>{
+      const title = interviewTitle.value.trim();
+      const type = interviewType.value;
+      const role = interviewRole.value;
+      const candidateName = candidateNameCreate.value.trim();
+      const candidateEmail = candidateEmailCreate.value.trim();
+      const intro = introLinkInput.value.trim();
+      if(!title||!type||!role||!candidateName||!candidateEmail) return showNotification('Fill title/type/role/candidate', 'error');
+      if(!intro) return showNotification('Add intro link', 'error');
+      if(!questions.length) return showNotification('Add at least one question', 'error');
+      // prepare raw array
+      const arrRaw = [intro].concat(questions.map(q=>q.rawUrl));
+      const token = generateToken();
+      const details = { token, title, type, role, candidateName, candidateEmail, questionsCount:questions.length, createdAt:new Date().toISOString() };
+      // save local
+      saveInterview(token, arrRaw, details);
+      // show generated link
+      lastGeneratedToken = token;
+      const link = `${BASE_DOMAIN}/${slugify(candidateName)}-${token}`;
+      generatedLinkInput.value = link;
+      generatedLinkBox.classList.remove('hidden');
+      showNotification('Candidate link generated');
+      loadDashboard();
+      // auto populate email area
+      candidateNameEmail.value = candidateName;
+      candidateEmailEmail.value = candidateEmail;
+      jobRoleEmail.value = role;
+      positionTypeEmail.value = type;
+      emailCtaContainer.classList.remove('hidden');
+      emailCtaButton.href = link;
+      emailRawLink.textContent = link;
+      if(quill) quill.root.innerHTML = `<p>Hi <strong>${escapeHtml(candidateName)}</strong>,</p><p>We are pleased to invite you to the <strong>${escapeHtml(role)}</strong> ${type==='intern'?'internship':'position'} interview. Click below to begin.</p>`;
+      emailSubjectInput.value = `${role} Interview - ${candidateName}`;
+      syncPreviewSubject();
+    });
+
+    copyLinkBtn.addEventListener('click', ()=>{ generatedLinkInput.select(); document.execCommand('copy'); showNotification('Link copied'); });
+    openLinkBtn.addEventListener('click', ()=>{ const url = generatedLinkInput.value; if(url) window.open(url,'_blank'); });
+
+    addQuestionBtn.addEventListener('click', ()=>{ const url = newQuestionUrlInput.value.trim(); if(!url) return showNotification('Paste a link', 'error'); if(addQuestion(url)){ newQuestionUrlInput.value=''; showNotification('Question added'); } });
+
+    // login
+    loginBtn.addEventListener('click', ()=> {
+      const email = adminEmailInput.value.trim();
+      const pass = adminPasswordInput.value.trim();
+      if(email==='admin@interviewpro.com' && pass==='admin123'){
+        loginPage.classList.add('hidden');
+        mainApp.classList.remove('hidden');
+        showSection('dashboard');
+        loadDashboard();
+        showNotification('Logged in');
+      } else showNotification('Invalid creds','error');
+    });
+
+    logoutBtn.addEventListener('click', ()=> { mainApp.classList.add('hidden'); loginPage.classList.remove('hidden'); showNotification('Logged out'); });
+
+    navDashboard.addEventListener('click', ()=> showSection('dashboard'));
+    navCreate.addEventListener('click', ()=> showSection('create'));
+    navEmail.addEventListener('click', ()=> showSection('email'));
+    backToDash.addEventListener('click', ()=> showSection('dashboard'));
+
+    function showSection(name){
+      dashboardPage.classList.add('hidden');
+      createPage.classList.add('hidden');
+      emailPage.classList.add('hidden');
+      navDashboard.classList.remove('active'); navCreate.classList.remove('active'); navEmail.classList.remove('active');
+      if(name==='dashboard'){ dashboardPage.classList.remove('hidden'); navDashboard.classList.add('active'); loadDashboard(); }
+      if(name==='create'){ createPage.classList.remove('hidden'); navCreate.classList.add('active'); }
+      if(name==='email'){ emailPage.classList.remove('hidden'); navEmail.classList.add('active'); initializeQuill(); }
+    }
+
+    // initialize Quill
+    function initializeQuill(){
+      if(quill) return;
+      quill = new Quill('#email-editor', {
+        theme: 'snow',
+        modules: { toolbar: [
+          [{ header: [1,2,false] }], ['bold','italic','underline'], [{ 'list':'ordered' },{ 'list':'bullet' }], ['link'], ['clean']
+        ] },
+        placeholder: 'Write / edit email content here...'
+      });
+    }
+
+    // sync subject -> preview
+    function syncPreviewSubject(){
+      previewTitle.textContent = emailSubjectInput.value || 'Interview Invitation';
+      previewDate.textContent = new Date().toLocaleDateString();
+      if(LOGO_URL){ previewLogo.src = LOGO_URL; previewLogo.style.display = 'inline-block'; } else previewLogo.style.display = 'none';
+    }
+    emailSubjectInput.addEventListener('input', syncPreviewSubject);
+
+    // load last generated to email
+    generateFromCreateBtn.addEventListener('click', ()=>{
+      if(!lastGeneratedToken) return showNotification('No link generated', 'error');
+      const detailsRaw = localStorage.getItem('interview_details_' + lastGeneratedToken);
+      if(!detailsRaw) return showNotification('Generated interview missing', 'error');
+      const details = JSON.parse(detailsRaw);
+      candidateNameEmail.value = details.candidateName||'';
+      candidateEmailEmail.value = details.candidateEmail||'';
+      jobRoleEmail.value = details.role||'';
+      positionTypeEmail.value = details.type||'job';
+      const link = `${BASE_DOMAIN}/${slugify(details.candidateName)}-${lastGeneratedToken}`;
+      emailCtaContainer.classList.remove('hidden');
+      emailCtaButton.href = link;
+      emailRawLink.textContent = link;
+      if(quill) quill.root.innerHTML = `<p>Hi <strong>${escapeHtml(details.candidateName)}</strong>,</p><p>Please click below to start your interview for <strong>${escapeHtml(details.role)}</strong>.</p>`;
+      emailSubjectInput.value = `${details.role} Interview - ${details.candidateName}`;
+      syncPreviewSubject();
+      showSection('email');
+    });
+
+    // send email (calls backend /send-email)
+    sendEmailBtn.addEventListener('click', async ()=>{
+      const to = candidateEmailEmail.value.trim();
+      const subject = emailSubjectInput.value.trim();
+      const htmlBody = quill ? quill.root.innerHTML : '';
+      const link = emailRawLink.textContent || '';
+      const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if(!re.test(to)) return showNotification('Invalid recipient email','error');
+      if(!subject) return showNotification('Enter a subject','error');
+      if(!htmlBody || htmlBody.trim()==='<p><br></p>') return showNotification('Email body empty','error');
+
+      // Wrap into professional template including CTA and raw link
+      const finalHtml = `
+        <div style="font-family:Arial,Helvetica,sans-serif;line-height:1.6;background:#f7f7f7;padding:20px">
+          <div style="max-width:700px;margin:0 auto;background:#fff;border-radius:8px;border:1px solid #eaeaea;overflow:hidden">
+            <div style="display:flex;align-items:center;gap:12px;padding:12px;background:#fff;border-bottom:1px solid #eee">
+              ${LOGO_URL ? `<img src="${LOGO_URL}" alt="Caprae Capital" style="height:40px;border-radius:6px">` : `<div style="font-weight:800;color:#111827">Caprae Capital</div>`}
+              <div style="font-size:14px;color:#6b7280">${escapeHtml(subject)}</div>
+            </div>
+            <div style="padding:18px;color:#111827">${htmlBody}</div>
+            <div style="text-align:center;padding-bottom:18px">
+              <a href="${link}" style="display:inline-block;background:#111827;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:800">Start Your Interview</a>
+              <div style="margin-top:10px;color:#111827;word-break:break-all;font-family:monospace">${link}</div>
+            </div>
+            <div style="background:#fafafa;color:#6b7280;padding:12px 18px;text-align:center;font-size:13px">This is an automated email from Caprae Capital</div>
+          </div>
+        </div>
+      `;
+
+      try {
+        const res = await fetch('/send-email', {
+          method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ to, subject, html: finalHtml })
+        });
+        if(res.ok) { showNotification('Email sent'); } else { const d = await res.json().catch(()=>({})); showNotification('Send failed: ' + (d.error || res.statusText), 'error'); }
+      } catch(err){ console.error(err); showNotification('Error sending email','error'); }
+    });
+
+    // clear email
+    clearEmailBtn.addEventListener('click', ()=>{ candidateNameEmail.value=''; candidateEmailEmail.value=''; jobRoleEmail.value=''; positionTypeEmail.value='job'; emailSubjectInput.value=''; if(quill) quill.root.innerHTML=''; emailCtaContainer.classList.add('hidden'); });
+
+    // candidate portal: if URL has ?token=... or path /{slug}-{token}, load interview view & recording flow
+    (function maybeLoadCandidateView(){
+      // If page path matches BASE_DOMAIN/{slug}-{token} OR query ?token=...
+      const urlPath = location.pathname.replace(/\/$/,'');
+      const pathMatch = urlPath.match(/\/([a-z0-9-]+)-([a-z0-9]{6,12})$/i); // e.g. /john-doe-abc123xx
+      const params = new URLSearchParams(location.search);
+      const tokenParam = params.get('token');
+
+      const token = tokenParam || (pathMatch && pathMatch[2]) || null;
+      if(!token) return;
+
+      // load interview array from localStorage
+      const raw = localStorage.getItem('interview_' + token);
+      if(!raw) {
+        document.body.innerHTML = `<div style="font-family:Inter,Arial,sans-serif;padding:28px"><h2>Invalid or expired interview link</h2></div>`;
+        return;
+      }
+      const arr = JSON.parse(raw); // [intro, q1, q2, ...]
+      // Build candidate UI: show intro and list, with recording controls for each question (except intro)
+      document.body.innerHTML = `
+        <div style="font-family:Inter,Arial,sans-serif;max-width:900px;margin:20px auto;padding:18px">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+            ${LOGO_URL ? `<img src="${LOGO_URL}" style="height:44px">` : `<div style="font-weight:800;font-size:20px">Caprae Capital</div>`}
+            <div><h2 style="margin:0">Candidate Interview</h2><div style="color:#6b7280">${new Date().toLocaleString()}</div></div>
+          </div>
+          <div id="candidate-content"></div>
+        </div>
+      `;
+      const content = document.getElementById('candidate-content');
+
+      // include styles for buttons
+      const style = document.createElement('style');
+      style.textContent = `.btn{background:#111827;color:#fff;padding:8px 12px;border-radius:6px;border:none;cursor:pointer;margin-right:8px}.btn-secondary{background:#6b7280}.rec-status{font-size:13px;color:#6b7280;margin-left:8px}`;
+      document.head.appendChild(style);
+
+      // For recording we will:
+      // - Show intro iframe (non-record)
+      // - For each question i: show iframe + webcam preview + Start/Stop + play recorded + upload button
+      // - Use MediaRecorder to capture blob, then POST to /upload-recording with FormData { token, questionIndex, file }
+
+      async function createCandidateUI(arr){
+        // Show intro
+        const introUrl = arr[0];
+        if(introUrl){
+          const p = document.createElement('div');
+          p.innerHTML = `<h3>Intro</h3><div style="margin-bottom:14px"><iframe src="${convertToEmbedUrl(introUrl).embed}" width="100%" height="420" style="border:0;border-radius:8px"></iframe></div>`;
+          content.appendChild(p);
+        }
+        // Questions
+        for(let i=1;i<arr.length;i++){
+          const qUrl = arr[i];
+          const block = document.createElement('div');
+          block.style.border = '1px solid #e6e6e6'; block.style.padding='12px'; block.style.borderRadius='8px'; block.style.marginBottom='12px';
+          block.innerHTML = `
+            <h4 style="margin:0 0 8px 0">Question ${i}</h4>
+            <div style="margin-bottom:12px"><iframe src="${convertToEmbedUrl(qUrl).embed}" width="100%" height="300" style="border:0;border-radius:6px"></iframe></div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <video id="local-preview-${i}" autoplay muted playsinline style="width:220px;height:140px;background:#000;border-radius:6px;display:none"></video>
+              <video id="playback-${i}" controls style="width:320px;height:180px;border-radius:6px;display:none"></video>
+              <div style="flex:1">
+                <div style="margin-bottom:8px">
+                  <button id="start-rec-${i}" class="btn">Start</button>
+                  <button id="stop-rec-${i}" class="btn-secondary btn" disabled>Stop</button>
+                  <button id="upload-rec-${i}" class="btn btn-small" disabled>Upload</button>
+                  <span class="rec-status" id="rec-status-${i}">Not recorded</span>
+                </div>
+                <div style="color:#6b7280;font-size:13px">Recording will be saved on server after upload.</div>
+              </div>
+            </div>
+          `;
+          content.appendChild(block);
+
+          // attach recording logic
+          attachRecordingHandlers(i);
+        }
+        // final submit
+        const finalWrap = document.createElement('div');
+        finalWrap.style.marginTop='18px';
+        finalWrap.innerHTML = `<button id="finish-btn" class="btn">Finish & Upload All (uploads already sent individually)</button>`;
+        content.appendChild(finalWrap);
+        document.getElementById('finish-btn').addEventListener('click', ()=> alert('If you uploaded all question recordings they are saved on server. Thank you!'));
+      }
+
+      function attachRecordingHandlers(i){
+        const startBtn = document.getElementById(`start-rec-${i}`);
+        const stopBtn = document.getElementById(`stop-rec-${i}`);
+        const uploadBtn = document.getElementById(`upload-rec-${i}`);
+        const localPreview = document.getElementById(`local-preview-${i}`);
+        const playback = document.getElementById(`playback-${i}`);
+        const status = document.getElementById(`rec-status-${i}`);
+
+        let stream = null;
+        let recorder = null;
+        let chunks = [];
+
+        startBtn.addEventListener('click', async ()=>{
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({ video:true, audio:true });
+            localPreview.srcObject = stream;
+            localPreview.style.display = 'block';
+            playback.style.display = 'none';
+            chunks = [];
+            recorder = new MediaRecorder(stream);
+            recorder.ondataavailable = e=> { if(e.data && e.data.size) chunks.push(e.data); };
+            recorder.onstop = ()=> {
+              const blob = new Blob(chunks, { type:'video/webm' });
+              playback.src = URL.createObjectURL(blob);
+              playback.style.display = 'block';
+              status.textContent = 'Recorded (not uploaded)';
+              // attach upload
+              uploadBtn.disabled = false;
+              uploadBtn.onclick = ()=> uploadBlob(blob, i);
+            };
+            recorder.start();
+            startBtn.disabled = true;
+            stopBtn.disabled = false;
+            status.textContent = 'Recording...';
+          } catch(err){
+            console.error(err);
+            showNotification('Camera/mic not available', 'error');
+          }
+        });
+
+        stopBtn.addEventListener('click', ()=>{
+          if(recorder && recorder.state !== 'inactive') recorder.stop();
+          stopTracks(stream);
+          startBtn.disabled = false;
+          stopBtn.disabled = true;
+        });
+
+        function stopTracks(s){
+          if(!s) return;
+          s.getTracks().forEach(t=>t.stop());
+        }
+
+        async function uploadBlob(blob, questionIndex){
+          const form = new FormData();
+          form.append('token', token);
+          form.append('questionIndex', questionIndex);
+          form.append('file', blob, `q${questionIndex}.webm`);
+          status.textContent = 'Uploading...';
+          try {
+            const res = await fetch('/upload-recording', { method:'POST', body:form });
+            if(res.ok){ status.textContent = 'Uploaded'; uploadBtn.disabled = true; showNotification('Uploaded question '+questionIndex); }
+            else { const d = await res.json().catch(()=>{}); status.textContent = 'Upload failed'; showNotification('Upload failed','error'); }
+          } catch(err){ console.error(err); status.textContent='Upload error'; showNotification('Upload error','error'); }
+        }
+      }
+
+      createCandidateUI(arr);
+    })();
+
+    // sync preview subject on initial load
+    function syncPreviewSubject(){ previewTitle.textContent = emailSubjectInput.value || 'Interview Invitation'; previewDate.textContent = new Date().toLocaleDateString(); if(LOGO_URL){ previewLogo.src = LOGO_URL; previewLogo.style.display='inline-block'; } else previewLogo.style.display='none'; }
+
+    emailSubjectInput.addEventListener('input', syncPreviewSubject);
+
+    // helper escape
+    function escapeHtml(s){ if(s===null||s===undefined) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,"&#039;"); }
+
+    // search filter handlers
+    filterType.addEventListener('change', loadDashboard);
+    filterRole.addEventListener('change', loadDashboard);
+    searchBox.addEventListener('input', ()=> setTimeout(loadDashboard, 120));
+    resetFilters.addEventListener('click', ()=> { filterType.value=''; filterRole.value=''; searchBox.value=''; loadDashboard(); });
+
+    // small init
+    function init(){ if(LOGO_URL) previewLogo.src = LOGO_URL; syncPreviewSubject(); loadDashboard(); renderQuestions(); initializeQuill(); }
+    function initializeQuill(){ if(quill) return; quill = new Quill('#email-editor',{ theme:'snow', modules:{ toolbar:[[{header:[1,2,false]}],['bold','italic','underline'],[{list:'ordered'},{list:'bullet'}],['link'],['clean']] }, placeholder:'Write your email...' }); }
+    init();
+
+    // expose small helpers for debugging
+    window._ip = { addQuestion, renderQuestions, loadDashboard, convertToEmbedUrl };
+
+  })();
+  </script>
+</body>
+</html>
+
+

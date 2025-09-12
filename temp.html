@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Caprae Capital · InterviewPro Admin</title>
+
+  <!-- Quill -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.snow.min.css" rel="stylesheet">
+
+  <style>
+    /* THEME: greyish-black style */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f6f6f7; color: #111827; }
+    .container { max-width: 1100px; margin: 28px auto; padding: 18px; }
+    .card { background: #fff; border-radius: 8px; padding: 18px; border: 1px solid #e6e6e6; margin-bottom: 16px; box-shadow: 0 4px 16px rgba(16,24,40,0.03); }
+    .header { background:#111827; color:white; padding:18px; border-radius:8px; text-align:center; margin-bottom:18px; }
+    .logo { font-weight:800; font-size:22px; }
+    .tagline { color: #d1d5db; margin-top:6px; font-size:13px; }
+
+    label{display:block;margin-bottom:6px;font-weight:600;color:#111827}
+    input,select,textarea{width:100%;padding:10px;border-radius:6px;border:1px solid #d1d5db;font-size:14px}
+    input:focus,select:focus,textarea:focus{outline:none;border-color:#1f2937;box-shadow:0 0 0 3px rgba(17,24,39,0.06)}
+    .btn{background:#111827;color:white;border:none;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:700;display:inline-flex;gap:8px;align-items:center}
+    .btn:hover{opacity:.95}
+    .btn-secondary{background:#6b7280}
+    .btn-ghost{background:transparent;border:1px solid #e6e6e6;color:#111827}
+    .btn-small{padding:6px 10px;font-size:13px;border-radius:6px}
+    .flex{display:flex;gap:12px;align-items:center}
+    .hidden{display:none!important}
+    .notification{position:fixed;top:18px;right:18px;padding:12px 16px;border-radius:6px;background:#10b981;color:#fff;transform:translateX(320px);transition:transform .3s;z-index:9999}
+    .notification.show{transform:translateX(0)}
+    .notification.error{background:#ef4444}
+
+    /* Dashboard */
+    .dashboard-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+    .filter-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+    .stat-card{background:#fafafa;border:1px solid #f0f0f0;padding:12px;border-radius:8px;text-align:center}
+    .stat-number{font-weight:800;font-size:20px}
+
+    .interviews-grid{display:grid;gap:12px}
+    .interview-card{padding:12px;border-radius:8px;border:1px solid #eaeaea;background:white}
+    .interview-header{display:flex;justify-content:space-between;gap:12px;align-items:center}
+    .status{padding:6px 10px;border-radius:12px;font-weight:700;font-size:12px}
+    .status.pending{background:#fff3cd;color:#92400e}
+    .status.completed{background:#d1fae5;color:#065f46}
+
+    /* Create interview */
+    .questions-list{display:grid;gap:10px;margin-top:12px}
+    .question-item{border:1px solid #eef0f6;padding:10px;border-radius:8px;background:#fff}
+    .question-controls{display:flex;gap:8px;justify-content:flex-end}
+    @keyframes pulseButton{
+        0%,100%{transform:scale(1)}
+        50%{transform:scale(1.05)}}
+      #start-interview{
+        animation:pulseButton 2s infinite;
+      }
+
+
+    /* Email preview */
+    #email-preview{border-radius:8px;border:1px solid #eee;overflow:hidden;margin-top:10px}
+    .email-header{display:flex;align-items:center;gap:12px;padding:12px;background:#fafafa;border-bottom:1px solid #eee}
+    .email-header img{height:44px;border-radius:6px}
+    .email-body{padding:18px;background:#fff;min-height:220px}
+    .email-cta{text-align:center;margin:18px 0}
+    .cta-button{display:inline-block;background:#111827;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:800}
+    .raw-link{word-break:break-all;color:#111827;background:#f7f7f9;padding:6px;border-radius:6px;font-family:monospace;display:block;margin-top:10px}
+
+
+    /* Quill */
+    .ql-toolbar{border-radius:6px 6px 0 0}
+    .ql-container{border-radius:0 0 6px 6px}
+    .ql-editor{min-height:180px}
+
+    @media(max-width:720px){
+      .dashboard-header{flex-direction:column;align-items:flex-start}
+      .filter-bar{flex-direction:column}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header card">
+      <div class="logo">Caprae Capital · InterviewPro</div>
+      <div class="tagline">Candidate Interviews — Admin Panel</div>
+    </div>
+
+    <!-- Login -->
+    <div id="login-page" class="card">
+      <h2 style="margin-bottom:12px">Admin Login</h2>
+      <div style="margin-bottom:12px">
+        <label>Email</label>
+        <input id="admin-email" type="email" value="admin@interviewpro.com" />
+      </div>
+      <div style="margin-bottom:12px">
+        <label>Password</label>
+        <input id="admin-password" type="password" value="admin123" />
+      </div>
+      <div>
+        <button id="login-btn" class="btn">🔐 Login</button>
+      </div>
+      <p style="color:#6b7280;margin-top:12px">Demo: admin@interviewpro.com / admin123</p>
+    </div>
+
+    <!-- Main app -->
+    <div id="main-app" class="hidden">
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div class="flex">
+          <button id="nav-dashboard" class="btn btn-small nav-btn active">📊 Dashboard</button>
+          <button id="nav-create" class="btn btn-small nav-btn">➕ Create Interview</button>
+          <button id="nav-email" class="btn btn-small nav-btn">📧 Email</button>
+        </div>
+        <div class="flex">
+          <div style="color:#10b981;font-weight:700">✅ admin</div>
+          <button id="logout-btn" class="btn btn-secondary btn-small">Logout</button>
+        </div>
+      </div>
+
+      <!-- Dashboard page -->
+      <div id="dashboard-page" class="card">
+        <div class="dashboard-header">
+          <div>
+            <h2 style="margin:0">Dashboard</h2>
+            <div style="color:#6b7280;margin-top:4px">Manage interviews & recordings</div>
+          </div>
+          <div class="filter-bar">
+            <select id="filter-type"><option value="">All Types</option><option value="intern">Intern</option><option value="job">Job</option></select>
+            <select id="filter-role"><option value="">All Roles</option><option value="frontend">Frontend</option><option value="backend">Backend</option><option value="pe-intern">PE Intern</option><option value="ml">ML</option></select>
+            <input id="search-box" type="text" placeholder="Search candidate name or email" style="min-width:220px" />
+            <button id="reset-filters" class="btn-secondary btn-small">Reset</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-number" id="total-interviews">0</div><div style="color:#6b7280">Total Interviews</div></div>
+          <div class="stat-card"><div class="stat-number" id="completed-interviews">0</div><div style="color:#6b7280">Completed</div></div>
+          <div class="stat-card"><div class="stat-number" id="pending-interviews">0</div><div style="color:#6b7280">Pending</div></div>
+          <div class="stat-card"><div class="stat-number" id="total-candidates">0</div><div style="color:#6b7280">Candidates</div></div>
+        </div>
+
+        <div id="empty-state" style="text-align:center;padding:40px;color:#6b7280">
+          <div style="font-size:48px;opacity:.2">📋</div>
+          <h3>No interviews yet</h3>
+          <p>Create an interview to get started</p>
+        </div>
+
+        <div id="interviews-list" class="interviews-grid"></div>
+      </div>
+
+      <!-- Create interview page -->
+      <div id="create-page" class="card hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <h3 style="margin:0">Create Interview</h3>
+          <div class="flex">
+            <button id="back-to-dash" class="btn-secondary btn-small">← Back</button>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
+          <div><label>Interview Title</label><input id="interview-title" placeholder="e.g., Frontend Screening"/></div>
+          <div><label>Type</label><select id="interview-type"><option value="">-- Select --</option><option value="intern">Intern</option><option value="job">Job</option></select></div>
+          <div><label>Role</label><select id="interview-role"><option value="">-- Select --</option><option value="frontend">Frontend</option><option value="backend">Backend</option><option value="pe-intern">PE Intern</option><option value="ml">ML Engineer</option></select></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px">
+          <div><label>Candidate Name</label><input id="candidate-name-create" placeholder="Full name"/></div>
+          <div><label>Candidate Email</label><input id="candidate-email-create" type="email" placeholder="candidate@example.com"/></div>
+        </div>
+
+        <hr style="margin:16px 0;border:none;border-top:1px solid #eef0f6" />
+
+        <div><label>Intro Video (common) — Drive or YouTube</label><input id="intro-link" placeholder="https://drive.google.com/file/d/xxx/..." /></div>
+
+        <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+          <input id="new-question-url" placeholder="Add question video link (Drive or YouTube)" style="flex:1" />
+          <button id="add-question" class="btn btn-small">+ Add</button>
+        </div>
+
+        <div class="questions-list" id="questions-list"></div>
+
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+          <button id="generate-link" class="btn">Generate Candidate Link</button>
+          <small style="color:#6b7280">Generates a personalized one-time link for the candidate</small>
+        </div>
+
+        <div id="generated-link-box" class="hidden" style="margin-top:12px">
+          <label>Generated Candidate Link</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input id="generated-link" readonly style="font-family:monospace;background:#f7f7fb"/>
+            <button id="copy-link" class="btn-secondary btn-small">Copy</button>
+            <button id="open-link" class="btn-small btn-ghost">Open</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Email page -->
+      <div id="email-page" class="card hidden">
+        <h3>Email Invitation</h3>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
+          <div><label>Candidate Name</label><input id="candidate-name-email" /></div>
+          <div><label>Candidate Email</label><input id="candidate-email-email" type="email" /></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px">
+          <div><label>Job Role</label><select id="job-role-email"><option value="">-- Select --</option><option value="frontend">Frontend</option><option value="backend">Backend</option><option value="pe-intern">PE Intern</option><option value="ml">ML Engineer</option></select></div>
+          <div><label>Position Type</label><select id="position-type-email"><option value="job">Full-time</option><option value="intern">Intern</option></select></div>
+        </div>
+
+        <div style="margin-top:12px">
+          <label>Email Subject</label>
+          <input id="email-subject" placeholder="Interview Invitation"/>
+        </div>
+
+        <div style="margin-top:12px">
+          <label>Email Preview & Editor</label>
+          <div id="email-preview">
+            <div class="email-header">
+              <div style="display:flex;align-items:center;gap:12px">
+                <img id="preview-logo" src="" alt="logo" style="display:none"/>
+                <div>
+                  <div id="preview-title" style="font-weight:800">Interview Invitation</div>
+                  <div id="preview-subtitle" style="color:#6b7280;font-size:13px">Caprae Capital</div>
+                </div>
+              </div>
+              <div id="preview-date" style="color:#6b7280;font-size:13px"></div>
+            </div>
+            <div class="email-body">
+              <div id="email-editor"></div>
+              <div id="email-cta-container" class="email-cta hidden">
+                <a id="email-cta-button" class="cta-button" href="#" target="_blank">Start Your Interview</a>
+                <div><span id="email-raw-link" class="raw-link"></span></div>
+              </div>
+            </div>
+            <div style="padding:12px;color:#6b7280;text-align:center;font-size:13px">This is an automated mail from Caprae Capital</div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+          <button id="generate-from-create" class="btn">Load from last generated</button>
+          <button id="send-email" class="btn btn-small">📧 Send Email</button>
+          <button id="clear-email" class="btn-secondary btn-small">Clear</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="notification" class="notification"><span id="notification-text"></span></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.min.js"></script>
+
+  <script src="scripts.js">
+    
+  </script>
+</body>
+</html>
+
