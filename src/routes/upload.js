@@ -6,6 +6,7 @@ import { Readable } from "stream";
 import path from "path";
 import Interview from "../models/Interview.js";
 import Recording from "../models/Recording.js";
+import { authenticate } from '../middleware/auth.js';
 
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage() });
@@ -104,7 +105,7 @@ router.post("/upload/:token", upload.single("recording"), async (req, res) => {
     const recording = new Recording({
       interview: interview._id,
       questionIndex: parseInt(questionIndex, 10),
-      questionText,
+      questionText:"we need to add text",
       fileUrl: driveResponse.data.webViewLink,
       fileName,
       fileSize: req.file.size,
@@ -125,5 +126,68 @@ router.post("/upload/:token", upload.single("recording"), async (req, res) => {
     res.status(500).json({ error: "Upload failed", details: err.message });
   }
 });
+
+// Your GET route with proper error handling
+router.get("/:token", authenticate, async (req, res) => {
+  try {
+    const { token } = req.params;
+    console.log(`Fetching recordings for token: ${token}`);
+
+    // Trim token to handle whitespace issues
+    const cleanToken = token.trim();
+    
+    // Find interview by token
+    const interview = await Interview.findOne({ token: cleanToken });
+    if (!interview) {
+      console.log(`Interview not found for token: ${cleanToken}`);
+      return res.status(404).json({ 
+        success: false, 
+        error: "Interview not found" 
+      });
+    }
+
+    console.log(`Found interview with _id: ${interview._id}`);
+
+    // Find recordings by interview._id
+    const recordings = await Recording.find({ interview: interview._id })
+      .sort({ questionIndex: 1 })
+      .select('questionIndex questionText fileUrl fileName fileSize duration mimeType status createdAt');
+
+    console.log(`Found ${recordings.length} recordings`);
+
+    if (!recordings.length) {
+      return res.status(404).json({ 
+        success: false, 
+        message: "No recordings found for this interview" 
+      });
+    }
+
+    res.json({
+      success: true,
+      count: recordings.length,
+      recordings: recordings.map(recording => ({
+        questionIndex: recording.questionIndex,
+        questionText: recording.questionText,
+        fileUrl: recording.fileUrl,
+        fileName: recording.fileName,
+        fileSize: recording.fileSize,
+        duration: recording.duration,
+        mimeType: recording.mimeType,
+        status: recording.status,
+        uploadedAt: recording.createdAt
+      }))
+    });
+
+  } catch (error) {
+    console.error("Error fetching recordings:", error);
+    res.status(500).json({ 
+      success: false, 
+      error: "Failed to fetch recordings",
+      details: error.message 
+    });
+  }
+});
+
+
 
 export default router;

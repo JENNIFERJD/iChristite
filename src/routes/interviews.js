@@ -112,6 +112,45 @@ router.patch('/token/:token/start', async (req, res) => {
   }
 });
 
+
+
+// In routes/interviews.js
+router.patch('/token/:token/complete', async (req, res) => {
+  try {
+    const { token } = req.params;
+    
+    console.log('🔍 Looking for interview with token:', token);
+
+    // ✅ CHANGE 'pending' to 'in_progress' to match your database
+    const interview = await Interview.findOne({ 
+      token: token, 
+      status: 'in_progress'  // ← Changed from 'pending'
+    });
+
+    if (!interview) {
+      console.log('❌ Interview not found or already completed');
+      return res.status(404).json({ error: 'Interview not found or already completed' });
+    }
+
+    // Update interview status
+    interview.status = 'completed';
+    interview.completedAt = new Date();
+    await interview.save();
+
+    console.log('✅ Interview marked as completed:', interview._id);
+
+    res.json({
+      message: 'Interview completed successfully',
+      status: interview.status,
+      completedAt: interview.completedAt
+    });
+
+  } catch (error) {
+    console.error('❌ Error completing interview:', error);
+    res.status(500).json({ error: 'Failed to complete interview', message: error.message });
+  }
+});
+
 // Get interviews (admin only)
 router.get('/', authenticate, async (req, res) => {
   try {

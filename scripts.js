@@ -16,7 +16,7 @@
   loadAdminPortal();
   
   function loadCandidatePortal(token) {
-    const LOGO_URL = "";
+    const LOGO_URL = 'https://i.postimg.cc/yNJDsbkX/Screenshot-2025-09-12-172843.png';
     
     // Load interview array from localStorage
     const raw = localStorage.getItem('interview_' + token);
@@ -642,6 +642,7 @@ if (introUrl.includes('youtube')) {          // simple guard; skip for Drive lin
     // State
     let questions = [];
     let lastGeneratedToken = null;
+    let originalEmailHtml = null;
 
     // Helper functions
     function showNotification(msg, type='success') {
@@ -808,6 +809,7 @@ if (introUrl.includes('youtube')) {          // simple guard; skip for Drive lin
         <div style="display:flex;gap:8px">
           <button class="btn-small" onclick="copyToClipboard('${link}')">Copy Link</button>
           <button class="btn-small btn-secondary" onclick="window.open('${link}', '_blank')">Open</button>
+          <button class="btn-small btn-ghost" data-email-token="${token}">📧 Email</button>
         </div>
       </div>
     `;
@@ -829,6 +831,216 @@ if (introUrl.includes('youtube')) {          // simple guard; skip for Drive lin
     interviewsList.appendChild(card);
   });
 }
+
+
+// --- Event Listeners for Email Page ---
+
+
+
+
+async function prefillEmailForm(token) {
+    if (!token) return;
+
+    const details = JSON.parse(localStorage.getItem(`interview_details_${token}`));
+    if (!details) {
+        return showNotification('Interview details not found.', 'error');
+    }
+
+    // 1. Switch to the email tab
+    showSection('email');
+
+    // 2. Populate basic form fields immediately
+    candidateNameEmail.value = details.candidateName;
+    candidateEmailEmail.value = details.candidateEmail;
+    jobRoleEmail.value = details.role;
+    positionTypeEmail.value = details.type;
+
+    // 3. Automatically fetch and load the rich HTML template from the backend
+    const templateData = {
+        candidateName: details.candidateName,
+        role: details.role,
+        type: details.type,
+        interviewLink: `${BASE_DOMAIN}/temp.html?token=${details.token}`,
+        questionsCount: details.questionsCount
+    };
+
+    
+
+    try {
+        const token = localStorage.getItem('auth_token');
+    
+        if (!token) {
+            throw new Error('Authentication token not found. Please log in again.');
+        }
+        const response = await fetch('http://localhost:8080/api/email/generate-template', {
+            method: 'POST',
+            headers: {  
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+           },
+            body: JSON.stringify(templateData),
+        });
+
+        if (!response.ok) {
+        console.log('Response:', response); 
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || `HTTP Error: ${response.status}`);
+    }
+        
+        const data = await response.json();
+        
+        // DEBUG: Log the actual response structure
+        console.log('Full response:', data);
+        console.log('Template object:', data.template);
+        console.log('Subject:', data.template?.subject);
+        console.log('HTML length:', data.template?.emailHtml?.length);
+        
+        // Check if elements exist
+        console.log('Email subject input exists:', !!emailSubjectInput);
+        console.log('Quill editor exists:', !!quill);
+        // ✅ STORE THE ORIGINAL HTML
+        originalEmailHtml = data.template.emailHtml;
+        
+        // Try to populate
+        if (data.template && data.template.subject) {
+            emailSubjectInput.value = data.template.subject;
+            console.log('Subject set to:', emailSubjectInput.value);
+        }
+
+    
+        if (quill && data.template && data.template.emailHtml) {
+          quill.setText(''); // Clear existing content first
+          quill.clipboard.dangerouslyPasteHTML(0, data.template.emailHtml);
+          console.log('Quill content set with clear and paste');}
+
+
+        showNotification('Email form pre-filled successfully!');
+
+        
+    } catch (err) {
+        showNotification(err.message, 'error');
+    }
+}
+
+interviewsList.addEventListener('click', (e) => {
+    // Check if an "Email" button was clicked
+    if (e.target && e.target.matches('[data-email-token]')) {
+        const token = e.target.getAttribute('data-email-token');
+        prefillEmailForm(token);
+    }
+});
+
+
+// 1. Load data from the last created interview
+generateFromCreateBtn.addEventListener('click', async () => {
+    if (!lastGeneratedToken) {
+        return showNotification('Please generate an interview link first.', 'error');
+    }
+    const details = JSON.parse(localStorage.getItem('interview_details_' + lastGeneratedToken));
+    if (!details) {
+        return showNotification('Could not find last interview details.', 'error');
+    }
+
+    const templateData = {
+        candidateName: details.candidateName,
+        role: details.role,
+        type: details.type,
+        interviewLink: `${BASE_DOMAIN}/temp.html?token=${details.token}`,
+        questionsCount: details.questionsCount
+    };
+
+    
+
+    try {
+        const token = localStorage.getItem('auth_token');
+          if (!token) {
+              return showNotification('Authentication token not found.', 'error');
+          }
+        const response = await fetch('http://localhost:8080/api/email/generate-template', {
+            method: 'POST',
+            headers: {  'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json' },
+            body: JSON.stringify(templateData),
+        });
+        if (!response.ok) {
+        console.log('Response:', response); 
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || `HTTP Error: ${response.status}`);
+    }
+        const data = await response.json();
+        
+        // Populate the email form
+        candidateEmailEmail.value = details.candidateEmail;
+        emailSubjectInput.value = data.template.subject;
+        quill.root.innerHTML = data.template.emailHtml;
+
+        // ✅ STORE THE ORIGINAL HTML
+        originalEmailHtml = data.template.emailHtml;
+
+        showNotification('Email template loaded!');
+    } catch (err) {
+        showNotification(err.message, 'error');
+    }
+});
+
+// 2. Send the final email
+sendEmailBtn.addEventListener('click', async () => {
+    const to = candidateEmailEmail.value.trim();
+    const subject = emailSubjectInput.value.trim();
+    // ✅ USE ORIGINAL HTML INSTEAD OF QUILL CONTENT
+    const html = originalEmailHtml || quill.root.innerHTML; // Fallback to Quill if no original
+
+    if (!to || !subject) {
+        return showNotification('Recipient and subject are required.', 'error');
+    }
+
+    sendEmailBtn.disabled = true;
+    sendEmailBtn.textContent = 'Sending...';
+
+    try {
+    // Get the token from localStorage
+    const token = localStorage.getItem('auth_token');
+    
+    if (!token) {
+        throw new Error('Authentication token not found. Please log in again.');
+    }
+
+    const response = await fetch('http://localhost:8080/api/email/send-email', {
+        method: 'POST',
+        headers: {  
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ to, subject, html })
+    });
+    
+    const data = await response.json();
+    
+    if (!response.ok) {
+        throw new Error(data.error || 'Failed to send email.');
+    }
+    
+    showNotification('Email sent successfully!');
+    
+} catch (error) {
+    console.error('Send email error:', error);
+    showNotification(error.message, 'error');
+}finally {
+        sendEmailBtn.disabled = false;
+        sendEmailBtn.textContent = '📧 Send Email';
+    }
+});
+
+// 3. Clear the email form
+clearEmailBtn.addEventListener('click', () => {
+    candidateEmailEmail.value = '';
+    emailSubjectInput.value = '';
+    originalEmailHtml = null;
+    if (quill) {
+        quill.root.innerHTML = '';
+    }
+});
+
 
 
 
@@ -887,24 +1099,89 @@ if (introUrl.includes('youtube')) {          // simple guard; skip for Drive lin
       }
     });
 
-    loginBtn.addEventListener('click', ()=> {
-      const email = adminEmailInput.value.trim();
-      const pass = adminPasswordInput.value.trim();
-      if(email==='admin@interviewpro.com' && pass==='admin123'){
-        loginPage.classList.add('hidden');
-        mainApp.classList.remove('hidden');
-        showSection('dashboard');
-        showNotification('Logged in successfully');
-      } else {
-        showNotification('Invalid credentials','error');
-      }
-    });
+    loginBtn.addEventListener('click', async () => {
+    const email = adminEmailInput.value.trim();
+    const password = adminPasswordInput.value.trim();
+    
+    if (!email || !password) {
+        showNotification('Please enter both email and password', 'error');
+        return;
+    }
+    
+    try {
+        // Disable login button during request
+        loginBtn.disabled = true;
+        loginBtn.textContent = 'Logging in...';
+        
+        const response = await fetch('http://localhost:8080/api/auth/login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                email: email,
+                password: password
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            // Store the token and user info
+            localStorage.setItem('auth_token', data.token);
+            localStorage.setItem('user_info', JSON.stringify(data.user));
+            
+            // Optional: Store individual user details for easy access
+            localStorage.setItem('user_id', data.user.id);
+            localStorage.setItem('user_name', data.user.name);
+            localStorage.setItem('user_role', data.user.role);
+            
+            // Update UI
+            loginPage.classList.add('hidden');
+            mainApp.classList.remove('hidden');
+            showSection('dashboard');
+            showNotification(data.message || 'Logged in successfully');
+            
+            // Optional: Update UI with user info
+            // updateUserInterface(data.user);
+            
+        } else {
+            showNotification(data.message || 'Invalid credentials', 'error');
+        }
+    } catch (error) {
+        console.error('Login error:', error);
+        showNotification('Connection error. Please try again.', 'error');
+    } finally {
+        // Re-enable login button
+        loginBtn.disabled = false;
+        loginBtn.textContent = 'Login';
+    }
+});
 
-    logoutBtn.addEventListener('click', ()=> { 
-      mainApp.classList.add('hidden'); 
-      loginPage.classList.remove('hidden'); 
-      showNotification('Logged out'); 
-    });
+
+    logoutBtn.addEventListener('click', () => {
+    // Clear all authentication data
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('user_info');
+    localStorage.removeItem('user_id');
+    localStorage.removeItem('user_name');
+    localStorage.removeItem('user_role');
+    
+    // Clear form inputs
+    adminEmailInput.value = '';
+    adminPasswordInput.value = '';
+    
+    // Reset UI
+    mainApp.classList.add('hidden');
+    loginPage.classList.remove('hidden');
+    
+    // Clear user-specific UI
+    document.querySelectorAll('.user-name').forEach(el => el.textContent = '');
+    document.querySelectorAll('.user-email').forEach(el => el.textContent = '');
+    
+    showNotification('Logged out successfully');
+});
+
 
     navDashboard.addEventListener('click', ()=> showSection('dashboard'));
     navCreate.addEventListener('click', ()=> showSection('create'));

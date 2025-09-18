@@ -1,0 +1,2760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Caprae Capital · InterviewPro Admin</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.snow.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body { 
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f8fafc;
+      color: #1e293b;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* Layout */
+    .app-layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 280px;
+      background: #ffffff;
+      border-right: 1px solid #e2e8f0;
+      color: #334155;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      height: 100vh;
+      z-index: 1000;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+    }
+
+    .sidebar-header {
+      padding: 28px 24px;
+      border-bottom: 1px solid #e2e8f0;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    .logo {
+      font-weight: 800;
+      font-size: 20px;
+      color: white;
+      margin-bottom: 2px;
+    }
+
+    .tagline {
+      font-size: 13px;
+      color: rgba(255,255,255,0.8);
+      margin-top: 4px;
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      padding: 24px 0;
+    }
+
+    .nav-section-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 0 24px 12px;
+      margin-top: 20px;
+    }
+
+    .nav-section-title:first-child {
+      margin-top: 0;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 24px;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: none;
+      background: none;
+      width: 100%;
+      text-align: left;
+      font-size: 14px;
+      font-weight: 500;
+      border-left: 3px solid transparent;
+    }
+
+    .nav-item:hover {
+      background: #f1f5f9;
+      color: #334155;
+    }
+
+    .nav-item.active {
+      background: #eff6ff;
+      color: #2563eb;
+      border-left-color: #2563eb;
+    }
+
+    .nav-icon {
+      font-size: 16px;
+      width: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Main Content */
+    .main-content {
+      flex: 1;
+      margin-left: 280px;
+      display: flex;
+      flex-direction: column;
+      background: #f8fafc;
+    }
+
+    /* Top Header */
+    .top-header {
+      background: white;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 20px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+    }
+
+    .header-left h1 {
+      font-size: 28px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+
+    .header-subtitle {
+      color: #64748b;
+      font-size: 14px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #475569;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .user-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 600;
+      font-size: 16px;
+    }
+
+    /* Content Area */
+    .content-area {
+      flex: 1;
+      padding: 32px;
+      overflow-y: auto;
+      max-height: calc(100vh - 88px);
+    }
+
+    /* Enhanced Filters Section */
+    .filters-section {
+      background: white;
+      padding: 24px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #0f172a;
+      margin-bottom: 20px;
+    }
+
+    .filters-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      align-items: end;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .filter-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: #374151;
+      margin-bottom: 8px;
+    }
+
+    .filter-select, .filter-input {
+      padding: 12px 14px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      background: white;
+      font-size: 14px;
+      color: #111827;
+      transition: all 0.2s;
+      font-weight: 500;
+    }
+
+    .filter-select:focus, .filter-input:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .date-input-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .date-input {
+      flex: 1;
+      padding: 12px 14px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      background: white;
+      font-size: 14px;
+      color: #111827;
+      font-weight: 500;
+    }
+
+    .date-separator {
+      color: #6b7280;
+      font-weight: 500;
+    }
+
+    /* Stats Cards */
+    .stats-section {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+
+    .stat-card {
+      background: white;
+      padding: 24px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+      transition: all 0.2s;
+    }
+
+    .stat-card:hover {
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+
+    .stat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 16px;
+    }
+
+    .stat-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stat-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .stat-number {
+      font-size: 36px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1;
+    }
+
+    .stat-change {
+      font-size: 13px;
+      margin-top: 8px;
+      font-weight: 500;
+    }
+
+    .stat-change.positive {
+      color: #059669;
+    }
+
+    .stat-change.neutral {
+      color: #6b7280;
+    }
+
+    /* Interview Cards */
+    .interviews-section {
+      background: white;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      overflow: hidden;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+    }
+
+    .section-header {
+      padding: 24px 24px 0 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .interviews-list-container {
+      padding: 24px;
+    }
+
+    .interview-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 16px;
+      transition: all 0.2s;
+      background: #fafbfc;
+    }
+
+    .interview-card:hover {
+      border-color: #2563eb;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .interview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 20px;
+    }
+
+    .interview-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+
+    .interview-candidate {
+      font-size: 14px;
+      color: #64748b;
+      font-weight: 500;
+    }
+
+    .interview-status-area {
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      align-items: end;
+      gap: 8px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .status-badge.pending {
+      background: #fef3c7;
+      color: #d97706;
+    }
+
+    .status-badge.submitted {
+      background: #d1fae5;
+      color: #059669;
+    }
+
+    .status-badge.completed {
+      background: #dbeafe;
+      color: #2563eb;
+    }
+
+    .interview-meta {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 8px;
+      font-weight: 500;
+    }
+
+    .interview-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid #e2e8f0;
+    }
+
+    .interview-link {
+      font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
+      font-size: 12px;
+      color: #6b7280;
+      background: #f1f5f9;
+      padding: 10px 14px;
+      border-radius: 8px;
+      flex: 1;
+      margin-right: 16px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .rating-section {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #e2e8f0;
+    }
+
+    .rating-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: #374151;
+    }
+
+    .rating-stars {
+      display: flex;
+      gap: 4px;
+    }
+
+    .rating-star {
+      width: 20px;
+      height: 20px;
+      cursor: pointer;
+      color: #d1d5db;
+      transition: all 0.2s;
+    }
+
+    .rating-star.active {
+      color: #fbbf24;
+    }
+
+    .rating-star:hover {
+      color: #f59e0b;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: none;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: #2563eb;
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #1d4ed8;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(37, 99, 235, 0.3);
+    }
+
+    .btn-secondary {
+      background: #f8fafc;
+      color: #475569;
+      border: 1px solid #e2e8f0;
+    }
+
+    .btn-secondary:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+    }
+
+    .btn-ghost:hover {
+      background: #f8fafc;
+    }
+
+    .btn-sm {
+      padding: 8px 14px;
+      font-size: 12px;
+    }
+
+    /* Form Styles */
+    .form-section {
+      background: white;
+      padding: 28px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .form-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: #374151;
+      margin-bottom: 8px;
+    }
+
+    .form-input, .form-select, .form-textarea {
+      padding: 12px 14px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      background: white;
+      font-size: 14px;
+      color: #111827;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .form-textarea {
+      min-height: 100px;
+      resize: vertical;
+    }
+
+    /* Login Styles */
+    .login-container {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 50%, #cbd5e1 100%);
+    }
+
+    .login-card {
+      background: white;
+      padding: 48px;
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+      width: 100%;
+      max-width: 440px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .login-header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .login-logo {
+      font-size: 28px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 8px;
+    }
+
+    .login-subtitle {
+      color: #64748b;
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .login-btn {
+      width: 100%;
+      padding: 14px;
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .login-btn:hover {
+      background: #1d4ed8;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(37, 99, 235, 0.3);
+    }
+
+    .login-demo {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 13px;
+      color: #64748b;
+      padding: 12px;
+      background: #f8fafc;
+      border-radius: 8px;
+      font-weight: 500;
+    }
+
+    /* Questions Management */
+    .questions-section {
+      background: white;
+      padding: 28px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+    }
+
+    .question-add-bar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .question-add-input {
+      flex: 1;
+      padding: 12px 14px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-weight: 500;
+    }
+
+    .questions-list {
+      display: grid;
+      gap: 16px;
+    }
+
+    .question-item {
+      border: 1px solid #e2e8f0;
+      padding: 20px;
+      border-radius: 12px;
+      background: #fafbfc;
+    }
+
+    .question-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .question-controls {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Email Editor */
+    .email-section {
+      background: white;
+      padding: 28px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+    }
+
+    .email-preview {
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      overflow: hidden;
+      margin-top: 20px;
+    }
+
+    .email-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .email-body {
+      padding: 24px;
+      background: white;
+      min-height: 220px;
+    }
+
+    .email-cta {
+      text-align: center;
+      margin: 24px 0;
+    }
+
+    .cta-button {
+      display: inline-block;
+      background: #0f172a;
+      color: white;
+      padding: 14px 24px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 700;
+      transition: all 0.2s;
+    }
+
+    .cta-button:hover {
+      background: #1e293b;
+      transform: translateY(-1px);
+    }
+
+    .raw-link {
+      word-break: break-all;
+      color: #0f172a;
+      background: #f1f5f9;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-family: monospace;
+      display: block;
+      margin-top: 12px;
+      font-size: 13px;
+    }
+
+    /* Quill Editor */
+    .ql-toolbar {
+      border-radius: 8px 8px 0 0;
+      border-color: #e2e8f0;
+    }
+    .ql-container {
+      border-radius: 0 0 8px 8px;
+      border-color: #e2e8f0;
+    }
+    .ql-editor {
+      min-height: 200px;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 80px 20px;
+      color: #64748b;
+    }
+
+    .empty-icon {
+      font-size: 64px;
+      margin-bottom: 20px;
+      opacity: 0.3;
+    }
+
+    .empty-title {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #374151;
+    }
+
+    /* Notification */
+    .notification {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 16px 24px;
+      border-radius: 10px;
+      background: #059669;
+      color: white;
+      transform: translateX(320px);
+      transition: transform 0.3s;
+      z-index: 9999;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+
+    .notification.show {
+      transform: translateX(0);
+    }
+
+    .notification.error {
+      background: #dc2626;
+    }
+
+    /* Generated Link Box */
+    .generated-link-box {
+      background: #eff6ff;
+      border: 1px solid #2563eb;
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 20px;
+    }
+
+    .link-input-group {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .link-input {
+      flex: 1;
+      font-family: monospace;
+      background: white;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Icons */
+    .icon-dashboard::before { content: "📊"; }
+    .icon-create::before { content: "➕"; }
+    .icon-email::before { content: "✉️"; }
+    .icon-total::before { content: "📋"; }
+    .icon-submitted::before { content: "✅"; }
+    .icon-pending::before { content: "⏳"; }
+    .icon-candidates::before { content: "👥"; }
+    .icon-star::before { content: "⭐"; }
+    .icon-star-empty::before { content: "☆"; }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .sidebar {
+        transform: translateX(-100%);
+        transition: transform 0.3s;
+      }
+      
+      .main-content {
+        margin-left: 0;
+      }
+      
+      .content-area {
+        padding: 16px;
+      }
+      
+      .form-grid, .filters-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .stats-section {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .email-container {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  margin-bottom: 32px;
+}
+
+.email-form-section {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  border: 1px solid #e2e8f0;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.email-preview {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 20px;
+  min-height: 200px;
+  background: #f8f9fa;
+  overflow-y: auto;
+  max-height: 400px;
+}
+
+#email-html-content {
+  background: white;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+  color: #374151;
+}
+
+.form-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.form-input[readonly] {
+  background-color: #f9fafb;
+  color: #6b7280;
+}
+
+@media (max-width: 768px) {
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+    }
+
+  </style>
+</head>
+<body>
+  <!-- Login Page -->
+  <div id="login-page" class="login-container">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-logo">Caprae Capital</div>
+        <div class="login-subtitle">InterviewPro Admin Portal</div>
+      </div>
+      
+      <div class="form-group" style="margin-bottom: 24px;">
+        <label class="form-label">Email Address</label>
+        <input id="admin-email" type="email" class="form-input" value="admin@example.com" placeholder="Enter your email">
+      </div>
+      
+      <div class="form-group" style="margin-bottom: 24px;">
+        <label class="form-label">Password</label>
+        <input id="admin-password" type="password" class="form-input" value="password123" placeholder="Enter your password">
+      </div>
+      
+      <button id="login-btn" class="login-btn">Sign In</button>
+      
+      <div class="login-demo">
+        Demo Credentials: admin@example.com / password123
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="main-app" class="app-layout hidden">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo">Caprae Capital</div>
+        <div class="tagline">InterviewPro Admin</div>
+      </div>
+      
+      <nav class="sidebar-nav">
+        <div class="nav-section-title">Main</div>
+        <button id="nav-dashboard" class="nav-item active">
+          <span class="nav-icon icon-dashboard"></span>
+          Dashboard
+        </button>
+        <button id="nav-create" class="nav-item">
+          <span class="nav-icon icon-create"></span>
+          Create Interview
+        </button>
+        
+        <div class="nav-section-title">Communication</div>
+        <button id="nav-email" class="nav-item">
+          <span class="nav-icon icon-email"></span>
+          Email Templates
+        </button>
+        
+        <div class="nav-section-title">Account</div>
+        <button id="logout-btn" class="nav-item" style="color: #dc2626;">
+          <span class="nav-icon">🚪</span>
+          Sign Out
+        </button>
+      </nav>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <!-- Top Header -->
+      <div class="top-header">
+        <div class="header-left">
+          <h1 id="page-title">Interviews</h1>
+          <div class="header-subtitle" id="page-subtitle">Manage interviews and candidate submissions</div>
+        </div>
+        <div class="header-right">
+          <div class="user-info">
+            <div class="user-avatar">A</div>
+            <span>Admin User</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Content Area -->
+      <div class="content-area">
+        <!-- Dashboard Page -->
+        <div id="dashboard-page">
+          <!-- Enhanced Filters -->
+          <div class="filters-section">
+            <div class="section-title">Filter Interviews</div>
+            <div class="filters-grid">
+              <div class="filter-group">
+                <label class="filter-label">Select Interview Status</label>
+                <select id="filter-status" class="filter-select">
+                  <option value="">All</option>
+                  <option value="completed">Completed</option>
+                  <option value="not-completed">Not Completed</option>
+                </select>
+              </div>
+              <div class="filter-group">
+                <label class="filter-label">Select job</label>
+                <select id="filter-role" class="filter-select">
+                  <option value="">All jobs</option>
+                  <option value="frontend">Frontend</option>
+                  <option value="backend">Backend</option>
+                  <option value="pe-intern">PE Intern</option>
+                  <option value="ml">ML Engineer</option>
+                </select>
+              </div>
+              <div class="filter-group">
+                <label class="filter-label">Select candidate</label>
+                <input id="search-box" type="text" class="filter-input" placeholder="All candidates">
+              </div>
+              <div class="filter-group">
+                <label class="filter-label">Select grader</label>
+                <select id="filter-grader" class="filter-select">
+                  <option value="">All graders</option>
+                  <option value="admin">Admin</option>
+                  <option value="hr">HR Team</option>
+                  <option value="tech">Tech Lead</option>
+                </select>
+              </div>
+              <div class="filter-group">
+                <label class="filter-label">Select dates</label>
+                <div class="date-input-group">
+                  <input id="date-from" type="date" class="date-input" value="2025-01-08">
+                  <span class="date-separator">-</span>
+                  <input id="date-to" type="date" class="date-input" value="2025-10-01">
+                </div>
+              </div>
+              <div class="filter-group">
+                <label class="filter-label">Select type</label>
+                <select id="filter-type" class="filter-select">
+                  <option value="">All types</option>
+                  <option value="intern">Intern</option>
+                  <option value="job">Full Time</option>
+                </select>
+              </div>
+              <div class="filter-group">
+                <label class="filter-label">Select rating</label>
+                <select id="filter-rating" class="filter-select">
+                  <option value="">Rating 0-5</option>
+                  <option value="5">5 Stars</option>
+                  <option value="4">4+ Stars</option>
+                  <option value="3">3+ Stars</option>
+                  <option value="2">2+ Stars</option>
+                  <option value="1">1+ Star</option>
+                </select>
+              </div>
+              <div class="filter-group">
+                <label class="filter-label">Grading</label>
+                <select id="filter-grading" class="filter-select">
+                  <option value="">All</option>
+                  <option value="graded">Graded</option>
+                  <option value="ungraded">Ungraded</option>
+                </select>
+              </div>
+            </div>
+            <div style="margin-top: 20px; display: flex; gap: 12px;">
+              <button id="reset-filters" class="btn btn-secondary">Reset Filters</button>
+              <button id="setup-new-btn" class="btn btn-primary">SETUP NEW INTERVIEW</button>
+            </div>
+          </div>
+
+          <!-- Stats -->
+          <div class="stats-section">
+            <div class="stat-card">
+              <div class="stat-header">
+                <div class="stat-title">Total Interviews</div>
+                <div class="stat-icon icon-total" style="background: #eff6ff; color: #2563eb;"></div>
+              </div>
+              <div class="stat-number" id="total-interviews">0</div>
+              <div class="stat-change neutral">All time</div>
+            </div>
+            
+            <div class="stat-card">
+              <div class="stat-header">
+                <div class="stat-title">Completed</div>
+                <div class="stat-icon icon-submitted" style="background: #ecfdf5; color: #059669;"></div>
+              </div>
+              <div class="stat-number" id="submitted-interviews">0</div>
+              <div class="stat-change positive">Submitted interviews</div>
+            </div>
+            
+            <div class="stat-card">
+              <div class="stat-header">
+                <div class="stat-title">Not Completed</div>
+                <div class="stat-icon icon-pending" style="background: #fef3c7; color: #d97706;"></div>
+              </div>
+              <div class="stat-number" id="pending-interviews">0</div>
+              <div class="stat-change neutral">Awaiting submission</div>
+            </div>
+            
+            <div class="stat-card">
+              <div class="stat-header">
+                <div class="stat-title">Candidates</div>
+                <div class="stat-icon icon-candidates" style="background: #f3e8ff; color: #7c3aed;"></div>
+              </div>
+              <div class="stat-number" id="total-candidates">0</div>
+              <div class="stat-change neutral">Unique candidates</div>
+            </div>
+          </div>
+
+          <!-- Interviews List -->
+          <div class="interviews-section">
+            <div class="section-header">
+              <div class="section-title">Recent Interviews</div>
+              <button id="create-new-btn" class="btn btn-primary btn-sm">
+                ➕ New Interview
+              </button>
+            </div>
+            
+            <div class="interviews-list-container">
+              <div id="empty-state" class="empty-state">
+                <div class="empty-icon">📋</div>
+                <div class="empty-title">No interviews yet</div>
+                <div>Create your first interview to get started</div>
+              </div>
+              
+              <div id="interviews-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Create Page -->
+        <div id="create-page" class="hidden">
+          <div class="form-section">
+            <div class="section-title">Create New Interview</div>
+            <p style="color: #64748b; margin-bottom: 28px;">Set up a new video interview for candidates</p>
+            
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Interview Title</label>
+                <input id="interview-title" type="text" class="form-input" placeholder="e.g., Frontend Screening">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Type</label>
+                <select id="interview-type" class="form-select">
+                  <option value="">-- Select --</option>
+                  <option value="intern">Intern</option>
+                  <option value="job">Full Time</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Role</label>
+                <select id="interview-role" class="form-select">
+                  <option value="">-- Select --</option>
+                  <option value="frontend">Frontend</option>
+                  <option value="backend">Backend</option>
+                  <option value="pe-intern">PE Intern</option>
+                  <option value="ml">ML Engineer</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Candidate Name</label>
+                <input id="candidate-name-create" type="text" class="form-input" placeholder="Full name">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Candidate Email</label>
+                <input id="candidate-email-create" type="email" class="form-input" placeholder="candidate@example.com">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="section-title">Video Content</div>
+            <div class="form-group">
+              <label class="form-label">Intro Video (Google Drive or YouTube)</label>
+              <input id="intro-link" type="url" class="form-input" placeholder="https://drive.google.com/file/d/xxx/...">
+            </div>
+          </div>
+
+          <div class="questions-section">
+            <div class="section-title">Interview Questions</div>
+            
+            <div class="question-add-bar">
+              <input id="new-question-url" type="url" class="question-add-input" placeholder="Add question video link (Google Drive or YouTube)">
+              <button id="add-question" class="btn btn-primary">+ Add Question</button>
+            </div>
+
+            <div class="questions-list" id="questions-list">
+              <div style="color:#64748b;">No questions added yet</div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div style="display: flex; gap: 16px; align-items: center; margin-bottom: 20px;">
+              <button id="generate-link" class="btn btn-primary">Generate Candidate Link</button>
+              <span style="color: #64748b; font-size: 13px;">Creates a personalized interview link</span>
+            </div>
+
+            <div id="generated-link-box" class="generated-link-box hidden">
+              <label class="form-label">Generated Candidate Link</label>
+              <div class="link-input-group">
+                <input id="generated-link" readonly class="link-input">
+                <button id="copy-link" class="btn btn-secondary btn-sm">Copy</button>
+                <button id="open-link" class="btn btn-ghost btn-sm">Open</button>
+              </div>
+            </div>
+
+            <div style="margin-top: 20px;">
+              <button id="back-to-dash" class="btn btn-secondary">← Back to Dashboard</button>
+            </div>
+          </div>
+        </div>
+
+        
+        <!-- Email Page Section -->
+        <div id="email-page" class="page hidden">
+          <div class="email-container">
+            <div class="email-form-section">
+              <div class="form-group">
+                <label for="candidate-name">Candidate Name *</label>
+                <input type="text" id="candidate-name" class="form-input" required>
+              </div>
+              <div class="form-group">
+                <label for="candidate-email">Email Address *</label>
+                <input type="email" id="candidate-email" class="form-input" required>
+              </div>
+              <div class="form-group">
+                <label for="job-role">Job Role *</label>
+                <input type="text" id="job-role" class="form-input" required>
+              </div>
+              <div class="form-group">
+                <label for="position-type">Position Type *</label>
+                <select id="position-type" class="form-input" required>
+                  <option value="">Select type...</option>
+                  <option value="job">Job</option>
+                  <option value="intern">Internship</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="interview-link">Interview Link *</label>
+                <input type="url" id="interview-link" class="form-input" required>
+              </div>
+              <div class="form-group">
+                <label for="questions-count">Questions Count *</label>
+                <input type="number" id="questions-count" class="form-input" value="5" required>
+              </div>
+              <div class="form-group">
+                <label for="email-subject">Email Subject</label>
+                <input type="text" id="email-subject" class="form-input" readonly>
+              </div>
+              <div class="form-group">
+                <div id="email-html-content" class="email-preview">
+                  Template will appear here after generation...
+                </div>
+                <input type="hidden" id="email-html">
+              </div>
+              
+              <!-- Buttons with onclick attributes -->
+              <div class="form-actions">
+                <button id="generate-template-btn" class="btn btn-secondary" onclick="generateEmailTemplate()">
+                  🎨 Generate Template
+                </button>
+                <button id="send-email-btn" class="btn btn-primary" onclick="sendInterviewEmail()">
+                  📧 Send Email
+                </button>
+                
+              </div>
+            </div>
+          </div>
+        </div>
+
+
+      </div>
+    </div>
+  </div>
+
+  <div id="notification" class="notification">
+    <span id="notification-text"></span>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.min.js"></script>
+
+  <script>
+  (function(){
+    'use strict';
+    
+    /********************** CONFIG **********************/
+    const LOGO_URL = 'https://i.postimg.cc/yNJDsbkX/Screenshot-2025-09-12-172843.png';
+    const BASE_DOMAIN =window.location.origin;
+    // const BASEDOMAIN = window.location.origin;
+    /*****************************************************/
+
+    // DOM Elements
+    const loginPage = document.getElementById('login-page');
+    const mainApp = document.getElementById('main-app');
+    const notification = document.getElementById('notification');
+    const notifText = document.getElementById('notification-text');
+
+    // Navigation
+    const navDashboard = document.getElementById('nav-dashboard');
+    const navCreate = document.getElementById('nav-create');
+    const navEmail = document.getElementById('nav-email');
+    const logoutBtn = document.getElementById('logout-btn');
+
+    // Pages
+    const dashboardPage = document.getElementById('dashboard-page');
+    const createPage = document.getElementById('create-page');
+    const emailPage = document.getElementById('email-page');
+    const pageTitle = document.getElementById('page-title');
+    const pageSubtitle = document.getElementById('page-subtitle');
+
+    // Dashboard elements
+    const filterStatus = document.getElementById('filter-status');
+    const filterType = document.getElementById('filter-type');
+    const filterRole = document.getElementById('filter-role');
+    const filterGrader = document.getElementById('filter-grader');
+    const filterRating = document.getElementById('filter-rating');
+    const filterGrading = document.getElementById('filter-grading');
+    const searchBox = document.getElementById('search-box');
+    const dateFrom = document.getElementById('date-from');
+    const dateTo = document.getElementById('date-to');
+    const resetFilters = document.getElementById('reset-filters');
+    const interviewsList = document.getElementById('interviews-list');
+    const emptyState = document.getElementById('empty-state');
+    const totalInterviewsEl = document.getElementById('total-interviews');
+    const submittedInterviewsEl = document.getElementById('submitted-interviews');
+    const pendingInterviewsEl = document.getElementById('pending-interviews');
+    const totalCandidatesEl = document.getElementById('total-candidates');
+
+    // Create elements
+    const backToDash = document.getElementById('back-to-dash');
+    const interviewTitle = document.getElementById('interview-title');
+    const interviewType = document.getElementById('interview-type');
+    const interviewRole = document.getElementById('interview-role');
+    const candidateNameCreate = document.getElementById('candidate-name-create');
+    const candidateEmailCreate = document.getElementById('candidate-email-create');
+    const introLinkInput = document.getElementById('intro-link');
+    const newQuestionUrlInput = document.getElementById('new-question-url');
+    const addQuestionBtn = document.getElementById('add-question');
+    const questionsList = document.getElementById('questions-list');
+    const generateLinkBtn = document.getElementById('generate-link');
+    const generatedLinkBox = document.getElementById('generated-link-box');
+    const generatedLinkInput = document.getElementById('generated-link');
+    const copyLinkBtn = document.getElementById('copy-link');
+    const openLinkBtn = document.getElementById('open-link');
+
+    // Email elements
+    // const candidateNameEmail = document.getElementById('candidate-name-email');
+    // const candidateEmailEmail = document.getElementById('candidate-email-email');
+    // const jobRoleEmail = document.getElementById('job-role-email');
+    // const positionTypeEmail = document.getElementById('position-type-email');
+    const candidateNameEmail = document.getElementById('candidate-name');
+    const candidateEmailEmail = document.getElementById('candidate-email');
+    const jobRoleEmail = document.getElementById('job-role');
+    const positionTypeEmail = document.getElementById('position-type'); 
+
+    const emailSubjectInput = document.getElementById('email-subject');
+    const previewTitle = document.getElementById('preview-title');
+    const previewSubtitle = document.getElementById('preview-subtitle');
+    const previewLogo = document.getElementById('preview-logo');
+    const previewDate = document.getElementById('preview-date');
+    const emailCtaContainer = document.getElementById('email-cta-container');
+    const emailCtaButton = document.getElementById('email-cta-button');
+    const emailRawLink = document.getElementById('email-raw-link');
+    const generateFromCreateBtn = document.getElementById('generate-from-create');
+    const sendEmailBtn = document.getElementById('send-email');
+    const clearEmailBtn = document.getElementById('clear-email');
+    const backToDashEmail = document.getElementById('back-to-dash-email');
+
+    // Login elements
+    const loginBtn = document.getElementById('login-btn');
+    const adminEmailInput = document.getElementById('admin-email');
+    const adminPasswordInput = document.getElementById('admin-password');
+
+
+    // Buttons (robust)
+    const generateTemplateBtn = document.getElementById('generate-template-btn');
+    const sendEmailBtnEl = document.getElementById('send-email-btn') || document.getElementById('send-email');
+    if (generateTemplateBtn) {
+  generateTemplateBtn.addEventListener('click', generateEmailTemplate);
+}
+  if (sendEmailBtnEl) {
+    sendEmailBtnEl.addEventListener('click', sendInterviewEmail);
+  }
+
+
+    // Quill editor
+    let quill = null;
+
+    // Local state
+    let questions = [];
+    let lastGeneratedToken = null;
+
+    function getAuthHeaders() {
+    const token = localStorage.getItem('auth_token');
+    return token ? { 'Authorization': `Bearer ${token}` } : {};
+}
+
+
+
+
+    // Helper functions
+    function showNotification(msg, type='success') {
+      notifText.textContent = msg;
+      notification.className = `notification show ${type}`;
+      setTimeout(() => notification.classList.remove('show'), 3600);
+    }
+
+    function slugify(name) {
+      return name.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'');
+    }
+
+    function generateToken() { 
+      return Math.random().toString(36).slice(2,10); 
+    }
+
+    function convertToEmbedUrl(url){
+      if(!url) return null;
+      url = url.trim();
+      const yt = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|v\/))([A-Za-z0-9_-]{11})/);
+      if(yt && yt[1]) return { type:'youtube', raw:url, embed:`https://www.youtube.com/embed/${yt[1]}` };
+      const dm = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if(dm && dm[1]) return { type:'drive', raw:url, embed:`https://drive.google.com/file/d/${dm[1]}/preview` };
+      const dp = url.match(/id=([a-zA-Z0-9_-]+)/);
+      if(dp && dp[1]) return { type:'drive', raw:url, embed:`https://drive.google.com/file/d/${dp[1]}/preview` };
+      if(url.includes('/preview')) return { type:'drive', raw:url, embed:url };
+      if(url.startsWith('http')) return { type:'other', raw:url, embed:url };
+      return null;
+    }
+
+    function renderQuestions() {
+      if(!questions.length){
+        questionsList.innerHTML = `<div style="color:#64748b">No questions added yet</div>`;
+        return;
+      }
+      
+      questionsList.innerHTML = '';
+      questions.forEach((q, idx) => {
+        const div = document.createElement('div');
+        div.className = 'question-item';
+        div.dataset.id = q.id;
+        div.innerHTML = `
+          <div class="question-header">
+            <div><strong>Question ${idx+1}</strong></div>
+            <div class="question-controls">
+              <button data-action="edit" data-id="${q.id}" class="btn btn-ghost btn-sm">Edit</button>
+              <button data-action="delete" data-id="${q.id}" class="btn btn-ghost btn-sm">Delete</button>
+            </div>
+          </div>
+          <div id="embed-${q.id}" style="margin-top:16px"></div>
+        `;
+        questionsList.appendChild(div);
+        
+        const embedContainer = document.getElementById(`embed-${q.id}`);
+        if(q.embedUrl){
+          const iframe = document.createElement('iframe');
+          iframe.src = q.embedUrl;
+          iframe.width = '100%';
+          iframe.height = 200;
+          iframe.style.border = '0';
+          iframe.style.borderRadius = '8px';
+          embedContainer.appendChild(iframe);
+        } else {
+          embedContainer.textContent = q.rawUrl;
+        }
+      });
+      
+      // Add event listeners
+      questionsList.querySelectorAll('[data-action]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          const action = e.currentTarget.getAttribute('data-action');
+          const id = e.currentTarget.getAttribute('data-id');
+          if(action === 'edit') startEditQuestion(id);
+          if(action === 'delete') removeQuestion(id);
+        });
+      });
+    }
+
+    function addQuestion(rawUrl){
+      const parsed = convertToEmbedUrl(rawUrl);
+      if(!parsed) { 
+        showNotification('Invalid link', 'error'); 
+        return false; 
+      }
+      const id = 'q_' + Math.random().toString(36).slice(2,9);
+      questions.push({ 
+        id, 
+        rawUrl: parsed.raw, 
+        embedUrl: parsed.embed, 
+        type: parsed.type 
+      });
+      renderQuestions();
+      return true;
+    }
+
+    function removeQuestion(id){ 
+      questions = questions.filter(q=>q.id!==id); 
+      renderQuestions(); 
+    }
+
+    function startEditQuestion(id){
+      const item = Array.from(questionsList.children).find(c => c.dataset.id === id);
+      if(!item) return;
+      const embedContainer = item.querySelector(`#embed-${id}`);
+      const current = questions.find(q=>q.id===id);
+      embedContainer.innerHTML = `
+        <div style="display:flex;gap:8px">
+          <input id="edit-url-${id}" type="url" style="flex:1" value="${current.rawUrl}" class="form-input">
+          <button id="save-${id}" class="btn btn-primary btn-sm">Save</button>
+          <button id="cancel-${id}" class="btn btn-secondary btn-sm">Cancel</button>
+        </div>`;
+      
+      document.getElementById(`save-${id}`).addEventListener('click', ()=>{
+        const newUrl = document.getElementById(`edit-url-${id}`).value.trim();
+        const parsed = convertToEmbedUrl(newUrl);
+        if(!parsed) return showNotification('Invalid link', 'error');
+        questions = questions.map(q=> q.id===id ? { 
+          id, 
+          rawUrl: parsed.raw, 
+          embedUrl: parsed.embed, 
+          type: parsed.type
+        } : q);
+        renderQuestions();
+      });
+      
+      document.getElementById(`cancel-${id}`).addEventListener('click', ()=> renderQuestions());
+    }
+
+    function saveInterview(token, arrRaw, details){
+      localStorage.setItem('interview_' + token, JSON.stringify(arrRaw));
+      localStorage.setItem('interview_details_' + token, JSON.stringify(details));
+    }
+
+    function saveRating(token, rating) {
+      localStorage.setItem('rating_' + token, rating.toString());
+    }
+
+    function getRating(token) {
+      return parseInt(localStorage.getItem('rating_' + token) || '0');
+    }
+
+    function renderStars(currentRating, token, isInteractive = true) {
+      const stars = [];
+      for (let i = 1; i <= 5; i++) {
+        const star = document.createElement('span');
+        star.className = `rating-star ${i <= currentRating ? 'active' : ''}`;
+        star.innerHTML = i <= currentRating ? '⭐' : '☆';
+        
+        if (isInteractive) {
+          star.addEventListener('click', () => {
+            saveRating(token, i);
+            showNotification(`Rated ${i} star${i > 1 ? 's' : ''}`);
+            loadDashboard(); // Refresh to show updated rating
+          });
+        }
+        
+        stars.push(star);
+      }
+      return stars;
+    }
+
+
+    async function loadDashboard() {
+  let interviews = [];
+  
+  try {
+    const token = localStorage.getItem('auth_token');
+    if (!token) {
+      showNotification('Please login first', 'error');
+      mainApp.classList.add('hidden');
+      loginPage.classList.remove('hidden');
+      return;
+    }
+    
+    console.log('Using token:', token ? 'Present' : 'Missing');
+    showNotification('Loading interviews...', 'info');
+    
+    // Get filter values
+    const status = filterStatus?.value || undefined;
+    const page = 1;
+    const limit = 50;
+    
+    // Build query parameters
+    const params = new URLSearchParams({ page, limit });
+    if (status && status !== 'All') params.append('status', status);
+    
+    // Try API first
+    const response = await fetch(`/api/interviews?${params}`, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (response.ok) {
+      const data = await response.json();
+      interviews = data.interviews || [];
+      window.currentLoadedInterviews = interviews;
+      console.log('Loaded from API:', interviews.length, 'interviews');
+    } else {
+      throw new Error(`API Error: ${response.status} ${response.statusText}`);
+    }
+    
+  } catch (error) {
+    console.error('API failed, falling back to localStorage:', error);
+    showNotification('Using offline data', 'warning');
+    
+    // Fallback to localStorage
+    interviews = loadFromLocalStorage();
+    window.currentLoadedInterviews = interviews;
+  }
+  
+  // Apply client-side filters
+  const filtered = applyAllFilters(interviews);
+  
+  // Update UI
+  updateStats(interviews);
+  renderInterviews(filtered);
+}
+
+// Separate localStorage loading function
+function loadFromLocalStorage() {
+  const items = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key?.startsWith('interviewdetails')) {
+      try {
+        const details = JSON.parse(localStorage.getItem(key));
+        details.rating = getRating(details.token);
+        items.push(details);
+      } catch (e) {
+        console.error('Failed to parse localStorage item:', key);
+      }
+    }
+  }
+  return items;
+}
+
+// Unified filtering function
+function applyAllFilters(interviews) {
+  const fStatus = filterStatus?.value;
+  const fType = filterType?.value;
+  const fRole = filterRole?.value;
+  const fGrader = filterGrader?.value;
+  const fRating = filterRating?.value;
+  const fGrading = filterGrading?.value;
+  const q = (searchBox?.value || '').toLowerCase();
+  
+  return interviews.filter(interview => {
+    // Handle both API format and localStorage format
+    const candidateName = interview.candidate?.name || interview.candidateName || '';
+    const candidateEmail = interview.candidate?.email || interview.candidateEmail || '';
+    const interviewType = interview.type;
+    const interviewRole = interview.role;
+    const token = interview.token || interview._id;
+    
+    // Type filter
+    if (fType && interviewType !== fType) return false;
+    
+    // Role filter
+    if (fRole && interviewRole !== fRole) return false;
+    
+    // Search filter
+    if (q && !candidateName.toLowerCase().includes(q) && 
+             !candidateEmail.toLowerCase().includes(q)) return false;
+    
+    // Status filter
+    if (fStatus) {
+      const isSubmitted = isInterviewSubmitted(token);
+      if (fStatus === 'completed' && !isSubmitted) return false;
+      if (fStatus === 'not-completed' && isSubmitted) return false;
+    }
+    
+    // Rating filter
+    if (fRating) {
+      const rating = interview.rating || getRating(token) || 0;
+      const minRating = parseInt(fRating);
+      if (rating < minRating) return false;
+    }
+    
+    // Grading filter
+    if (fGrading) {
+      const rating = interview.rating || getRating(token) || 0;
+      const hasRating = rating > 0;
+      if (fGrading === 'graded' && !hasRating) return false;
+      if (fGrading === 'ungraded' && hasRating) return false;
+    }
+    
+    return true;
+  });
+}
+
+// Update statistics
+function updateStats(interviews) {
+  const total = interviews.length;
+  let submitted = 0;
+  
+  interviews.forEach(interview => {
+    const token = interview.token || interview._id;
+    if (isInterviewSubmitted(token)) submitted++;
+  });
+  
+  const pending = total - submitted;
+  
+  totalInterviewsEl.textContent = total;
+  submittedInterviewsEl.textContent = submitted;
+  pendingInterviewsEl.textContent = pending;
+  totalCandidatesEl.textContent = total;
+}
+
+// Render interviews in the UI
+function renderInterviews(interviews) {
+  interviewsList.innerHTML = '';
+  
+  if (!interviews.length) {
+    emptyState.style.display = 'block';
+    return;
+  }
+  
+  emptyState.style.display = 'none';
+  
+  // Sort by creation date
+  interviews.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  
+  interviews.forEach(interview => {
+    const card = createInterviewCard(interview);
+    interviewsList.appendChild(card);
+  });
+  
+  // Add event listeners after rendering
+  attachEventListeners();
+}
+
+// Create individual interview card
+function createInterviewCard(interview) {
+  // Handle both API format and localStorage format
+  const candidateName = interview.candidate?.name || interview.candidateName || 'Unknown';
+  const candidateEmail = interview.candidate?.email || interview.candidateEmail || 'No email';
+  const title = interview.title || 'Untitled Interview';
+  const token = interview.token;
+  const createdAt = interview.createdAt ? new Date(interview.createdAt) : new Date();
+  
+  const link = `${BASE_DOMAIN || window.location.origin}/candidate.html?token=${encodeURIComponent(token)}`;
+  
+  const isSubmitted = isInterviewSubmitted(token);
+  let hasResume = false;
+  
+  try {
+    const resumeData = localStorage.getItem('resume_' + token);
+    hasResume = !!resumeData;
+  } catch (e) {}
+  
+  const status = isSubmitted ? 'submitted' : 'pending';
+  const resumeIcon = hasResume ? '📄' : '';
+  const currentRating = interview.rating || getRating(token) || 0;
+  
+  const card = document.createElement('div');
+  card.className = 'interview-card';
+  card.innerHTML = `
+    <div class="interview-header">
+      <div>
+        <div class="interview-title">${escapeHtml(title)} ${resumeIcon}</div>
+        <div class="interview-candidate">${escapeHtml(candidateName)} • ${escapeHtml(candidateEmail)}</div>
+      </div>
+      <div class="interview-status-area">
+        <div class="status-badge ${status}">${status}</div>
+        ${hasResume ? '<div style="font-size:11px;color:#059669;margin-top:2px;font-weight:600">+ Resume</div>' : '<div style="font-size:11px;color:#d97706;margin-top:2px;">No Resume</div>'}
+        <div class="interview-meta">${createdAt.toLocaleString()}</div>
+      </div>
+    </div>
+    
+    <div class="interview-actions">
+      <div class="interview-link">${escapeHtml(link)}</div>
+      <div class="action-buttons">
+        <button class="btn btn-sm btn-secondary" data-open="${token}">Open</button>
+        <button class="btn btn-sm btn-secondary" data-email="${token}">Email</button>
+        <button class="btn btn-sm btn-secondary" data-recordings="${token}">Recordings</button>
+        <button class="btn btn-sm btn-secondary" data-resume="${token}">Resume</button>
+      </div>
+    </div>
+    
+    <div class="rating-section">
+      <span class="rating-label">Admin Rating:</span>
+      <div class="rating-stars" id="rating-${token}"></div>
+      <span style="margin-left: 8px; color: #64748b; font-size: 12px;">${currentRating}/5</span>
+    </div>
+  `;
+  
+  // Add stars
+  const ratingContainer = card.querySelector(`#rating-${token}`);
+  const stars = renderStars(currentRating, token, true);
+  stars.forEach(star => ratingContainer.appendChild(star));
+  
+  return card;
+}
+
+// Attach event listeners to buttons
+function attachEventListeners() {
+  interviewsList.querySelectorAll('[data-open]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      const token = e.currentTarget.getAttribute('data-open');
+      openInterviewInAdmin(token);
+    });
+  });
+  
+  interviewsList.querySelectorAll('[data-email]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      const token = e.currentTarget.getAttribute('data-email');
+      openEmailFromInterview(token);
+    });
+  });
+  
+  interviewsList.querySelectorAll('[data-recordings]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      const token = e.currentTarget.getAttribute('data-recordings');
+      openRecordingsModal(token);
+    });
+  });
+  
+  interviewsList.querySelectorAll('[data-resume]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      const token = e.currentTarget.getAttribute('data-resume');
+      openResumeModal(token);
+    });
+  });
+}
+
+// Helper function for HTML escaping
+function escapeHtml(text) {
+  if (text == null) return '';
+  return String(text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+function isInterviewSubmitted(token) {
+      try{
+        const r = JSON.parse(localStorage.getItem('interview_recordings_' + token) || '{}');
+        const details = JSON.parse(localStorage.getItem('interview_details_' + token) || '{}');
+        return Object.keys(r||{}).length >= (details.questionsCount || 1);
+      } catch(e){
+        return false;
+      }
+    }
+  
+    // Fix the Open button functionality
+function openInterviewInAdmin(token) {
+  if (!token) {
+    showNotification('No interview token provided', 'error');
+    return;
+  }
+  
+  // Try to find interview data from API results first
+  let interviewData = null;
+  
+  // Check if we have the interview in our current loaded data
+  const currentInterviews = window.currentLoadedInterviews || [];
+  interviewData = currentInterviews.find(interview => 
+    interview._id === token || interview.token === token
+  );
+  
+  // Fallback to localStorage
+  if (!interviewData) {
+    const detailsRaw = localStorage.getItem('interviewdetails_' + token);
+    if (detailsRaw) {
+      try {
+        interviewData = JSON.parse(detailsRaw);
+      } catch (e) {
+        console.error('Failed to parse interview details:', e);
+      }
+    }
+  }
+  
+  if (!interviewData) {
+    showNotification('Interview details not found', 'error');
+    return;
+  }
+  
+  // Generate candidate link
+  const candidateToken = interviewData.token || interviewData._id || token;
+  const candidateLink = `${BASE_DOMAIN || window.location.origin}/candidate.html?token=${candidateToken}`;
+  
+  // Open in new tab
+  window.open(candidateLink, '_blank');
+  showNotification('Interview opened in new tab', 'success');
+}
+
+
+
+  // Generate email template using your backend route
+  // Add these inside your existing <script> tag
+async function generateEmailTemplate() {
+  console.log('🔄 Generate template function called');
+  
+  try {
+    const generateBtn = document.getElementById('generate-template-btn');
+    if (generateBtn) {
+      generateBtn.disabled = true;
+      generateBtn.innerHTML = '⏳ Generating...';
+    }
+
+    // ✅ Get form data with exact field names your backend expects
+    const formData = {
+      candidateName: document.getElementById('candidate-name')?.value?.trim() || '',
+      role: document.getElementById('job-role')?.value?.trim() || '', 
+      type: document.getElementById('position-type')?.value || '',
+      interviewLink: document.getElementById('interview-link')?.value?.trim() || '',
+      questionsCount: parseInt(document.getElementById('questions-count')?.value) || 5
+    };
+    
+    console.log('📋 Form data collected:', formData);
+
+    // ✅ Frontend validation - check all required fields
+    const missingFields = [];
+    if (!formData.candidateName) missingFields.push('Candidate Name');
+    if (!formData.role) missingFields.push('Job Role');
+    if (!formData.type) missingFields.push('Position Type');
+    if (!formData.interviewLink) missingFields.push('Interview Link');
+    if (!formData.questionsCount || formData.questionsCount < 1) missingFields.push('Questions Count');
+
+    if (missingFields.length > 0) {
+      showNotification(`Please fill in: ${missingFields.join(', ')}`, 'error');
+      return;
+    }
+
+    // ✅ Validate position type is exactly 'job' or 'intern'
+    if (!['job', 'intern'].includes(formData.type)) {
+      showNotification('Position type must be either "job" or "intern"', 'error');
+      return;
+    }
+
+    // ✅ Validate URL format
+    try {
+      new URL(formData.interviewLink);
+    } catch (e) {
+      showNotification('Please enter a valid interview link URL (e.g., http://localhost:3000/candidate.html?token=...)', 'error');
+      return;
+    }
+
+    const token = localStorage.getItem('authtoken') || localStorage.getItem('auth_token');
+    if (!token) {
+      showNotification('Please login first', 'error');
+      return;
+    }
+
+    console.log('📡 Sending request to backend...');
+
+    const response = await fetch('/api/email/generate-template', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(formData)
+    });
+
+    // ✅ Enhanced error handling
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      
+      // Handle express-validator errors specifically
+      if (errorData.error === 'Validation failed' && errorData.details) {
+        const errorMessages = errorData.details.map(detail => 
+          `${detail.path}: ${detail.msg}`
+        ).join('\n');
+        
+        showNotification(`Validation errors:\n${errorMessages}`, 'error');
+        return;
+      }
+      
+      throw new Error(errorData.error || `HTTP Error: ${response.status}`);
+    }
+
+    const data = await response.json();
+    console.log('✅ Template generated:', data);
+
+    if (data.success && data.template) {
+      // Fill the subject field
+      const subjectField = document.getElementById('email-subject');
+      if (subjectField) {
+        subjectField.value = data.template.subject;
+      }
+      
+      // Display the HTML content in preview
+      const previewField = document.getElementById('email-html-content');
+      if (previewField) {
+        previewField.innerHTML = data.template.emailHtml;
+      }
+      
+      // Store HTML in hidden field for sending
+      const htmlField = document.getElementById('email-html');
+      if (htmlField) {
+        htmlField.value = data.template.emailHtml;
+      }
+      
+      showNotification('✅ Email template generated successfully!', 'success');
+    } else {
+      throw new Error('Failed to generate template');
+    }
+
+  } catch (error) {
+    console.error('❌ Template generation failed:', error);
+    showNotification(`Failed to generate template: ${error.message}`, 'error');
+  } finally {
+    const generateBtn = document.getElementById('generate-template-btn');
+    if (generateBtn) {
+      generateBtn.disabled = false;
+      generateBtn.innerHTML = '🎨 Generate Template';
+    }
+  }
+}
+
+async function sendInterviewEmail() {
+  console.log('📧 Send email function called');
+  
+  try {
+    const sendBtn = document.getElementById('send-email-btn');
+    if (sendBtn) {
+      sendBtn.disabled = true;
+      sendBtn.innerHTML = '📧 Sending...';
+    }
+
+    // Get email data
+    const emailData = {
+      to: document.getElementById('candidate-email')?.value?.trim() || '',
+      subject: document.getElementById('email-subject')?.value?.trim() || '',
+      html: document.getElementById('email-html')?.value || ''
+    };
+
+    console.log('📧 Email data:', emailData);
+
+    // Validate required fields
+    if (!emailData.to || !emailData.subject || !emailData.html) {
+      alert('Please generate the email template first');
+      return;
+    }
+
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(emailData.to)) {
+      alert('Please enter a valid email address');
+      return;
+    }
+
+    const token = localStorage.getItem('authtoken') || localStorage.getItem('auth_token');
+    if (!token) {
+      alert('Please login first');
+      return;
+    }
+
+    console.log('📡 Sending email to backend...');
+
+    const response = await fetch('/api/email/send-email', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(emailData)
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.error || `HTTP Error: ${response.status}`);
+    }
+
+    const result = await response.json();
+    console.log('✅ Email sent successfully:', result);
+
+    if (result.success) {
+      alert(`✅ Email sent successfully to ${emailData.to}!`);
+      
+      // Clear the form
+      document.getElementById('candidate-name').value = '';
+      document.getElementById('candidate-email').value = '';
+      document.getElementById('job-role').value = '';
+      document.getElementById('position-type').value = '';
+      document.getElementById('interview-link').value = '';
+      document.getElementById('email-subject').value = '';
+      document.getElementById('email-html').value = '';
+      
+      const previewContent = document.getElementById('email-html-content');
+      if (previewContent) previewContent.innerHTML = 'Template will appear here after generation...';
+    } else {
+      throw new Error(result.message || 'Failed to send email');
+    }
+
+  } catch (error) {
+    console.error('❌ Email sending failed:', error);
+    alert(`Failed to send email: ${error.message}`);
+  } finally {
+    const sendBtn = document.getElementById('send-email-btn');
+    if (sendBtn) {
+      sendBtn.disabled = false;
+      sendBtn.innerHTML = '📧 Send Email';
+    }
+  }
+}
+
+// Make functions globally accessible
+window.generateEmailTemplate = generateEmailTemplate;
+window.sendInterviewEmail = sendInterviewEmail;
+
+// Auto-fill form when email button is clicked from interview card
+function openEmailFromInterview(token) {
+  console.log('🔍 Opening email for token:', token);
+  
+  if (!token) {
+    showNotification('No interview token provided', 'error');
+    return;
+  }
+  
+  let interviewData = null;
+  
+  // Try current loaded interviews first
+  const currentInterviews = window.currentLoadedInterviews || [];
+  interviewData = currentInterviews.find(interview => 
+    interview._id === token || interview.token === token
+  );
+  
+  if (!interviewData) {
+    showNotification('Interview details not found', 'error');
+    return;
+  }
+  
+  // Switch to email page
+  showSection('email');
+  
+  // Auto-fill form fields
+  setTimeout(() => {
+    document.getElementById('candidate-name').value = interviewData.candidate?.name || '';
+    document.getElementById('candidate-email').value = interviewData.candidate?.email || '';
+    document.getElementById('job-role').value = interviewData.role || '';
+    
+    // Generate interview link
+    const interviewLink = `${BASE_DOMAIN || window.location.origin}/candidate.html?token=${interviewData.token}`;
+    document.getElementById('interview-link').value = interviewLink;
+    
+    // Set questions count
+    document.getElementById('questions-count').value = interviewData.questions?.length || 5;
+    
+    showNotification('Email form filled with interview details', 'success');
+  }, 100);
+}
+
+
+async function openRecordingsModal(token) {
+  if (!token) {
+    showNotification('No interview token provided', 'error');
+    return;
+  }
+
+  let recordings = null;
+  
+  try {
+    // Use your existing /api/recordings/ structure
+    const response = await fetch(`/api/recordings/${token}`, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      recordings = data.recordings || [];
+      console.log('Loaded recordings from API:', recordings.length);
+    } else if (response.status === 404) {
+      recordings = [];
+    } else {
+      throw new Error(`API Error: ${response.status}`);
+    }
+
+  } catch (error) {
+    console.error('API failed, checking localStorage:', error);
+    
+    // Fallback to localStorage
+    const possibleKeys = [
+      `recordings_${token}`,
+      `interviewrecordings_${token}`
+    ];
+    
+    recordings = [];
+    for (const key of possibleKeys) {
+      const localData = localStorage.getItem(key);
+      if (localData) {
+        try {
+          const parsed = JSON.parse(localData);
+          recordings = Object.entries(parsed).map(([qIndex, rec]) => ({
+            questionIndex: parseInt(qIndex),
+            fileUrl: rec.link || rec.fileUrl,
+            uploadedAt: rec.uploadedAt,
+            duration: rec.duration
+          }));
+          console.log('Loaded recordings from localStorage:', recordings.length);
+          break;
+        } catch (e) {
+          console.error('Failed to parse localStorage recordings:', key, e);
+        }
+      }
+    }
+  }
+
+  // Display recordings
+  if (!recordings || recordings.length === 0) {
+    showNotification('No recordings found for this interview', 'info');
+    return;
+  }
+
+  showRecordingsModal(recordings, token);
+}
+
+function showRecordingsModal(recordings, token) {
+  const recordingsList = recordings.map(recording => `
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 16px; border: 1px solid #e2e8f0; border-radius: 12px; margin-bottom: 12px; background: #fafbfc;">
+      <div style="flex: 1;">
+        <div style="font-weight: 700; font-size: 16px; color: #0f172a; margin-bottom: 4px;">
+          Question ${recording.questionIndex}
+        </div>
+        ${recording.questionText ? `<div style="color: #64748b; font-size: 14px; margin-bottom: 8px;">${recording.questionText}</div>` : ''}
+        <div style="display: flex; gap: 16px; font-size: 12px; color: #64748b;">
+          ${recording.uploadedAt ? `<span>📅 ${new Date(recording.uploadedAt).toLocaleString()}</span>` : ''}
+          ${recording.duration ? `<span>⏱️ ${recording.duration}s</span>` : ''}
+          ${recording.fileSize ? `<span>📁 ${formatFileSize(recording.fileSize)}</span>` : ''}
+        </div>
+      </div>
+      <div style="display: flex; gap: 8px; margin-left: 16px;">
+        <a href="${recording.fileUrl}" target="_blank" class="btn btn-sm btn-primary" style="text-decoration: none;">
+          📺 View
+        </a>
+        <button onclick="downloadRecording('${recording.fileUrl}', '${recording.fileName || `question_${recording.questionIndex}.webm`}')" 
+                class="btn btn-sm btn-secondary">
+          📥 Download
+        </button>
+      </div>
+    </div>
+  `).join('');
+
+  const modal = document.createElement('div');
+  modal.style.cssText = `
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.8); display: flex; align-items: center;
+    justify-content: center; z-index: 1000; padding: 20px;
+  `;
+  
+  modal.innerHTML = `
+    <div style="background: white; border-radius: 16px; max-width: 800px; width: 100%; max-height: 85vh; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);">
+      <div style="padding: 24px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <h3 style="margin: 0; font-size: 24px; font-weight: 700; color: #0f172a;">Interview Recordings</h3>
+          <p style="margin: 4px 0 0 0; color: #64748b; font-size: 14px;">${recordings.length} recording${recordings.length !== 1 ? 's' : ''} found</p>
+        </div>
+        <button onclick="this.parentElement.parentElement.parentElement.remove()" 
+                style="background: #f1f5f9; border: 1px solid #e2e8f0; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: 600;">
+          ✕ Close
+        </button>
+      </div>
+      <div style="padding: 24px; max-height: 60vh; overflow-y: auto;">
+        ${recordingsList}
+      </div>
+    </div>
+  `;
+  
+  document.body.appendChild(modal);
+}
+
+// Helper functions
+function downloadRecording(url, filename) {
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename || 'recording.webm';
+  link.target = '_blank';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  showNotification('Download started', 'success');
+}
+
+function formatFileSize(bytes) {
+  if (bytes === 0) return '0 Bytes';
+  const k = 1024;
+  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
+
+// Add resume modal functionality
+function openResumeModal(token) {
+  const resumeData = localStorage.getItem('resume_' + token);
+  if (!resumeData) {
+    showNotification('No resume found for this candidate', 'info');
+    return;
+  }
+  
+  showNotification('Resume functionality - check console for data', 'info');
+  console.log('Resume data for', token, ':', resumeData);
+}
+
+    function showModal(title, token, content) {
+      const modal = document.createElement('div');
+      modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;padding:20px;z-index:9999';
+      modal.innerHTML = `
+        <div style="background:#fff;border-radius:16px;max-width:900px;width:100%;max-height:90vh;overflow:auto;padding:32px;box-shadow:0 25px 50px -12px rgba(0, 0, 0, 0.25);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+            <h3 style="margin:0;font-size:24px;font-weight:700">${title} — ${escapeHtml(token)}</h3>
+            <button id="close-modal" class="btn btn-secondary btn-sm">Close</button>
+          </div>
+          <div>${content}</div>
+        </div>`;
+      document.body.appendChild(modal);
+      modal.querySelector('#close-modal').addEventListener('click', ()=> modal.remove());
+    }
+
+    function formatFileSize(bytes) {
+      if (bytes === 0) return '0 Bytes';
+      const k = 1024;
+      const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    function showSection(section) {
+      // Update navigation
+      document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+      
+      // Hide all pages
+      dashboardPage.classList.add('hidden');
+      createPage.classList.add('hidden');
+      emailPage.classList.add('hidden');
+      
+      switch(section) {
+        case 'dashboard':
+          navDashboard.classList.add('active');
+          dashboardPage.classList.remove('hidden');
+          pageTitle.textContent = 'Interviews';
+          pageSubtitle.textContent = 'Manage interviews and candidate submissions';
+          loadDashboard();
+          break;
+        case 'create':
+          navCreate.classList.add('active');
+          createPage.classList.remove('hidden');
+          pageTitle.textContent = 'Create Interview';
+          pageSubtitle.textContent = 'Set up a new video interview';
+          break;
+        case 'email':
+          navEmail.classList.add('active');
+          emailPage.classList.remove('hidden');
+          pageTitle.textContent = 'Email Templates';
+          pageSubtitle.textContent = 'Manage interview invitations';
+          initializeQuill();
+          break;
+      }
+    }
+
+    function initializeQuill(){
+    // only initialize if an element with id 'email-editor' exists
+    const editorEl = document.getElementById('email-editor');
+    if(!editorEl) return;
+    if(quill) return;
+    quill = new Quill('#email-editor', {
+      theme: 'snow',
+      modules: {
+        toolbar: [
+          [{ header: [1,2,false] }],
+          ['bold','italic','underline'],
+          [{ 'list':'ordered' },{ 'list':'bullet' }],
+          ['link'],
+          ['clean']
+        ]
+      },
+      placeholder: 'Write / edit email content here.'
+    });
+  }
+
+    function syncPreviewSubject(){
+      previewTitle.textContent = emailSubjectInput.value || 'Interview Invitation';
+      previewDate.textContent = new Date().toLocaleDateString();
+      if(LOGO_URL){ 
+        previewLogo.src = LOGO_URL; 
+        previewLogo.style.display = 'inline-block'; 
+      } else {
+        previewLogo.style.display = 'none';
+      }
+    }
+
+    function escapeHtml(s){ 
+      if(s===null||s===undefined) return ''; 
+      return String(s)
+        .replace(/&/g,'&amp;')
+        .replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;')
+        .replace(/"/g,'&quot;')
+        .replace(/'/g,"&#039;"); 
+    }
+
+    // Event Listeners
+    loginBtn.addEventListener('click', async () => {
+    const email = adminEmailInput.value.trim();
+    const password = adminPasswordInput.value.trim();
+    
+    try {
+        const response = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+        });
+        
+        const data = await response.json();
+        if (response.ok) {
+            localStorage.setItem('auth_token', data.token);
+            console.log('token set')
+            localStorage.setItem('user_data', JSON.stringify(data.user));
+            loginPage.classList.add('hidden');
+            mainApp.classList.remove('hidden');
+            showSection('dashboard');
+            showNotification('Logged in successfully');
+        } else {
+            showNotification(data.message || 'Login failed', 'error');
+        }
+    } catch (error) {
+        console.log('PHASE 1 ',error);
+        showNotification('Login error: ' + error.message, 'error');
+    }
+});
+
+
+    logoutBtn.addEventListener('click', ()=> { 
+      mainApp.classList.add('hidden'); 
+      loginPage.classList.remove('hidden'); 
+      showNotification('Logged out'); 
+    });
+
+    navDashboard.addEventListener('click', ()=> showSection('dashboard'));
+    navCreate.addEventListener('click', ()=> showSection('create'));
+    navEmail.addEventListener('click', ()=> showSection('email'));
+    document.getElementById('create-new-btn').addEventListener('click', ()=> showSection('create'));
+    document.getElementById('setup-new-btn').addEventListener('click', ()=> showSection('create'));
+    backToDash.addEventListener('click', ()=> showSection('dashboard'));
+    if (backToDashEmail) {
+  backToDashEmail.addEventListener('click', ()=> showSection('dashboard'));
+}
+
+
+
+
+
+    generateLinkBtn.addEventListener('click', async () => {
+      
+    const title = interviewTitle.value.trim();
+    const type = interviewType.value;
+    const role = interviewRole.value;
+    const candidateName = candidateNameCreate.value.trim();
+    const candidateEmail = candidateEmailCreate.value.trim();
+    const intro = introLinkInput.value.trim();
+
+    if (!title || !type || !role || !candidateName || !candidateEmail) {
+      return showNotification('Fill all required fields', 'error');
+    }
+    if (!intro) return showNotification('Add intro link', 'error');
+    if (!questions.length) return showNotification('Add at least one question', 'error');
+
+    // Build questions array with intro as first question, with example text 'Introduction'
+    const questionObjects = [
+      {
+        text: 'Introduction',
+        videoUrl: intro,
+        prepSeconds: 30,    // default or adjust according to your logic
+        answerSeconds: 90,  // default or adjust according to your logic
+        order: 0
+      },
+      ...questions.map((q, index) => ({
+        text: q.text || `Question ${index + 1}`,
+        videoUrl: q.rawUrl,
+        prepSeconds: q.prepSeconds || 30,
+        answerSeconds: q.answerSeconds || 90,
+        order: index + 1
+      }))
+    ];
+
+    try {
+      const response = await fetch('/api/interviews', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAuthHeaders()
+        },
+        body: JSON.stringify({
+          title,
+          type,
+          role,
+          candidate: {
+            name: candidateName,
+            email: candidateEmail
+          },
+          questions: questionObjects
+        })
+      });
+
+      const data = await response.json();
+      if (response.ok) {
+        lastGeneratedToken = data.token;
+        // const link = `${BASE_DOMAIN}/${slugify(candidateName)}-${data.interview.token}`;
+        const link = `${BASE_DOMAIN}/candidate.html?token=${encodeURIComponent(data.interview.token)}`;
+
+        generatedLinkInput.value = link;
+        generatedLinkBox.classList.remove('hidden');
+        showNotification('Interview created successfully');
+
+        // Auto-populate email form
+        candidateNameEmail.value = candidateName;
+        candidateEmailEmail.value = candidateEmail;
+        jobRoleEmail.value = role;
+        positionTypeEmail.value = type;
+        console.log("PHASE2 pass", data);
+        console.log("Link",link)
+
+      } else {
+        showNotification(data.message || 'Failed to create interview', 'error');
+        console.log("PHASE2 ", data);
+      }
+    } catch (error) {
+      showNotification('Error creating interview: ' + error.message, 'error');
+    }
+});
+
+
+     copyLinkBtn.addEventListener('click', ()=>{ 
+      generatedLinkInput.select(); 
+      document.execCommand('copy'); 
+      showNotification('Link copied'); 
+    });
+    
+    openLinkBtn.addEventListener('click', ()=>{ 
+      const url = generatedLinkInput.value; 
+      if(url) {
+        const tokenMatch = url.match(/-([a-z0-9]{6,12})$/i);
+        if(tokenMatch) {
+          window.open(`candidate.html?token=${tokenMatch[1]}`,'_blank'); 
+        }
+      }
+    });
+
+    addQuestionBtn.addEventListener('click', ()=>{ 
+      const url = newQuestionUrlInput.value.trim(); 
+      if(!url) return showNotification('Paste a link', 'error'); 
+      if(addQuestion(url)){ 
+        newQuestionUrlInput.value=''; 
+        showNotification('Question added'); 
+      } 
+    });
+
+    // Filter event listeners
+    filterStatus.addEventListener('change', loadDashboard);
+    filterType.addEventListener('change', loadDashboard);
+    filterRole.addEventListener('change', loadDashboard);
+    filterGrader.addEventListener('change', loadDashboard);
+    filterRating.addEventListener('change', loadDashboard);
+    filterGrading.addEventListener('change', loadDashboard);
+    searchBox.addEventListener('input', ()=> setTimeout(loadDashboard, 120));
+    dateFrom.addEventListener('change', loadDashboard);
+    dateTo.addEventListener('change', loadDashboard);
+    
+    resetFilters.addEventListener('click', ()=> { 
+      filterStatus.value='';
+      filterType.value=''; 
+      filterRole.value=''; 
+      filterGrader.value='';
+      filterRating.value='';
+      filterGrading.value='';
+      searchBox.value=''; 
+      dateFrom.value='2025-01-08';
+      dateTo.value='2025-10-01';
+      loadDashboard(); 
+    });
+
+    generateFromCreateBtn.addEventListener('click', ()=>{
+      if(!lastGeneratedToken) return showNotification('No link generated', 'error');
+      const detailsRaw = localStorage.getItem('interview_details_' + lastGeneratedToken);
+      if(!detailsRaw) return showNotification('Generated interview missing', 'error');
+      const details = JSON.parse(detailsRaw);
+      
+      candidateNameEmail.value = details.candidateName||'';
+      candidateEmailEmail.value = details.candidateEmail||'';
+      jobRoleEmail.value = details.role||'';
+      positionTypeEmail.value = details.type||'job';
+      
+      // const link = `${BASE_DOMAIN}/${slugify(details.candidateName)}-${lastGeneratedToken}`;
+      const link = `${BASE_DOMAIN}/candidate.html?token=${encodeURIComponent(data.token)}`;
+
+      emailCtaContainer.classList.remove('hidden');
+      emailCtaButton.href = link;
+      emailRawLink.textContent = link;
+      if(quill) quill.root.innerHTML = `<p>Hi <strong>${escapeHtml(details.candidateName)}</strong>,</p><p>Please click below to start your interview for <strong>${escapeHtml(details.role)}</strong>.</p>`;
+      emailSubjectInput.value = `${details.role} Interview - ${details.candidateName}`;
+      syncPreviewSubject();
+      showSection('email');
+    });
+
+    sendEmailBtn.addEventListener('click', async ()=>{
+      const to = candidateEmailEmail.value.trim();
+      const subject = emailSubjectInput.value.trim();
+      const htmlBody = quill ? quill.root.innerHTML : '';
+      const link = emailRawLink.textContent || '';
+      const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      
+      if(!re.test(to)) return showNotification('Invalid recipient email','error');
+      if(!subject) return showNotification('Enter a subject','error');
+      if(!htmlBody || htmlBody.trim()==='<p><br></p>') return showNotification('Email body empty','error');
+
+      const finalHtml = `
+        <div style="font-family:Arial,Helvetica,sans-serif;line-height:1.6;background:#f7f7f7;padding:20px">
+          <div style="max-width:700px;margin:0 auto;background:#fff;border-radius:12px;border:1px solid #eaeaea;overflow:hidden;box-shadow:0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+            <div style="display:flex;align-items:center;gap:12px;padding:16px;background:#fff;border-bottom:1px solid #eee">
+              ${LOGO_URL ? `<img src="${LOGO_URL}" alt="Caprae Capital" style="height:40px;border-radius:6px">` : `<div style="font-weight:800;color:#0f172a">Caprae Capital</div>`}
+              <div style="font-size:14px;color:#64748b">${escapeHtml(subject)}</div>
+            </div>
+            <div style="padding:24px;color:#0f172a">${htmlBody}</div>
+            <div style="text-align:center;padding-bottom:24px">
+              <a href="${link}" style="display:inline-block;background:#0f172a;color:#fff;padding:14px 24px;border-radius:10px;text-decoration:none;font-weight:800;transition:all 0.2s;">Start Your Interview</a>
+              <div style="margin-top:12px;color:#0f172a;word-break:break-all;font-family:monospace;font-size:13px;">${link}</div>
+            </div>
+            <div style="background:#f8fafc;color:#64748b;padding:16px 24px;text-align:center;font-size:13px">This is an automated email from Caprae Capital</div>
+          </div>
+        </div>
+      `;
+
+      try {
+        const token=localStorage.getItem("auth_token")
+        const res = await fetch('/send-email', {
+          method:'POST', 
+          headers:{ 
+                   'Authorization': `Bearer ${token}`,
+            'Content-Type':'application/json' }, 
+          body: JSON.stringify({ to, subject, html: finalHtml })
+        });
+        if(res.ok) { 
+          showNotification('Email sent successfully'); 
+        } else { 
+          const d = await res.json().catch(()=>({})); 
+          showNotification('Send failed: ' + (d.error || res.statusText), 'error'); 
+        }
+      } catch(err){ 
+        console.error(err); 
+        showNotification('Error sending email','error'); 
+      }
+    });
+
+    clearEmailBtn.addEventListener('click', ()=>{ 
+      candidateNameEmail.value=''; 
+      candidateEmailEmail.value=''; 
+      jobRoleEmail.value=''; 
+      positionTypeEmail.value='job'; 
+      emailSubjectInput.value=''; 
+      if(quill) quill.root.innerHTML=''; 
+      emailCtaContainer.classList.add('hidden'); 
+    });
+
+    emailSubjectInput.addEventListener('input', syncPreviewSubject);
+
+    // Add this inside your script
+    document.addEventListener('DOMContentLoaded', function() {
+      const generateBtn = document.getElementById('generate-template-btn');
+      const sendBtn = document.getElementById('send-email-btn');
+      
+      if (generateBtn) {
+        generateBtn.addEventListener('click', generateEmailTemplate);
+        console.log('✅ Generate button event listener added');
+      }
+      
+      if (sendBtn) {
+        sendBtn.addEventListener('click', sendInterviewEmail);
+        console.log('✅ Send button event listener added');
+      }
+      if(navDashboard) navDashboard.addEventListener('click', ()=> showSection && showSection('dashboard'));
+    if(navCreate) navCreate.addEventListener('click', ()=> showSection && showSection('create'));
+    if(navEmail) navEmail.addEventListener('click', ()=> showSection && showSection('email'));
+    });
+
+
+    
+
+  window.generateEmailTemplate = generateEmailTemplate;
+  window.sendInterviewEmail = sendInterviewEmail;
+  window.initializeQuill = initializeQuill;
+
+    // Initialize
+    function init() {
+      if(LOGO_URL) previewLogo.src = LOGO_URL; 
+      syncPreviewSubject(); 
+      loadDashboard(); 
+      renderQuestions(); 
+      initializeQuill();
+    }
+    
+    init();
+  })();
+  </script>
+</body>
+</html>
+

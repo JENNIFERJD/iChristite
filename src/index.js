@@ -8,6 +8,8 @@ import authRoutes from './routes/auth.js';
 import setupRoutes from './routes/setup.js';
 import interviewRoutes from './routes/interviews.js';
 import uploadRouter from "./routes/upload.js";
+import emailRoutes from './routes/email.js';
+
 
 
 
@@ -18,12 +20,23 @@ import recordingsRoutes from './routes/recordings.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 
-// app.use(cors({
-//   origin: process.env.CORS_ORIGIN?.split(',') || ['http://localhost:3000'],
-//   credentials: true
-// }));
 
 
+
+// --- logging middleware FIRST ---
+// app.use((req, res, next) => {
+//   console.log('-----------------------------------');
+//   console.log('Incoming Request:', new Date().toLocaleTimeString());
+//   console.log('Method:', req.method);
+//   console.log('URL:', req.originalUrl);
+//   console.log('Headers:', req.headers);
+//   console.log('-----------------------------------');
+//   next(); // Pass control to the next middleware
+// });
+// --- End of logging middleware ---
+
+
+// Your existing middleware (cors, express.json, etc.)
 app.use(cors({
   origin: 'http://127.0.0.1:5500',
   methods: ['GET', 'POST', 'OPTIONS'],
@@ -32,6 +45,12 @@ app.use(cors({
 }));
 
 
+
+app.use(express.static(path.join(__dirname, '../frontend')));
+
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, '../frontend/index.html'));
+});
 
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true }));
@@ -71,6 +90,7 @@ app.use('/api/interviews', interviewRoutes);
 // app.use('/api/recordings', recordingsRoutes);
 // app.use('/api/upload', uploadRouter);
 app.use("/api/recordings", uploadRouter);
+app.use('/api/email', emailRoutes);
 
 
 const PORT = process.env.PORT || 8080;

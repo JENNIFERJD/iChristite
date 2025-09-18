@@ -92,7 +92,7 @@ const interviewSchema = new mongoose.Schema({
 });
 
 interviewSchema.virtual('interviewUrl').get(function() {
-  return `${process.env.FRONTEND_URL || 'http://localhost:3000'}?token=${this.token}`;
+  return `${process.env.FRONTEND_URL || 'http://localhost:8080'}?token=${this.token}`;
 });
 
 export default mongoose.model('Interview', interviewSchema);
