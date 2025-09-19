@@ -1,6 +1,17 @@
 import mongoose from 'mongoose';
 import { nanoid } from 'nanoid';
 
+
+
+const resumeSchema = new mongoose.Schema({
+  fileId: { type: String, required: true },
+  fileUrl: { type: String, required: true, trim: true },
+  fileName: { type: String, required: true, trim: true },
+  fileSize: { type: Number, required: true, min: 1 },
+  mimeType: { type: String, required: true, trim: true },
+  uploadedAt: { type: Date, default: Date.now }
+}, { _id: false });
+
 const questionSchema = new mongoose.Schema({
   text: {
     type: String,
@@ -86,7 +97,8 @@ const interviewSchema = new mongoose.Schema({
   expiresAt: {
     type: Date,
     default: () => new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days
-  }
+  },
+  resume: { type: resumeSchema, default: null }
 }, {
   timestamps: true
 });

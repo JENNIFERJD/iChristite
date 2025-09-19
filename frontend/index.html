@@ -964,30 +964,35 @@
 </head>
 <body>
   <!-- Login Page -->
-  <div id="login-page" class="login-container">
-    <div class="login-card">
-      <div class="login-header">
-        <div class="login-logo">Caprae Capital</div>
-        <div class="login-subtitle">InterviewPro Admin Portal</div>
-      </div>
-      
-      <div class="form-group" style="margin-bottom: 24px;">
-        <label class="form-label">Email Address</label>
-        <input id="admin-email" type="email" class="form-input" value="admin@example.com" placeholder="Enter your email">
-      </div>
-      
-      <div class="form-group" style="margin-bottom: 24px;">
-        <label class="form-label">Password</label>
-        <input id="admin-password" type="password" class="form-input" value="password123" placeholder="Enter your password">
-      </div>
-      
-      <button id="login-btn" class="login-btn">Sign In</button>
-      
-      <div class="login-demo">
-        Demo Credentials: admin@example.com / password123
+  
+    <div id="login-page" class="login-container">
+      <div class="login-card">
+        <div class="login-header">
+          <div class="login-logo">Caprae Capital</div>
+          <div class="login-subtitle">InterviewPro Admin Portal</div>
+        </div>
+        
+        <!-- ✅ Wrap in form element -->
+        <form id="login-form">
+          <div class="form-group" style="margin-bottom: 24px;">
+            <label class="form-label">Email Address</label>
+            <input id="admin-email" type="email" class="form-input" value="admin@example.com" placeholder="Enter your email" autocomplete="username">
+          </div>
+          
+          <div class="form-group" style="margin-bottom: 24px;">
+            <label class="form-label">Password</label>
+            <input id="admin-password" type="password" class="form-input" value="password123" placeholder="Enter your password" autocomplete="current-password">
+          </div>
+          
+          <button id="login-btn" type="submit" class="login-btn">Sign In</button>
+        </form>
+        
+        <div class="login-demo">
+          Demo Credentials: admin@example.com / password123
+        </div>
       </div>
     </div>
-  </div>
+
 
   <!-- Main App -->
   <div id="main-app" class="app-layout hidden">
@@ -1341,6 +1346,7 @@
     /********************** CONFIG **********************/
     const LOGO_URL = 'https://i.postimg.cc/yNJDsbkX/Screenshot-2025-09-12-172843.png';
     const BASE_DOMAIN =window.location.origin;
+    window.DEBUG_FILTER = true;
     // const BASEDOMAIN = window.location.origin;
     /*****************************************************/
 
@@ -1399,10 +1405,6 @@
     const openLinkBtn = document.getElementById('open-link');
 
     // Email elements
-    // const candidateNameEmail = document.getElementById('candidate-name-email');
-    // const candidateEmailEmail = document.getElementById('candidate-email-email');
-    // const jobRoleEmail = document.getElementById('job-role-email');
-    // const positionTypeEmail = document.getElementById('position-type-email');
     const candidateNameEmail = document.getElementById('candidate-name');
     const candidateEmailEmail = document.getElementById('candidate-email');
     const jobRoleEmail = document.getElementById('job-role');
@@ -1428,6 +1430,29 @@
 
 
     // Buttons (robust)
+    function safeAddEventListener(elementId, event, handler) {
+  const element = document.getElementById(elementId);
+  if (element) {
+    element.addEventListener(event, handler);
+    return true;
+  } else {
+    console.warn(`⚠️ Element '${elementId}' not found`);
+    return false;
+  }
+}
+
+function dlog(...args) {
+  if (window.DEBUG_FILTER) console.log('[FILTER]', ...args);
+}
+function summarizeSubmitted(items) {
+  let sub = 0, nsub = 0;
+  for (const it of items) {
+    const token = it.token || it._id || it.id;
+    const submitted = isInterviewSubmitted(token);
+    submitted ? sub++ : nsub++;
+  }
+  return { total: items.length, submitted: sub, notSubmitted: nsub };
+}
     const generateTemplateBtn = document.getElementById('generate-template-btn');
     const sendEmailBtnEl = document.getElementById('send-email-btn') || document.getElementById('send-email');
     if (generateTemplateBtn) {
@@ -1651,6 +1676,8 @@
       const data = await response.json();
       interviews = data.interviews || [];
       window.currentLoadedInterviews = interviews;
+      dlog('Loaded interviews (pre-filter)', summarizeSubmitted(interviews));
+      
       console.log('Loaded from API:', interviews.length, 'interviews');
     } else {
       throw new Error(`API Error: ${response.status} ${response.statusText}`);
@@ -1665,11 +1692,13 @@
     window.currentLoadedInterviews = interviews;
   }
   
-  // Apply client-side filters
-  const filtered = applyAllFilters(interviews);
+  
+  
   
   // Update UI
-  updateStats(interviews);
+  updateStats(window.currentLoadedInterviews);
+  // Apply client-side filters
+  const filtered = applyAllFilters(interviews);
   renderInterviews(filtered);
 }
 
@@ -1693,7 +1722,8 @@ function loadFromLocalStorage() {
 
 // Unified filtering function
 function applyAllFilters(interviews) {
-  const fStatus = filterStatus?.value;
+  const raw = (filterStatus?.value || '');
+  const fStatus = raw.toLowerCase().replace(/\s+/g, '-');
   const fType = filterType?.value;
   const fRole = filterRole?.value;
   const fGrader = filterGrader?.value;
@@ -1708,6 +1738,7 @@ function applyAllFilters(interviews) {
     const interviewType = interview.type;
     const interviewRole = interview.role;
     const token = interview.token || interview._id;
+    const submitted = isInterviewSubmitted(token);
     
     // Type filter
     if (fType && interviewType !== fType) return false;
@@ -1720,11 +1751,9 @@ function applyAllFilters(interviews) {
              !candidateEmail.toLowerCase().includes(q)) return false;
     
     // Status filter
-    if (fStatus) {
-      const isSubmitted = isInterviewSubmitted(token);
-      if (fStatus === 'completed' && !isSubmitted) return false;
-      if (fStatus === 'not-completed' && isSubmitted) return false;
-    }
+    
+    if (fStatus === 'completed' && !submitted) return false;
+    if ((fStatus === 'not-completed' || fStatus === 'pending' || fStatus === 'not_completed') && submitted) return false;
     
     // Rating filter
     if (fRating) {
@@ -1745,23 +1774,45 @@ function applyAllFilters(interviews) {
   });
 }
 
-// Update statistics
-function updateStats(interviews) {
-  const total = interviews.length;
-  let submitted = 0;
+
+function updateStats(allInterviews) {
+  // Always use ALL interviews, not filtered ones
+  const total = allInterviews.length;
+  let completed = 0;
+  let notCompleted = 0;
   
-  interviews.forEach(interview => {
-    const token = interview.token || interview._id;
-    if (isInterviewSubmitted(token)) submitted++;
+  allInterviews.forEach(interview => {
+    const status = interview.status || 'pending';
+    
+    if (status === 'completed') {
+      completed++;
+    } else {
+      notCompleted++;
+    }
   });
   
-  const pending = total - submitted;
+  // Update DOM elements - always show total counts
+  if (totalInterviewsEl) totalInterviewsEl.textContent = total;
+  if (submittedInterviewsEl) submittedInterviewsEl.textContent = completed;
+  if (pendingInterviewsEl) pendingInterviewsEl.textContent = notCompleted;
+  if (totalCandidatesEl) totalCandidatesEl.textContent = total;
+
+  // Add in-progress count if you have that element
+  const inProgressEl = document.getElementById('in-progress-interviews');
+  if (inProgressEl) {
+    inProgressEl.textContent = inProgress;
+  }
   
-  totalInterviewsEl.textContent = total;
-  submittedInterviewsEl.textContent = submitted;
-  pendingInterviewsEl.textContent = pending;
-  totalCandidatesEl.textContent = total;
+  // Calculate completion percentage
+  const completionRate = total > 0 ? ((completed / total) * 100).toFixed(1) : 0;
+  const completionEl = document.getElementById('completion-rate');
+  if (completionEl) {
+    completionEl.textContent = `${completionRate}%`;
+  }
 }
+
+  
+  
 
 // Render interviews in the UI
 function renderInterviews(interviews) {
@@ -1786,6 +1837,7 @@ function renderInterviews(interviews) {
   attachEventListeners();
 }
 
+
 // Create individual interview card
 function createInterviewCard(interview) {
   // Handle both API format and localStorage format
@@ -1797,15 +1849,23 @@ function createInterviewCard(interview) {
   
   const link = `${BASE_DOMAIN || window.location.origin}/candidate.html?token=${encodeURIComponent(token)}`;
   
-  const isSubmitted = isInterviewSubmitted(token);
-  let hasResume = false;
+  const interviewStatus = interview.status || 'pending';
+  const isSubmitted = interviewStatus === 'completed';
+  // Compute from schema first
+  let hasResume = Boolean(interview.resume && (interview.resume.fileId || interview.resume.fileUrl)); // true when backend included resume
+  // console.log('Has resume (schema):', hasResume); // debug
+
+  // Only if not present on the object, consult cache
+  if (!hasResume) {
+    try {
+      const cache = localStorage.getItem('resume_' + token);
+      hasResume = !!cache && cache !== 'null' && cache !== 'undefined';
+    } catch (e) { /* ignore */ }
+  }
+  // console.log('Has resume (final):', hasResume); // debug
+
   
-  try {
-    const resumeData = localStorage.getItem('resume_' + token);
-    hasResume = !!resumeData;
-  } catch (e) {}
-  
-  const status = isSubmitted ? 'submitted' : 'pending';
+  const cardStatus = isSubmitted ? 'submitted' : 'pending';
   const resumeIcon = hasResume ? '📄' : '';
   const currentRating = interview.rating || getRating(token) || 0;
   
@@ -1818,7 +1878,7 @@ function createInterviewCard(interview) {
         <div class="interview-candidate">${escapeHtml(candidateName)} • ${escapeHtml(candidateEmail)}</div>
       </div>
       <div class="interview-status-area">
-        <div class="status-badge ${status}">${status}</div>
+        <div class="status-badge ${cardStatus}">${cardStatus}</div>
         ${hasResume ? '<div style="font-size:11px;color:#059669;margin-top:2px;font-weight:600">+ Resume</div>' : '<div style="font-size:11px;color:#d97706;margin-top:2px;">No Resume</div>'}
         <div class="interview-meta">${createdAt.toLocaleString()}</div>
       </div>
@@ -1892,14 +1952,23 @@ function escapeHtml(text) {
 }
 
 function isInterviewSubmitted(token) {
-      try{
-        const r = JSON.parse(localStorage.getItem('interview_recordings_' + token) || '{}');
-        const details = JSON.parse(localStorage.getItem('interview_details_' + token) || '{}');
-        return Object.keys(r||{}).length >= (details.questionsCount || 1);
-      } catch(e){
-        return false;
-      }
+  try {
+    // Method 1: Check if we have interview data from API with status 'completed'
+    const currentInterviews = window.currentLoadedInterviews || [];
+    const interview = currentInterviews.find(i => i.token === token || i._id === token);
+    if (interview && interview.status === 'completed') {
+      return true;
     }
+    
+    // Method 2: Fallback to localStorage check
+    const recordings = JSON.parse(localStorage.getItem('interview_recordings_' + token) || '{}');
+    const details = JSON.parse(localStorage.getItem('interview_details_' + token) || '{}');
+    return Object.keys(recordings || {}).length >= (details.questionsCount || 1);
+  } catch(e) {
+    return false;
+  }
+}
+
   
     // Fix the Open button functionality
 function openInterviewInAdmin(token) {
@@ -2345,18 +2414,67 @@ function formatFileSize(bytes) {
 
 
 // Add resume modal functionality
-function openResumeModal(token) {
-  const resumeData = localStorage.getItem('resume_' + token);
-  if (!resumeData) {
+async function openResumeModal(token) {
+  if (!token) {
+    showNotification('No interview token provided', 'error');
+    return;
+  }
+
+  // Try API first
+  let resume = null;
+  try {
+    const resp = await fetch(`/api/recordings/resume/${encodeURIComponent(token)}`, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    if (resp.ok) {
+      const data = await resp.json();
+      resume = data.resume || null;
+    } else if (resp.status === 404) {
+      // No resume yet; keep resume as null and try localStorage
+      resume = null;
+    } else {
+      throw new Error(`API error ${resp.status}`);
+    }
+  } catch (e) {
+    console.warn('Resume API failed, checking localStorage:', e.message);
+  }
+
+  // Fallback to localStorage
+  if (!resume) {
+    const raw = localStorage.getItem('resume_' + token);
+    if (raw) {
+      try { resume = JSON.parse(raw); } catch { /* ignore */ }
+    }
+  }
+
+  if (!resume) {
     showNotification('No resume found for this candidate', 'info');
     return;
   }
-  
-  showNotification('Resume functionality - check console for data', 'info');
-  console.log('Resume data for', token, ':', resumeData);
+
+  // Build a simple details view
+  const meta = `
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div><strong>File:</strong> ${escapeHtml(resume.fileName || 'resume')}</div>
+      <div><strong>Type:</strong> ${escapeHtml(resume.mimeType || 'unknown')}</div>
+      <div><strong>Size:</strong> ${formatFileSize(resume.fileSize || 0)}</div>
+      <div><strong>Uploaded:</strong> ${resume.uploadedAt ? new Date(resume.uploadedAt).toLocaleString() : '-'}</div>
+      <div style="display:flex;gap:10px;margin-top:8px;">
+        <a href="${resume.fileUrl}" target="_blank" class="btn">Open in Drive</a>
+        <button class="btn btn-secondary" onclick="downloadRecording('${resume.fileUrl}', '${escapeHtml(resume.fileName || 'resume.pdf')}')">Download</button>
+      </div>
+    </div>
+  `;
+
+  showModal('Candidate Resume', token, meta);
 }
 
-    function showModal(title, token, content) {
+  function showModal(title, token, content) {
       const modal = document.createElement('div');
       modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;padding:20px;z-index:9999';
       modal.innerHTML = `
@@ -2454,7 +2572,9 @@ function openResumeModal(token) {
     }
 
     // Event Listeners
-    loginBtn.addEventListener('click', async () => {
+    loginBtn.addEventListener('click', async (e) => {
+        e.preventDefault();
+    
     const email = adminEmailInput.value.trim();
     const password = adminPasswordInput.value.trim();
     
@@ -2610,7 +2730,11 @@ function openResumeModal(token) {
     });
 
     // Filter event listeners
-    filterStatus.addEventListener('change', loadDashboard);
+    filterStatus.addEventListener('change', () => {
+  const all = window.currentLoadedInterviews || [];
+  const filtered = applyAllFilters(all);
+  renderInterviews(filtered);                          // no stats recompute, no refetch
+});
     filterType.addEventListener('change', loadDashboard);
     filterRole.addEventListener('change', loadDashboard);
     filterGrader.addEventListener('change', loadDashboard);

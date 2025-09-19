@@ -206,6 +206,10 @@
       margin-top: 16px;
     }
     
+    .progress-fill {
+  width: 0%;
+  transition: width 0.3s ease;
+}
     .progress-section {
       background: #f8f9fa;
       border: 1px solid #e9ecef;
@@ -514,23 +518,7 @@ async function sendConfirmationemail(candidateEmail) {
     };
   }
 
-  // Call this after the candidate submits their last question
-// async function submitFinalAnswer() {
-//   try {
-//     // Your existing logic to save the final answer
-//     await saveCurrentAnswer();
-    
-//     // Mark interview as completed
-//     await completeInterview(currentToken);
-    
-//     // Show completion message
-//     showInterviewCompleted();
-    
-//   } catch (error) {
-//     console.error('Error completing interview:', error);
-//     alert('There was an error completing your interview. Please contact support.');
-//   }
-// }
+  
 
 
   async function startCandidateFlow(token){
@@ -581,26 +569,85 @@ async function sendConfirmationemail(candidateEmail) {
     const introCard = document.createElement('div');
     introCard.className = 'card';
     introCard.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-        <div>
-          <h2 style="margin:0">Welcome to your interview</h2>
-          <div class="small muted" style="margin-top:6px">${interview.candidateName ? escapeHtml(interview.candidateName) : ''} ${interview.candidateEmail ? ' • ' + escapeHtml(interview.candidateEmail) : ''}</div>
-        </div>
-        <div style="text-align:right">
-          <div class="status status-wait">⏳ Ready to begin</div>
-        </div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div>
+      <h2 style="margin:0">Welcome to your interview</h2>
+      <div class="small muted" style="margin-top:6px">
+        ${interview.candidateName ? escapeHtml(interview.candidateName) : ''} 
+        ${interview.candidateEmail ? ' • ' + escapeHtml(interview.candidateEmail) : ''}
       </div>
+    </div>
+    
+    <div style="text-align:right">
+      <div class="status status-wait">⏳ Ready to begin</div>
+    </div>
+  </div>
 
-      <div class="video-wrap" style="margin-top:18px">
-        <iframe id="intro-frame" src="${convertToEmbedUrl(interview.intro, true) || ''}" height="360" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+  <!-- System Requirements Block (inserted here, between header row and video-wrap) -->
+  <div id="system-requirements" class="card" style="margin-top:18px;">
+    <h3 style="margin-bottom:16px;">System Requirements Check</h3>
+    <div class="requirements-checklist">
+      <div class="requirement-item" style="display:flex;align-items:center;margin:8px 0;padding:8px;background:#f9f9f9;border-radius:4px;">
+        <input type="checkbox" id="browser-check" class="req-checkbox" style="margin-right:8px;">
+        <label for="browser-check" style="flex:1;">Modern browser (Chrome 90+, Firefox 88+, Safari 14+)</label>
+        <span class="status-indicator" id="browser-status" style="font-size:12px;">Checking...</span>
       </div>
+      <div class="requirement-item" style="display:flex;align-items:center;margin:8px 0;padding:8px;background:#f9f9f9;border-radius:4px;">
+        <input type="checkbox" id="camera-check" class="req-checkbox" style="margin-right:8px;">
+        <label for="camera-check" style="flex:1;">Camera access enabled</label>
+        <span class="status-indicator" id="camera-status" style="font-size:12px;">Checking...</span>
+      </div>
+      <div class="requirement-item" style="display:flex;align-items:center;margin:8px 0;padding:8px;background:#f9f9f9;border-radius:4px;">
+        <input type="checkbox" id="microphone-check" class="req-checkbox" style="margin-right:8px;">
+        <label for="microphone-check" style="flex:1;">Microphone access enabled</label>
+        <span class="status-indicator" id="microphone-status" style="font-size:12px;">Checking...</span>
+      </div>
+      <div class="requirement-item" style="display:flex;align-items:center;margin:8px 0;padding:8px;background:#f9f9f9;border-radius:4px;">
+        <input type="checkbox" id="bandwidth-check" class="req-checkbox" style="margin-right:8px;">
+        <label for="bandwidth-check" style="flex:1;">Stable internet connection (5+ Mbps)</label>
+        <span class="status-indicator" id="bandwidth-status" style="font-size:12px;">Checking...</span>
+      </div>
+    </div>
+    <button id="requirements-proceed-btn" class="btn" disabled style="margin-top:16px;">
+      All Requirements Met - Continue
+    </button>
+  </div>
 
-      <div style="margin-top:14px" class="center">
-        <p class="muted">Watch this short introduction, then click Start Interview when you're ready.</p>
-        <button id="start-btn" class="btn" disabled>Start Interview</button>
-      </div>
-    `;
+  <div class="video-wrap" style="margin-top:18px">
+    <iframe id="intro-frame" src="${convertToEmbedUrl(interview.intro, true) || ''}" height="360" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+  </div>
+
+  <div style="margin-top:14px" class="center">
+    <p class="muted">Watch this short introduction, then click Start Interview when you're ready.</p>
+    <button id="start-btn" class="btn" disabled>Start Interview</button>
+  </div>
+`;
+
+    // introCard.innerHTML = `
+    //   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    //     <div>
+    //       <h2 style="margin:0">Welcome to your interview</h2>
+    //       <div class="small muted" style="margin-top:6px">${interview.candidateName ? escapeHtml(interview.candidateName) : ''} ${interview.candidateEmail ? ' • ' + escapeHtml(interview.candidateEmail) : ''}</div>
+    //     </div>
+        
+    //     <div style="text-align:right">
+    //       <div class="status status-wait">⏳ Ready to begin</div>
+    //     </div>
+    //   </div>
+
+    //   <div class="video-wrap" style="margin-top:18px">
+    //     <iframe id="intro-frame" src="${convertToEmbedUrl(interview.intro, true) || ''}" height="360" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+    //   </div>
+
+    //   <div style="margin-top:14px" class="center">
+    //     <p class="muted">Watch this short introduction, then click Start Interview when you're ready.</p>
+    //     <button id="start-btn" class="btn" disabled>Start Interview</button>
+    //   </div>
+    // `;
     uiContainer.appendChild(introCard);
+
+    // Initialize System Requirements checks now that elements exist
+    const sysReq = new SystemRequirements();
 
     const startBtn = document.getElementById('start-btn');
 
@@ -634,7 +681,7 @@ async function sendConfirmationemail(candidateEmail) {
 
     startBtn.addEventListener('click', async () => {
       startBtn.disabled = true;
-      updateMainProgress(1, interview.questions.length, 'Starting interview...');
+      updateMainProgress(0, interview.questions.length, 'Starting interview...');
       
       try {
         await fetch(`/api/interviews/token/${encodeURIComponent(token)}/start`, { method: 'PATCH' });
@@ -786,6 +833,7 @@ async function sendConfirmationemail(candidateEmail) {
 
         try {
           stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+
         } catch(e){
           statusDot.className = 'status status-wait';
           statusDot.innerHTML = '❌ Camera access denied';
@@ -879,6 +927,103 @@ async function sendConfirmationemail(candidateEmail) {
   }
 
 })();
+
+
+// System Requirements checker
+class SystemRequirements {
+    constructor() {
+        // Run checks shortly after the elements are added to DOM
+        setTimeout(() => {
+            this.checkBrowser();
+            this.checkMediaDevices();
+            this.checkBandwidth();
+        }, 500);
+    }
+
+    checkBrowser() {
+        const browserStatus = document.getElementById('browser-status');
+        const browserCheck = document.getElementById('browser-check');
+        if (!browserStatus || !browserCheck) return;
+
+        const isSupported = this.isBrowserSupported();
+        this.updateStatus(browserStatus, browserCheck, isSupported,
+            isSupported ? '✓ Supported' : '✗ Not supported');
+    }
+
+    isBrowserSupported() {
+        const ua = navigator.userAgent;
+        const isChrome = /Chrome\/(\d+)/.test(ua) && parseInt(RegExp.$1, 10) >= 90;
+        const isFirefox = /Firefox\/(\d+)/.test(ua) && parseInt(RegExp.$1, 10) >= 88;
+        const isSafari = /Safari\/(\d+)/.test(ua) && !/Chrome/.test(ua);
+        return isChrome || isFirefox || isSafari;
+    }
+
+    async checkMediaDevices() {
+        const cameraStatus = document.getElementById('camera-status');
+        const cameraCheck = document.getElementById('camera-check');
+        const micStatus = document.getElementById('microphone-status');
+        const micCheck = document.getElementById('microphone-check');
+        if (!cameraStatus || !micStatus) return;
+
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            this.updateStatus(cameraStatus, cameraCheck, true, '✓ Granted');
+            this.updateStatus(micStatus, micCheck, true, '✓ Granted');
+            stream.getTracks().forEach(track => track.stop());
+        } catch (error) {
+            this.updateStatus(cameraStatus, cameraCheck, false, '✗ Denied');
+            this.updateStatus(micStatus, micCheck, false, '✗ Denied');
+        }
+    }
+
+    async checkBandwidth() {
+        const bandwidthStatus = document.getElementById('bandwidth-status');
+        const bandwidthCheck = document.getElementById('bandwidth-check');
+        if (!bandwidthStatus) return;
+
+        try {
+            const startTime = Date.now();
+            // Small payload using data URI to avoid external dependency
+            await fetch('data:text/plain;base64,' + btoa('x'.repeat(100000)), { cache: 'no-cache' });
+            const endTime = Date.now();
+            const isGoodSpeed = (endTime - startTime) < 2000; // ~100KB in < 2s
+            this.updateStatus(bandwidthStatus, bandwidthCheck, isGoodSpeed,
+                isGoodSpeed ? '✓ Good' : '✗ Slow');
+        } catch (error) {
+            this.updateStatus(bandwidthStatus, bandwidthCheck, false, '✗ Failed');
+        }
+    }
+
+    updateStatus(statusElement, checkboxElement, isSuccess, message) {
+        statusElement.textContent = message;
+        statusElement.style.color = isSuccess ? '#10b981' : '#dc3545';
+        if (checkboxElement) checkboxElement.checked = isSuccess;
+        this.checkAllRequirements();
+    }
+
+    checkAllRequirements() {
+        const allCheckboxes = document.querySelectorAll('.req-checkbox');
+        const proceedBtn = document.getElementById('requirements-proceed-btn');
+        if (!proceedBtn || allCheckboxes.length === 0) return;
+
+        const allChecked = Array.from(allCheckboxes).every(cb => cb.checked);
+        proceedBtn.disabled = !allChecked;
+        proceedBtn.style.opacity = allChecked ? '1' : '0.5';
+
+        if (allChecked) {
+            proceedBtn.onclick = () => {
+                const panel = document.getElementById('system-requirements');
+                if (panel) panel.style.display = 'none';
+                const start = document.getElementById('start-btn');
+                if (start) {
+                    start.disabled = false;
+                    start.style.opacity = '1';
+                }
+            };
+        }
+    }
+}
+
 </script>
 </body>
 </html>
