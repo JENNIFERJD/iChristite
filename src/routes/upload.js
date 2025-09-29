@@ -193,16 +193,18 @@
 // export default router;
 
 
-// routes/upload.js
+// routes/upload.js - FULLY CORRECTED for Prisma
 import express from "express";
 import multer from "multer";
 import { google } from "googleapis";
 import { Readable } from "stream";
 import path from "path";
-import Interview from "../models/Interview.js";
-import Recording from "../models/Recording.js";
 import { authenticate } from "../middleware/auth.js";
+import { PrismaClient } from '@prisma/client';
+import { GoogleAuth } from 'google-auth-library';
 
+
+const prisma = new PrismaClient();
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage() });
 
@@ -225,7 +227,6 @@ function assertEnvOrThrow() {
   }
 }
 
-// OAuth client factory
 function makeOAuthClient() {
   assertEnvOrThrow();
   const oAuth2Client = new google.auth.OAuth2(CLIENT_ID, CLIENT_SECRET, REDIRECT_URI);
@@ -233,7 +234,16 @@ function makeOAuthClient() {
   return oAuth2Client;
 }
 
-// Utilities
+// Service Account setup
+function createServiceAccountClient() {
+  const auth = new GoogleAuth({
+    keyFile: process.env.GOOGLE_SERVICE_ACCOUNT_KEY_PATH, // Path to service account JSON
+    scopes: ['https://www.googleapis.com/auth/drive.file']
+  });
+  
+  return google.drive({ version: 'v3', auth });
+}
+
 function sanitizeName(name) {
   return (name || "")
     .trim()
@@ -241,7 +251,6 @@ function sanitizeName(name) {
     .replace(/[^a-zA-Z0-9_-]/g, "");
 }
 
-// Ensure candidate folder exists (Drive client is passed in)
 async function getOrCreateCandidateFolder(drive, candidateName, token) {
   if (!drive?.files) throw new Error("Drive client not initialized");
   const safeCandidateName = sanitizeName(candidateName || "Unknown");
@@ -260,8 +269,9 @@ async function getOrCreateCandidateFolder(drive, candidateName, token) {
   return createdFolder.data.id;
 }
 
+
 // ==================
-// Video upload route
+// Video upload route - FINAL FIX
 // ==================
 router.post("/upload/:token", upload.single("recording"), async (req, res) => {
   try {
@@ -270,11 +280,32 @@ router.post("/upload/:token", upload.single("recording"), async (req, res) => {
     const { token } = req.params;
     const { questionIndex, questionText, duration } = req.body;
 
-    // Find interview in progress
-    const interview = await Interview.findOne({ token, status: "in_progress" });
+    console.log(`🎥 Upload attempt - Token: ${token}, Question: ${questionIndex}`);
+
+    // ✅ Find interview using Prisma
+    const interview = await prisma.interview.findUnique({
+      where: { token },
+      include: {
+        job: {
+          include: {
+            questions: { orderBy: { questionOrder: 'asc' } }
+          }
+        }
+      }
+    });
+
+    // ✅ Check status with enum values
     if (!interview) {
-      return res.status(404).json({ error: "Interview not found or not in progress" });
+      console.log(`❌ No interview found for token: ${token}`);
+      return res.status(404).json({ error: "Interview not found" });
     }
+
+    if (interview.status !== 'IN_PROGRESS') {
+      console.log(`❌ Interview status is ${interview.status}, expected IN_PROGRESS`);
+      return res.status(404).json({ error: `Interview is ${interview.status.toLowerCase()}, must be in progress` });
+    }
+
+    console.log(`✅ Interview found: ID ${interview.id}, Status: ${interview.status}`);
 
     // OAuth preflight
     let oAuth2Client;
@@ -287,15 +318,21 @@ router.post("/upload/:token", upload.single("recording"), async (req, res) => {
       return res.status(401).json({ error: "Google OAuth invalid_grant", details: msg });
     }
     const drive = google.drive({ version: "v3", auth: oAuth2Client });
+    
 
-    // Candidate folder (pass drive)
-    const candidateName = interview.candidate?.name || "Unknown";
+    // ✅ Use correct Prisma field names
+    // const drive = createServiceAccountClient();
+    const candidateName = interview.candidateName || "Unknown";
     const candidateFolderId = await getOrCreateCandidateFolder(drive, candidateName, token);
 
-    // Build file name
+    // ✅ Build safe file name (fixed the questionText issue)
     const ts = Date.now();
     const ext = path.extname(req.file.originalname || "") || ".webm";
-    const fileName = `${interview._id}_q${parseInt(questionIndex ?? "0", 10)}_${ts}${ext}`;
+    const qIndex = parseInt(questionIndex ?? "0", 10);
+    const safeQuestionText = (questionText || `question_${qIndex}`).replace(/[^a-zA-Z0-9]/g, '_');
+    const fileName = `${interview.id}_q${qIndex}_${safeQuestionText}_${ts}${ext}`;
+
+    console.log(`📁 Uploading file: ${fileName}`);
 
     // Upload to Drive
     const fileMetadata = { name: fileName, parents: [candidateFolderId] };
@@ -313,35 +350,54 @@ router.post("/upload/:token", upload.single("recording"), async (req, res) => {
       requestBody: { role: "reader", type: "anyone" },
     });
 
-    // Save DB record
-    const recording = new Recording({
-      interview: interview._id,
-      questionIndex: parseInt(questionIndex ?? "0", 10),
-      questionText: questionText || "",
-      fileUrl: driveResponse.data.webViewLink,
-      fileName,
-      fileSize: req.file.size,
-      duration: duration ? parseFloat(duration) : null,
-      mimeType: req.file.mimetype,
-      status: "completed",
+    console.log(`🔗 Drive upload successful: ${driveResponse.data.id}`);
+
+    // ✅ Save recording with Prisma
+    const recording = await prisma.recording.create({
+      data: {
+        interviewId: interview.id,
+        questionIndex: qIndex,
+        questionText: questionText || interview.job.questions[qIndex]?.text || `Question ${qIndex + 1}`,
+        fileUrl: driveResponse.data.webViewLink,
+        fileName,
+        fileSize: req.file.size,
+        duration: duration ? parseFloat(duration) : null,
+        mimeType: req.file.mimetype,
+        status: 'COMPLETED',
+      }
     });
-    await recording.save();
+
+    console.log(`💾 Database save successful: Recording ID ${recording.id}`);
 
     res.json({
       message: "✅ Uploaded successfully",
       link: driveResponse.data.webViewLink,
       fileId: driveResponse.data.id,
+      recording: {
+        id: recording.id,
+        questionIndex: recording.questionIndex,
+        fileName: recording.fileName,
+        fileSize: recording.fileSize,
+        uploadedAt: recording.createdAt
+      }
     });
   } catch (err) {
+    // ✅ Better error handling
+    console.error("❌ Upload failed:", {
+      error: err.message,
+      stack: err.stack,
+      response: err.response?.data
+    });
+    
     const detail = err.response?.data || err.message || String(err);
-    console.error("❌ Upload failed:", detail);
     const status = err.status || 500;
     res.status(status).json({ error: "Upload failed", details: detail });
   }
 });
 
+
 // ===================
-// Resume upload route
+// Resume upload route - CORRECTED
 // ===================
 router.post("/resume/:token", upload.single("resume"), async (req, res) => {
   try {
@@ -365,18 +421,18 @@ router.post("/resume/:token", upload.single("resume"), async (req, res) => {
       return res.status(400).json({ error: "File too large. Max 10MB" });
     }
 
-    // Find interview in progress
-    const interview = await Interview.findOne({ token, status: "in_progress" });
-    if (!interview) {
-      return res.status(404).json({ error: "Interview not found or not in progress" });
+    // ✅ Find interview using Prisma
+    const interview = await prisma.interview.findUnique({
+      where: { token }
+    });
+
+    // ✅ Check valid status for resume upload
+    if (!interview || !['PENDING', 'IN_PROGRESS'].includes(interview.status)) {
+      return res.status(404).json({ error: "Interview not found or cannot upload resume at this stage" });
     }
 
     // OAuth preflight
-    const oAuth2Client = new google.auth.OAuth2(
-      CLIENT_ID,
-      CLIENT_SECRET,
-      REDIRECT_URI
-    );
+    const oAuth2Client = new google.auth.OAuth2(CLIENT_ID, CLIENT_SECRET, REDIRECT_URI);
     oAuth2Client.setCredentials({ refresh_token: REFRESH_TOKEN });
     try {
       await oAuth2Client.getAccessToken();
@@ -386,13 +442,13 @@ router.post("/resume/:token", upload.single("resume"), async (req, res) => {
     }
     const drive = google.drive({ version: "v3", auth: oAuth2Client });
 
-    // Reuse the existing candidate folder (PASS drive here — this was the bug)
-    const candidateName = interview.candidate?.name || "Unknown";
+    // ✅ Use correct Prisma field
+    const candidateName = interview.candidateName || "Unknown";
     const candidateFolderId = await getOrCreateCandidateFolder(drive, candidateName, token);
 
-    // Upload resume into the candidate folder
+    // ✅ Use interview.id
     const ts = Date.now();
-    const fileName = `${interview._id}_resume_${ts}${ext}`;
+    const fileName = `${interview.id}_resume_${ts}${ext}`;
     const fileMetadata = { name: fileName, parents: [candidateFolderId] };
     const media = { mimeType: req.file.mimetype, body: Readable.from(req.file.buffer) };
     const driveResponse = await drive.files.create({
@@ -408,21 +464,30 @@ router.post("/resume/:token", upload.single("resume"), async (req, res) => {
       requestBody: { role: "reader", type: "anyone" },
     });
 
-    // Persist on Interview (single resume approach)
-    interview.set("resume", {
-      fileId: driveResponse.data.id,
-      fileUrl: driveResponse.data.webViewLink,
-      fileName,
-      fileSize: req.file.size,
-      mimeType: req.file.mimetype,
-      uploadedAt: new Date(),
+    // ✅ Update interview with resume info using Prisma
+    const updatedInterview = await prisma.interview.update({
+      where: { id: interview.id },
+      data: {
+        resumeFileId: driveResponse.data.id,
+        resumeFileUrl: driveResponse.data.webViewLink,
+        resumeFileName: req.file.originalname,
+        resumeFileSize: req.file.size,
+        resumeMimeType: req.file.mimetype,
+        resumeUploadedAt: new Date(),
+      }
     });
-    await interview.save();
 
     return res.json({
       message: "✅ Resume uploaded successfully",
       link: driveResponse.data.webViewLink,
       fileId: driveResponse.data.id,
+      resume: {
+        id: updatedInterview.resumeFileId,
+        url: updatedInterview.resumeFileUrl,
+        name: updatedInterview.resumeFileName,
+        size: updatedInterview.resumeFileSize,
+        uploadedAt: updatedInterview.resumeUploadedAt
+      }
     });
   } catch (err) {
     const detail = err.response?.data || err.message || String(err);
@@ -431,27 +496,36 @@ router.post("/resume/:token", upload.single("resume"), async (req, res) => {
   }
 });
 
-// GET route 
+// ==================
+// GET recordings route - CORRECTED
+// ==================
 router.get("/:token", authenticate, async (req, res) => {
   try {
     const cleanToken = String(req.params.token || "").trim();
-    const interview = await Interview.findOne({ token: cleanToken });
+    
+    // ✅ Find interview using Prisma with recordings included
+    const interview = await prisma.interview.findUnique({
+      where: { token: cleanToken },
+      include: {
+        recordings: {
+          orderBy: { questionIndex: 'asc' }
+        }
+      }
+    });
+
     if (!interview) {
       return res.status(404).json({ success: false, error: "Interview not found" });
     }
 
-    const recordings = await Recording.find({ interview: interview._id })
-      .sort({ questionIndex: 1 })
-      .select("questionIndex questionText fileUrl fileName fileSize duration mimeType status createdAt");
-
-    if (!recordings.length) {
+    if (!interview.recordings.length) {
       return res.status(404).json({ success: false, message: "No recordings found for this interview" });
     }
 
     res.json({
       success: true,
-      count: recordings.length,
-      recordings: recordings.map(r => ({
+      count: interview.recordings.length,
+      recordings: interview.recordings.map(r => ({
+        id: r.id,
         questionIndex: r.questionIndex,
         questionText: r.questionText,
         fileUrl: r.fileUrl,
@@ -469,26 +543,51 @@ router.get("/:token", authenticate, async (req, res) => {
   }
 });
 
-
-// Read resume metadata for an interview token
+// =======================
+// GET resume metadata route - CORRECTED
+// =======================
 router.get("/resume/:token", authenticate, async (req, res) => {
   try {
     const token = String(req.params.token || "").trim();
-    const interview = await Interview.findOne({ token });
+    
+    // ✅ Find interview using Prisma (not update!)
+    const interview = await prisma.interview.findUnique({
+      where: { token },
+      select: {
+        resumeFileId: true,
+        resumeFileUrl: true,
+        resumeFileName: true,
+        resumeFileSize: true,
+        resumeMimeType: true,
+        resumeUploadedAt: true,
+      }
+    });
+
     if (!interview) {
       return res.status(404).json({ error: "Interview not found" });
     }
-    if (!interview.resume) {
+    if (!interview.resumeFileId) {
       return res.status(404).json({ error: "No resume uploaded" });
     }
-    return res.json({ success: true, resume: interview.resume });
+
+    return res.json({ 
+      success: true, 
+      resume: {
+        id: interview.resumeFileId,
+        url: interview.resumeFileUrl,
+        name: interview.resumeFileName,
+        size: interview.resumeFileSize,
+        mimeType: interview.resumeMimeType,
+        uploadedAt: interview.resumeUploadedAt
+      }
+    });
   } catch (err) {
     return res.status(500).json({ error: "Failed to fetch resume", details: err.message });
   }
 });
 
-
 export default router;
+
 
 
 

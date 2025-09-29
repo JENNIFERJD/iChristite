@@ -1,322 +1,1502 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Interview · Candidate Portal</title>
+  <title>Caprae Capital · Candidate Interview</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://apis.google.com/js/api.js"></script>
   <style>
-    /* Enhanced styling with proper progress colors */
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     
-    body {
-      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-      background: #f6f6f7;
-      color: #111827;
+    body { 
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f8fafc;
+      color: #1e293b;
+      font-size: 14px;
+      line-height: 1.5;
       min-height: 100vh;
     }
-    
-    .wrap {
-      max-width: 960px;
-      margin: 28px auto;
-      padding: 18px;
+
+    .container { 
+      max-width: 1000px; 
+      margin: 0 auto; 
+      padding: 24px;
+    }
+
+    /* Header */
+    .header { 
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white; 
+      padding: 24px; 
+      border-radius: 12px; 
+      text-align: center; 
+      margin-bottom: 24px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
     }
     
-    .header {
-      background: linear-gradient(135deg, #111827, #374151);
-      color: #fff;
-      padding: 16px;
-      border-radius: 8px;
-      display: flex;
-      gap: 12px;
-      align-items: center;
+    .logo { 
+      font-weight: 800; 
+      font-size: 28px; 
+      margin-bottom: 4px;
     }
     
-    .logo {
-      font-weight: 800;
-      font-size: 18px;
+    .tagline { 
+      color: rgba(255,255,255,0.8); 
+      margin-top: 6px; 
+      font-size: 15px; 
+      font-weight: 500;
+    }
+
+    /* Cards */
+    .card { 
+      background: white; 
+      border-radius: 12px; 
+      padding: 32px; 
+      border: 1px solid #e2e8f0; 
+      margin-bottom: 24px; 
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05); 
+      text-align: center;
+    }
+
+    .error-card { 
+      background: #fef2f2; 
+      border: 2px solid #fca5a5; 
+      color: #991b1b;
+    }
+
+    .success-card {
+      background: #ecfdf5;
+      border: 2px solid #6ee7b7;
+      color: #065f46;
+    }
+
+    /* Typography */
+    h1 { 
+      font-size: 24px; 
+      font-weight: 700; 
+      margin-bottom: 12px; 
+      color: #0f172a; 
     }
     
-    .date {
-      color: #d1d5db;
-      font-size: 13px;
+    h2 { 
+      font-size: 20px; 
+      font-weight: 600; 
+      margin-bottom: 16px; 
+      color: #0f172a; 
     }
     
-    .card {
-      background: #fff;
-      border-radius: 10px;
-      padding: 20px;
-      margin-top: 18px;
-      border: 1px solid #e6e6e6;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+    p { 
+      font-size: 15px; 
+      color: #64748b; 
+      margin-bottom: 16px; 
+      font-weight: 500;
     }
-    
+
+    /* Buttons */
     .btn {
-      background: linear-gradient(135deg, #111827, #374151);
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 8px;
-      border: none;
-      cursor: pointer;
-      font-weight: 700;
-    }
-    
-    .btn[disabled] {
-      opacity: .5;
-      cursor: not-allowed;
-    }
-    
-    .muted {
-      color: #6b7280;
-    }
-    
-    .video-wrap iframe, .video-wrap video {
-      width: 100%;
-      border-radius: 8px;
-      border: 0;
-      background: #000;
-    }
-    
-    .flex {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-    }
-    
-    /* Enhanced Progress Bars with Dynamic Colors */
-    .progress {
-      background: #f3f4f6;
-      height: 12px;
-      border-radius: 8px;
-      overflow: hidden;
-      position: relative;
-    }
-    
-    .progress > .bar {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #10b981, #059669); /* Default: Green */
-      transition: width .3s ease, background .3s ease;
-    }
-    
-    /* Progress bar color variants */
-    .progress.recording > .bar {
-      background: linear-gradient(90deg, #ef4444, #dc2626); /* Red for recording */
-    }
-    
-    .progress.preparing > .bar {
-      background: linear-gradient(90deg, #f59e0b, #d97706); /* Orange for preparing */
-    }
-    
-    .progress.completed > .bar {
-      background: linear-gradient(90deg, #10b981, #059669); /* Green for completed */
-    }
-    
-    /* Top-level progress indicator */
-    .main-progress {
-      background: #f8f9fa;
-      border: 1px solid #e9ecef;
-      border-radius: 8px;
-      padding: 16px;
-      margin-bottom: 16px;
-    }
-    
-    .progress-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-    }
-    
-    .progress-title {
-      font-weight: 700;
-      color: #111827;
-    }
-    
-    .progress-status {
-      font-size: 13px;
-      color: #6b7280;
-    }
-    
-    /* Status indicators */
-    .status {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 8px 12px;
-      border-radius: 20px;
+      padding: 14px 24px;
+      border-radius: 10px;
+      cursor: pointer;
       font-weight: 700;
+      font-size: 15px;
+      margin: 0 6px;
+      transition: all 0.2s;
+      border: none;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: #2563eb;
+      color: white;
+    }
+
+    .btn-primary:hover { 
+      background: #1d4ed8;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(37, 99, 235, 0.3);
+    }
+
+    .btn-primary:disabled { 
+      opacity: 0.5; 
+      cursor: not-allowed; 
+      transform: none;
+      box-shadow: none;
+    }
+
+    .btn-secondary { 
+      background: #f8fafc;
+      color: #475569;
+      border: 1px solid #e2e8f0;
+    }
+
+    .btn-secondary:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+
+    .btn-success { 
+      background: #059669; 
+      color: white;
+    }
+
+    .btn-success:hover {
+      background: #047857;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(5, 150, 105, 0.3);
+    }
+
+    .btn-danger { 
+      background: #dc2626; 
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background: #b91c1c;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(220, 38, 38, 0.3);
+    }
+
+    /* Hide/Show */
+    .hidden { display: none !important; }
+    
+    /* Media */
+    iframe { 
+      width: 100%; 
+      border: none; 
+      border-radius: 12px; 
+      margin-bottom: 20px; 
+      background: #000;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
     }
     
-    .status-wait {
-      background: #fef3c7;
-      color: #92400e;
+    /* Controls */
+    .controls { 
+      display: flex; 
+      gap: 16px; 
+      justify-content: center; 
+      margin-top: 24px; 
+      flex-wrap: wrap;
     }
-    
-    .status-prep {
-      background: #fef3c7;
-      color: #92400e;
+
+    /* Status Text */
+    .status-text {
+      color: #64748b;
+      font-size: 14px;
+      margin: 12px 0;
+      font-weight: 500;
     }
-    
-    .status-rec {
-      background: #fecaca;
+
+    /* Progress Bar */
+    .progress-bar {
+      background: #e2e8f0;
+      height: 8px;
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 20px 0;
+    }
+
+    .progress-fill {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      height: 100%;
+      transition: width 0.3s ease;
+      border-radius: 4px;
+    }
+
+    /* Upload Progress */
+    .upload-progress {
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 16px;
+      margin: 16px 0;
+      border: 1px solid #e2e8f0;
+    }
+
+    .upload-progress-bar {
+      background: #e2e8f0;
+      height: 6px;
+      border-radius: 3px;
+      overflow: hidden;
+      margin: 12px 0;
+    }
+
+    .upload-progress-fill {
+      background: #059669;
+      height: 100%;
+      transition: width 0.3s ease;
+      border-radius: 3px;
+    }
+
+    .upload-status {
+      font-size: 13px;
+      color: #64748b;
+      font-weight: 500;
+    }
+
+    /* Resume Upload */
+    .resume-drop-zone {
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: #fafbfc;
+      margin: 20px 0;
+    }
+
+    .resume-drop-zone:hover {
+      border-color: #2563eb;
+      background: #eff6ff;
+    }
+
+    .resume-drop-zone.dragover {
+      border-color: #2563eb;
+      background: #eff6ff;
+      transform: scale(1.02);
+    }
+
+    .drop-zone-text {
+      color: #64748b;
+      font-size: 15px;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+
+    .drop-zone-subtext {
+      color: #9ca3af;
+      font-size: 13px;
+    }
+
+    .resume-preview {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 20px;
+      margin: 16px 0;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .resume-icon {
+      font-size: 32px;
+      color: #059669;
+    }
+
+    .resume-info {
+      flex: 1;
+    }
+
+    .resume-filename {
+      font-weight: 600;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+
+    .resume-filesize {
+      color: #64748b;
+      font-size: 13px;
+    }
+
+    .remove-resume {
       color: #dc2626;
+      cursor: pointer;
+      font-size: 18px;
+      padding: 4px;
+      border-radius: 4px;
+      transition: background 0.2s;
     }
-    
-    .status-done {
-      background: #d1fae5;
-      color: #065f46;
+
+    .remove-resume:hover {
+      background: #fef2f2;
     }
-    
-    .countdown {
-      width: 64px;
-      height: 64px;
-      border-radius: 50%;
-      background: #111827;
-      color: #fff;
+
+    /* Question Progress */
+    .question-progress {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .question-number {
+      font-size: 18px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 8px;
+    }
+
+    /* Camera/Audio Check */
+    .camera-check-section {
+      background: white;
+      padding: 32px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+      text-align: center;
+    }
+
+    .camera-preview {
+      width: 100%;
+      max-width: 400px;
+      height: 300px;
+      border-radius: 12px;
+      background: #000;
+      margin: 20px auto;
+      overflow: hidden;
+      border: 2px solid #e2e8f0;
+    }
+
+    .camera-preview video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .audio-check {
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 20px;
+      margin: 20px 0;
+      border: 1px solid #e2e8f0;
+    }
+
+    .audio-meter {
+      width: 100%;
+      height: 20px;
+      background: #e2e8f0;
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 10px 0;
+    }
+
+    .audio-level {
+      height: 100%;
+      background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+      width: 0%;
+      transition: width 0.1s ease;
+      border-radius: 10px;
+    }
+
+    /* Recording Section */
+    .recording-section {
+      background: #fef2f2;
+      border: 2px solid #f87171;
+      border-radius: 12px;
+      padding: 24px;
+      margin: 20px 0;
+      text-align: center;
+    }
+
+    .recording-section.recording {
+      background: #ecfdf5;
+      border-color: #10b981;
+    }
+
+    .recording-timer {
+      font-size: 24px;
+      font-weight: 700;
+      color: #dc2626;
+      margin: 16px 0;
+    }
+
+    .recording-timer.recording {
+      color: #059669;
+    }
+
+    .recording-status {
       display: flex;
       align-items: center;
       justify-content: center;
-      font-weight: 800;
-      font-size: 22px;
-      margin: 12px auto;
+      gap: 8px;
+      margin: 16px 0;
     }
-    
-    .center {
-      text-align: center;
+
+    .recording-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #dc2626;
+      animation: pulse 1.5s infinite;
     }
-    
-    .hidden {
-      display: none !important;
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
     }
-    
-    .small {
-      font-size: 13px;
-      color: #6b7280;
-    }
-    
-    /* Question progress grid */
-    .question-progress-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-      margin-top: 16px;
-    }
-    
-    .progress-fill {
-  width: 0%;
-  transition: width 0.3s ease;
-}
-    .progress-section {
-      background: #f8f9fa;
-      border: 1px solid #e9ecef;
-      border-radius: 8px;
-      padding: 12px;
-    }
-    
-    .progress-section h4 {
-      margin: 0 0 8px 0;
-      font-size: 14px;
-      color: #111827;
-    }
-    
-    .progress-info {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 8px;
-    }
-    
-    .time-remaining {
-      font-weight: 700;
-      color: #111827;
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .container { 
+        padding: 16px; 
+      }
+      
+      .card { 
+        padding: 24px; 
+      }
+      
+      .controls { 
+        flex-direction: column; 
+        align-items: center; 
+      }
+
+      .btn {
+        width: 100%;
+        justify-content: center;
+        max-width: 300px;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
+  <div class="container">
+    <!-- Header -->
     <div class="header">
-      <div class="logo">Caprae Capital · Interview</div>
-      <div style="margin-left:auto" class="date" id="header-date"></div>
+      <div class="logo">Caprae Capital</div>
+      <div class="tagline">Candidate Interview Portal</div>
     </div>
 
-    <!-- Enhanced Main Progress Indicator -->
-    <div id="main-progress" class="main-progress hidden">
-      <div class="progress-header">
-        <div class="progress-title" id="main-progress-title">Interview Progress</div>
-        <div class="progress-status" id="main-progress-status">Ready to start</div>
+    <!-- Error Section -->
+      <div id="error-section" class="card error-card hidden">
+        <h1>⚠️ Interview Not Available</h1>
+        <p id="error-message">This interview link is invalid, expired, or has already been completed.</p>
+        <div style="margin-top: 24px;">
+          <p><strong>Possible reasons:</strong></p>
+          <ul style="margin-top: 12px; text-align: left;">
+            <li>The interview link has expired</li>
+            <li>The interview has already been completed</li>
+            <li>The link is invalid or corrupted</li>
+            <li>Network connectivity issues</li>
+          </ul>
+        </div>
+        <div style="margin-top: 24px;">
+          <p><strong>Next steps:</strong></p>
+          <ul style="margin-top: 12px; text-align: left;">
+            <li>Check with your recruiter for a new link</li>
+            <li>Verify you're using the correct interview URL</li>
+            <li>Try refreshing the page</li>
+          </ul>
+        </div>
+        <div class="controls" style="margin-top: 24px;">
+          <button onclick="window.location.reload()" class="btn btn-primary">Refresh Page</button>
+        </div>
       </div>
-      <div class="progress">
-        <div class="bar" id="main-progress-bar"></div>
+
+
+    <!-- Resume Upload Section -->
+    <div id="resume-section" class="card">
+      <h1>Upload Your Resume</h1>
+      <p><strong>Please upload your resume.</strong> This will be saved for our HR team to review.</p>
+      
+      <div id="resume-drop-zone" class="resume-drop-zone">
+        <div class="drop-zone-text">
+          <span id="drop-zone-text">Click to upload your resume or drag and drop</span>
+        </div>
+        <div class="drop-zone-subtext">PDF, DOC, or DOCX files only (max 10MB)</div>
+      </div>
+      
+      <input type="file" id="resume-input" accept=".pdf,.doc,.docx" style="display: none;">
+      
+      <div id="resume-preview" class="resume-preview hidden">
+        <div class="resume-icon">📄</div>
+        <div class="resume-info">
+          <div id="resume-filename" class="resume-filename"></div>
+          <div id="resume-filesize" class="resume-filesize"></div>
+        </div>
+        <div id="remove-resume" class="remove-resume">✕</div>
+      </div>
+
+      <div id="resume-upload-progress" class="upload-progress hidden">
+        <div class="upload-status" id="resume-upload-status">Preparing upload...</div>
+        <div class="upload-progress-bar">
+          <div id="resume-upload-progress-fill" class="upload-progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="skip-resume-btn" class="btn btn-secondary">Skip Resume</button>
+        <button id="upload-resume-btn" class="btn btn-primary" disabled>Upload & Continue</button>
       </div>
     </div>
 
-    <div id="main" class="card">
-      <div id="loading" class="center">
-        <p class="muted">Loading interview...</p>
+    <!-- Camera/Audio Check Section -->
+    <div id="camera-audio-section" class="card hidden">
+      <h1>Camera & Audio Check</h1>
+      <p>Please ensure your camera and microphone are working properly before starting the interview.</p>
+      
+      <div class="camera-preview">
+        <video id="camera-preview-video" autoplay muted></video>
+      </div>
+      
+      <div class="audio-check">
+        <h3>Microphone Test</h3>
+        <p>Speak into your microphone to test the audio level:</p>
+        <div class="audio-meter">
+          <div id="audio-level" class="audio-level"></div>
+        </div>
+        <div id="audio-status" class="status-text">Checking microphone...</div>
       </div>
 
-      <!-- Error -->
-      <div id="error" class="hidden">
-        <h2>Invalid or expired interview link</h2>
-        <p class="muted">Please contact the administrator for a valid link.</p>
+      <div class="controls">
+        <button id="retry-camera-btn" class="btn btn-secondary">Retry Camera</button>
+        <button id="continue-to-intro-btn" class="btn btn-primary" disabled>Continue to Interview</button>
+      </div>
+    </div>
+
+    <!-- Intro Section -->
+    <div id="intro-section" class="card hidden">
+      <h1>Interview Instructions</h1>
+      <p>Please watch the introduction video below to understand the interview process.</p>
+      
+      <iframe id="intro-video" height="400" allowfullscreen></iframe>
+      
+      <div class="controls">
+        <button id="start-btn" class="btn btn-primary">Start Interview</button>
+      </div>
+    </div>
+
+    <!-- Question Section -->
+    <div id="question-section" class="card hidden">
+      <div class="question-progress">
+        <div id="question-title" class="question-number">Question 1 of 3</div>
+        <div class="progress-bar">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+      
+      <h2>Interview Question</h2>
+      <p>Please watch the question below, then record your video response.</p>
+      
+      <iframe id="question-video" height="300" allowfullscreen></iframe>
+      
+      <div class="controls">
+        <button id="record-answer-btn" class="btn btn-primary">Record Your Answer</button>
+      </div>
+    </div>
+
+    <!-- Recording Section -->
+    <div id="recording-section" class="card hidden">
+      <h2>Record Your Answer</h2>
+      <p>Click "Start Recording" when you're ready to answer the question.</p>
+
+      <div class="camera-preview">
+        <video id="recording-video" autoplay muted></video>
       </div>
 
-      <!-- Candidate UI container (replaced dynamically) -->
-      <div id="candidate-ui" class="hidden"></div>
+      <div id="recording-controls" class="recording-section">
+        <div class="recording-status">
+          <div id="recording-dot" class="recording-dot" style="display: none;"></div>
+          <span id="recording-status-text">Ready to record</span>
+        </div>
+        <div id="recording-timer" class="recording-timer">00:00</div>
+        
+        <div class="controls">
+          <button id="start-recording-btn" class="btn btn-danger">🔴 Start Recording</button>
+          <button id="stop-recording-btn" class="btn btn-primary hidden">⏹️ Stop Recording</button>
+          <button id="retry-recording-btn" class="btn btn-secondary hidden">🔄 Record Again</button>
+          <button id="submit-recording-btn" class="btn btn-success hidden">✅ Submit & Continue</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Thank You Section -->
+    <div id="thankyou-section" class="card success-card hidden">
+      <h1>Interview Complete!</h1>
+      <p id="completion-message">All responses have been submitted successfully</p>
+      <p>Thank you for your time. We will review your responses and get back to you soon.</p>
+      
+      <div style="margin-top: 24px; text-align: left;">
+        <strong>What happens next:</strong>
+        <ul style="margin-top: 12px; color: #059669;">
+          <li>Your responses are securely stored</li>
+          <li>Our team will review your interview within 2-3 business days</li>
+          <li>You'll receive an email with the next steps</li>
+          <li>Feel free to reach out if you have any questions</li>
+        </ul>
+      </div>
     </div>
   </div>
 
-<script>
-(async function(){
-  const headerDate = document.getElementById('header-date');
-  headerDate.textContent = new Date().toLocaleDateString();
+  <script>
+    // Global variables
+    let currentQuestion = 0;
+    let durationSec = 0;
+    let questions = [];
+    let interviewToken = null;
+    let selectedResumeFile = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let currentStream = null;
+    let audioContext = null;
+    let analyser = null;
+    let microphone = null;
+    let dataArray = null;
+    let animationFrame = null;
+    let recordingStartTime = null;
+    let timerInterval = null;
+    let candidate_name = 'Candidate';
+    let candidateEmail=null
 
-  // Main progress elements
-  const mainProgressContainer = document.getElementById('main-progress');
-  const mainProgressTitle = document.getElementById('main-progress-title');
-  const mainProgressStatus = document.getElementById('main-progress-status');
-  const mainProgressBar = document.getElementById('main-progress-bar');
+    // DOM elements
+    const resumeSection = document.getElementById('resume-section');
+    const cameraAudioSection = document.getElementById('camera-audio-section');
+    const introSection = document.getElementById('intro-section');
+    const questionSection = document.getElementById('question-section');
+    const recordingSection = document.getElementById('recording-section');
+    const thankyouSection = document.getElementById('thankyou-section');
+    const errorSection= document.getElementById('error-section')
 
-  // Utility functions
-  function getTokenFromUrl(){
-    const params = new URLSearchParams(location.search);
-    return params.get('token');
+    // Extract token from URL
+    // function extractToken() {
+    //   const urlParams = new URLSearchParams(window.location.search);
+    //   let token = urlParams.get('token');
+      
+    //   if (!token) {
+    //     const path = window.location.pathname;
+    //     const pathMatch = path.match(/\/([a-z0-9-]+)-([a-z0-9]{6,12})$/i);
+    //     if (pathMatch && pathMatch[2]) {
+    //       token = pathMatch[2];
+    //     }
+    //   }
+      
+    //   return token;
+    // }
+
+
+
+    // Extract token from URL
+function extractToken() {
+  // First, try query parameter: ?token=abc123
+  const urlParams = new URLSearchParams(window.location.search);
+  let token = urlParams.get('token');
+  
+  if (token) {
+    console.log('✅ Token found in query params:', token);
+    return token;
   }
+  
+  // Second, try hash parameter: #token=abc123  
+  const hashParams = new URLSearchParams(window.location.hash.substring(1));
+  token = hashParams.get('token');
+  
+  if (token) {
+    console.log('✅ Token found in hash params:', token);
+    return token;
+  }
+  
+  // Third, try pathname patterns like /interview/abc123 or /candidate/abc123
+  const path = window.location.pathname;
+  const pathMatch = path.match(/\/(?:interview|candidate)\/([a-zA-Z0-9_-]{16,64})/i);
+  
+  if (pathMatch && pathMatch[1]) {
+    token = pathMatch[1];
+    console.log('✅ Token found in pathname:', token);
+    return token;
+  }
+  
+  // Debug: Show current URL components
+  console.log('❌ Token extraction failed');
+  console.log('Current URL:', window.location.href);
+  console.log('Search params:', window.location.search);
+  console.log('Hash:', window.location.hash);
+  console.log('Pathname:', window.location.pathname);
+  
+  return null;
+}
 
 
-
-// Add this function to your candidate.html script section
-async function completeInterview(token) {
-  try {
-    console.log('🎯 Completing interview for token:', token);
-    
-    const response = await fetch(`/api/interviews/token/${token}/complete`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json'
-      }
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || `HTTP Error: ${response.status}`);
-    }
-
-    const result = await response.json();
-    console.log('✅ Interview completed successfully:', result);
-    
-    return result;
-  } catch (error) {
-    console.error('❌ Failed to complete interview:', error);
-    throw error;
+    function showError(message) {
+  hideAllSections();
+  const errorSection = document.getElementById('error-section');
+  const errorMessage = document.getElementById('error-message');
+  
+  if (errorMessage) {
+    errorMessage.textContent = message;
+  }
+  
+  if (errorSection) {
+    errorSection.classList.remove('hidden');
+  } else {
+    // Fallback if error section doesn't exist
+    alert(message);
   }
 }
 
-async function sendConfirmationemail(candidateEmail) {
+    async function safeJsonFetch(url, options){
+    try {
+      const res = await fetch(url, options);
+      const data = await res.json().catch(()=>null);
+      return { ok: res.ok, status: res.status, data, res };
+    } catch(err){
+      return { ok:false, error: err.message || String(err) };
+    }
+  }
+
+    // Load interview data from token
+    // ✅ FIXED: Load interview data properly
+async function loadInterviewData(token) {
+  if (!token) {
+    console.log('No token provided');
+    return null;
+  }
+
+  try {
+    const response = await fetch(`/api/interviews/token/${encodeURIComponent(token)}`);
+    const data = await response.json();
+
+    if (response.ok && data.interview) {
+      console.log('✅ Loaded interview from API:', data);
+      
+      const interview = data.interview;
+      
+      // Handle candidate data
+      candidateName = interview.candidate?.name || interview.candidateName || 'Candidate';
+      candidateEmail = interview.candidate?.email || interview.candidateEmail || null;
+      
+      if (interview.questions && Array.isArray(interview.questions)) {
+        console.log('📝 Processing questions:', interview.questions.length);
+        // ✅ FIXED: Set up intro and questions properly  
+      const introVideoUrl = interview.questions[0]?.videoUrl; // Use first question's video as intro
+      const actualQuestions = interview.questions.slice(1); // Questions 1-5 (skip intro)
+
+      // ✅ Set global variables properly
+      window.questions = actualQuestions.map(q => q.text); // Only actual questions
+      questions = window.questions;
+
+      window.videoUrls = actualQuestions.map(q => q.videoUrl).filter(Boolean);
+      videoUrls = window.videoUrls;
+
+      window.prepTimes = actualQuestions.map(q => q.prepSeconds || 30);
+      window.answerTimes = actualQuestions.map(q => q.answerSeconds || 120);
+      prepTimes = window.prepTimes;
+      answerTimes = window.answerTimes;
+
+      console.log('✅ Questions loaded:', questions.length, questions);
+      console.log('✅ Video URLs loaded:', videoUrls.length);
+
+      return {
+        introVideo: introVideoUrl,
+        questionVideos: videoUrls,  // ✅ FIXED: Use videoUrls
+        questions: questions        // ✅ Also use questions directly
+      };
+
+      }
+    } else {
+      console.warn('Invalid API response:', data);
+    }
+  } catch (error) {
+    console.warn('API load failed:', error);
+  }
+  return null;
+}
+
+// ✅ FIXED: Initialize interview properly
+async function initializeInterview() {
+  interviewToken = extractToken();
+  
+  console.log('🚀 Initializing interview with token:', interviewToken);
+  
+  if (!interviewToken) {
+    console.error('❌ No interview token provided');
+    showError('Invalid interview link. Please check the URL and try again.');
+    return;
+  }
+
+  try {
+    // Load interview data from API
+    const interviewData = await loadInterviewData(interviewToken);
+    
+    if (!interviewData || !interviewData.questions || interviewData.questions.length === 0) {
+      console.error('❌ No questions found for interview');
+      showError('No interview questions found. Please contact support.');
+      return;
+    }
+
+    console.log('✅ Found', interviewData.questions.length, 'questions');
+
+    // ✅ FIXED: Set up intro video (use first question's video as introduction)
+    document.getElementById('intro-video').src = convertEmbed(interviewData.introVideo);
+
+    // Start interview automatically
+    try {
+      const startResponse = await fetch(`/api/interviews/token/${encodeURIComponent(interviewToken)}/start`, { 
+        method: 'PATCH' 
+      });
+      
+      if (startResponse.ok) {
+        console.log('✅ Interview started successfully');
+      } else {
+        const errorData = await startResponse.json().catch(() => null);
+        console.warn('⚠️ Interview start failed:', errorData);
+      }
+    } catch(e) {
+      console.warn('⚠️ Interview start error:', e);
+    }
+
+    // Initialize UI
+    showSection('resume');
+    
+  } catch (error) {
+    console.error('❌ Interview initialization failed:', error);
+    showError('Failed to load interview. Please try again later.');
+  }
+}
+
+
+    // Convert video URLs to embed format
+    function convertEmbed(url) {
+      if (!url) return '';
+      const yt = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|v\/))([A-Za-z0-9_-]{11})/);
+      if (yt && yt[1]) return `https://www.youtube.com/embed/${yt[1]}`;
+      const dm = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (dm && dm[1]) return `https://drive.google.com/file/d/${dm[1]}/preview`;
+      if (url.includes('/preview')) return url;
+      return url;
+    }
+
+    // Show/hide sections
+    function hideAllSections() {
+      [resumeSection, cameraAudioSection, introSection, questionSection, recordingSection, thankyouSection,errorSection]
+        .forEach(section => section.classList.add('hidden'));
+    }
+
+    function showSection(sectionName) {
+      hideAllSections();
+      
+      switch(sectionName) {
+        case 'resume':
+          resumeSection.classList.remove('hidden');
+          break;
+        case 'camera-audio':
+          cameraAudioSection.classList.remove('hidden');
+          initializeCameraAudioCheck();
+          break;
+        case 'intro':
+          introSection.classList.remove('hidden');
+          break;
+        case 'question':
+          questionSection.classList.remove('hidden');
+          break;
+        case 'recording':
+          recordingSection.classList.remove('hidden');
+          initializeRecording();
+          break;
+        case 'thankyou':
+          thankyouSection.classList.remove('hidden');
+          break;
+      }
+    }
+
+    // Resume upload functionality
+    function formatFileSize(bytes) {
+      if (bytes === 0) return '0 Bytes';
+      const k = 1024;
+      const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    function showResumePreview(file) {
+      selectedResumeFile = file;
+      document.getElementById('resume-filename').textContent = file.name;
+      document.getElementById('resume-filesize').textContent = formatFileSize(file.size);
+      document.getElementById('resume-preview').classList.remove('hidden');
+      document.getElementById('upload-resume-btn').disabled = false;
+    }
+
+    function clearResumePreview() {
+      selectedResumeFile = null;
+      document.getElementById('resume-preview').classList.add('hidden');
+      document.getElementById('upload-resume-btn').disabled = true;
+      document.getElementById('resume-input').value = '';
+      document.getElementById('resume-upload-progress').classList.add('hidden');
+    }
+
+    function showResumeUploadProgress(show = true) {
+      const progressElement = document.getElementById('resume-upload-progress');
+      if (show) {
+        progressElement.classList.remove('hidden');
+        document.getElementById('resume-upload-progress-fill').style.width = '0%';
+      } else {
+        progressElement.classList.add('hidden');
+      }
+    }
+
+    function updateResumeUploadProgress(percentage, status = '') {
+      document.getElementById('resume-upload-progress-fill').style.width = percentage + '%';
+      document.getElementById('resume-upload-status').textContent = status;
+    }
+
+    function handleResumeFile(file) {
+      // Validate file type
+      const allowedTypes = [
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      ];
+      
+      if (!allowedTypes.includes(file.type)) {
+        alert('Please upload a PDF, DOC, or DOCX file.');
+        return;
+      }
+      
+      // Validate file size (10MB limit)
+      if (file.size > 10 * 1024 * 1024) {
+        alert('File size must be less than 10MB.');
+        return;
+      }
+      
+      showResumePreview(file);
+    }
+
+    // Simulate resume upload (now uploads to Google Drive via backend)
+    async function uploadResumeToServer() {
+      if (!selectedResumeFile) {
+        alert('Please select a resume file first.');
+        return;
+      }
+
+      showResumeUploadProgress(true);
+      updateResumeUploadProgress(10, 'Preparing upload...');
+
+      const uploadBtn = document.getElementById('upload-resume-btn');
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = 'Uploading...';
+      
+      try {
+        
+        
+      
+        updateResumeUploadProgress(30, 'Uploading to Google Drive...');
+        
+        const formData = new FormData();
+        formData.append('resume', selectedResumeFile);
+        
+
+        
+        
+        const response = await fetch(`/api/recordings/resume/${interviewToken}`, {
+          method: 'POST',
+          body: formData
+          });
+        
+        updateResumeUploadProgress(80, 'Processing upload...');
+        console.log('Resume upload response: for ', interviewToken)
+        
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.error || `Upload failed: ${response.status} ${response.statusText}`);
+        }
+        
+        const result = await response.json();
+        
+        updateResumeUploadProgress(100, 'Resume uploaded successfully to Google Drive!');
+        
+        // Store resume info locally for quick access
+        // const resumeData = {
+        //   filename: selectedResumeFile.name,
+        //   size: selectedResumeFile.size,
+        //   type: selectedResumeFile.type,
+        //   uploadedAt: new Date().toISOString(),
+        //   token: interviewToken,
+        //   driveFileId: result.fileId,
+        //   driveFileUrl: result.fileUrl,
+        //   serverResponse: result
+        // };
+        
+        // localStorage.setItem('resume_' + interviewToken, JSON.stringify(resumeData));
+        
+        setTimeout(() => {
+          showResumeUploadProgress(false);
+          showSection('camera-audio');
+        }, 1500);
+        
+      } catch (error) {
+        console.error('Resume upload error:', error);
+        showResumeUploadProgress(false);
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = 'Upload & Continue';
+        alert(`Failed to upload resume to Google Drive: ${error.message}`);
+      }
+    }
+
+    // Camera and Audio Check Functions
+    async function initializeCameraAudioCheck() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ 
+          video: true, 
+          audio: true 
+        });
+        
+        currentStream = stream;
+        const video = document.getElementById('camera-preview-video');
+        video.srcObject = stream;
+        
+        // Initialize audio monitoring
+        await initializeAudioMonitoring(stream);
+        
+        document.getElementById('continue-to-intro-btn').disabled = false;
+        
+      } catch (error) {
+        console.error('Media access error:', error);
+        alert('Unable to access camera or microphone. Please check permissions and try again.');
+      }
+    }
+
+    async function initializeAudioMonitoring(stream) {
+      try {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioContext.createAnalyser();
+        microphone = audioContext.createMediaStreamSource(stream);
+        
+        analyser.fftSize = 256;
+        const bufferLength = analyser.frequencyBinCount;
+        dataArray = new Uint8Array(bufferLength);
+        
+        microphone.connect(analyser);
+        
+        updateAudioLevel();
+        document.getElementById('audio-status').textContent = 'Microphone working properly!';
+        
+      } catch (error) {
+        console.error('Audio monitoring error:', error);
+        document.getElementById('audio-status').textContent = 'Audio monitoring unavailable';
+      }
+    }
+
+    function updateAudioLevel() {
+      if (!analyser) return;
+      
+      analyser.getByteFrequencyData(dataArray);
+      
+      let sum = 0;
+      for (let i = 0; i < dataArray.length; i++) {
+        sum += dataArray[i];
+      }
+      const average = sum / dataArray.length;
+      const percentage = (average / 255) * 100;
+      
+      document.getElementById('audio-level').style.width = percentage + '%';
+      
+      animationFrame = requestAnimationFrame(updateAudioLevel);
+    }
+
+    function stopCameraAudioCheck() {
+      if (currentStream) {
+        currentStream.getTracks().forEach(track => track.stop());
+        currentStream = null;
+      }
+      
+      if (animationFrame) {
+        cancelAnimationFrame(animationFrame);
+        animationFrame = null;
+      }
+      
+      if (audioContext && audioContext.state === 'running') {
+        audioContext.close();
+        audioContext = null;
+      }
+    }
+
+    // Recording Functions
+    async function initializeRecording() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ 
+          video: true, 
+          audio: true 
+        });
+        
+        currentStream = stream;
+        const video = document.getElementById('recording-video');
+        video.srcObject = stream;
+        
+        // Initialize MediaRecorder
+        mediaRecorder = new MediaRecorder(stream, { 
+          mimeType: 'video/webm;codecs=vp9' 
+        });
+        
+        mediaRecorder.ondataavailable = (event) => {
+          if (event.data.size > 0) {
+            recordedChunks.push(event.data);
+          }
+        };
+        
+        mediaRecorder.onstop = () => {
+          console.log('Recording stopped, chunks collected:', recordedChunks.length);
+        };
+        
+      } catch (error) {
+        console.error('Recording initialization error:', error);
+        alert('Unable to initialize recording. Please check camera and microphone permissions.');
+      }
+    }
+
+    function startRecording() {
+      if (!mediaRecorder || mediaRecorder.state === 'recording') return;
+      
+      recordedChunks = [];
+      recordingStartTime = Date.now();
+      
+      mediaRecorder.start(1000); // Collect data every second
+      
+      // Update UI
+      document.getElementById('start-recording-btn').classList.add('hidden');
+      document.getElementById('stop-recording-btn').classList.remove('hidden');
+      document.getElementById('recording-dot').style.display = 'block';
+      document.getElementById('recording-status-text').textContent = 'Recording...';
+      document.getElementById('recording-controls').classList.add('recording');
+      
+      // Start timer
+      timerInterval = setInterval(updateRecordingTimer, 1000);
+      updateRecordingTimer();
+    }
+
+    function stopRecording() {
+      if (!mediaRecorder || mediaRecorder.state !== 'recording') return;
+      
+      mediaRecorder.stop();
+
+      if (recordingStartTime) {
+        durationSec = Math.floor((Date.now() - recordingStartTime) / 1000);
+        console.log(`Recording duration: ${durationSec} seconds`);
+    }
+      
+      // Clear timer
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+
+      window.durationSec = durationSec;
+      
+      // Update UI
+      document.getElementById('start-recording-btn').classList.add('hidden');
+      document.getElementById('stop-recording-btn').classList.add('hidden');
+      document.getElementById('retry-recording-btn').classList.remove('hidden');
+      document.getElementById('submit-recording-btn').classList.remove('hidden');
+      document.getElementById('recording-dot').style.display = 'none';
+      document.getElementById('recording-status-text').textContent = 'Recording completed';
+      document.getElementById('recording-controls').classList.remove('recording');
+    }
+
+    function retryRecording() {
+      recordedChunks = [];
+      recordingStartTime = null;
+      durationSec = 0;
+
+      
+      // Reset UI
+      document.getElementById('start-recording-btn').classList.remove('hidden');
+      document.getElementById('stop-recording-btn').classList.add('hidden');
+      document.getElementById('retry-recording-btn').classList.add('hidden');
+      document.getElementById('submit-recording-btn').classList.add('hidden');
+      document.getElementById('recording-status-text').textContent = 'Ready to record';
+      document.getElementById('recording-timer').textContent = '00:00';
+    }
+
+    function updateRecordingTimer() {
+      if (!recordingStartTime) return;
+      
+      const elapsed = Math.floor((Date.now() - recordingStartTime) / 1000);
+      const minutes = Math.floor(elapsed / 60);
+      const seconds = elapsed % 60;
+      
+      const timerText = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+      document.getElementById('recording-timer').textContent = timerText;
+    }
+
+    // async function submitRecording() {
+    //   if (recordedChunks.length === 0) {
+    //     alert('No recording to submit');
+    //     return;
+    //   }
+      
+    //   try {
+    //     const blob = new Blob(recordedChunks, { type: 'video/webm' });
+        
+    //     const filename = `recording_q${currentQuestion + 1}_${Date.now()}.webm`;
+    //     const qUrl = questions[currentQuestion] || `Question ${currentQuestion + 1}`;
+        
+    //     // Show uploading state
+    //     const submitBtn = document.getElementById('submit-recording-btn');
+    //     submitBtn.disabled = true;
+    //     submitBtn.textContent = '⏳ Uploading to Google Drive...';
+        
+    //     const formData = new FormData();
+    //     formData.append('recording', blob, filename);
+    //     // formData.append('token', interviewToken);
+    //     formData.append('questionIndex', currentQuestion.toString());
+    //     formData.append('duration', String(durationSec || 0));
+    //     // formData.append('candidateName', candidate_name);
+    //     formData.append('questionNumber', (currentQuestion + 1).toString());
+    //     formData.append('questionText', qUrl);
+
+    //     const headers = {};
+    //     const auth = localStorage.getItem('auth_token');
+    //     if(auth) headers['Authorization'] = `Bearer ${auth}`;
+        
+    //     const response = await fetch(`/api/recordings/upload/${interviewToken}`, {
+    //       method: 'POST',
+    //       headers,
+    //       body: formData
+    //     });
+    //     const json = await response.json().catch(()=>null);
+        
+    //     if (!response.ok) {
+    //       const errorMessage = json?.error || `Upload failed: ${response.status} ${response.statusText}`;
+    //       throw new Error(errorMessage);
+    //     }
+        
+    //     // const result = await response.json();
+    //     console.log('Recording uploaded successfully to Google Drive:', json);
+        
+    //     // Store recording info locally with Google Drive details
+    //     // const recordingData = {
+    //     //   questionIndex: currentQuestion,
+    //     //   questionNumber: currentQuestion + 1,
+    //     //   filename: fileName,
+    //     //   size: blob.size,
+    //     //   duration: recordingStartTime ? Math.floor((Date.now() - recordingStartTime) / 1000) : null,
+    //     //   uploadedAt: new Date().toISOString(),
+    //     //   token: interviewToken,
+    //     //   driveFileId: result.fileId,
+    //     //   driveFileUrl: result.fileUrl,
+    //     //   driveViewUrl: result.viewUrl,
+    //     //   serverResponse: result
+    //     // };
+        
+    //     // Get existing recordings or create new object
+    //     const key='recordings_' + interviewToken
+    //     const existingRecordings = JSON.parse(localStorage.getItem(key) || '{}');
+    //     existingRecordings[currentQuestion] = { 
+    //       link: json.link || json.fileUrl || json.file || null, 
+    //       fileId: json.fileId || null, 
+    //       uploadedAt: new Date().toISOString() 
+    //     };
+    //     localStorage.setItem(key, JSON.stringify(existingRecordings));
+        
+    //     // Update interview status via API
+    //     // try {
+    //     //   await fetch('/api/interviews/status', {
+    //     //     method: 'PUT',
+    //     //     headers: {
+    //     //       'Content-Type': 'application/json'
+    //     //     },
+    //     //     body: JSON.stringify({
+    //     //       token: interviewToken,
+    //     //       questionIndex: currentQuestion,
+    //     //       status: 'question_completed',
+    //     //       recordingData: recordingData
+    //     //     })
+    //     //   });
+    //     // } catch (statusError) {
+    //     //   console.warn('Failed to update interview status:', statusError);
+    //     //   // Continue anyway since the recording was uploaded successfully
+    //     // }
+        
+    //     // Clean up current recording
+    //     recordedChunks = [];
+    //     stopCurrentStream();
+        
+    //     // Proceed to next question or complete
+    //     proceedToNextQuestion();
+        
+    //   } catch (error) {
+    //     console.error('Recording upload error:', error);
+    //     alert(`Failed to upload recording to Google Drive: ${error.message}`);
+        
+    //     // Reset button
+    //     const submitBtn = document.getElementById('submit-recording-btn');
+    //     submitBtn.disabled = false;
+    //     submitBtn.textContent = '✅ Submit & Continue';
+    //   }
+    // }
+
+
+    // ✅ FIXED: Prevent multiple submissions
+async function submitRecording() {
+  if (recordedChunks.length === 0) {
+    alert('No recording to submit');
+    return;
+  }
+  
+  // ✅ CRITICAL: Prevent multiple submissions
+  const submitBtn = document.getElementById('submit-recording-btn');
+  if (submitBtn.disabled) {
+    console.log('⚠️ Upload already in progress, ignoring...');
+    return;
+  }
+  
+  try {
+    const blob = new Blob(recordedChunks, { type: 'video/webm' });
+    const filename = `recording_q${currentQuestion + 1}_${Date.now()}.webm`;
+    const qUrl = questions[currentQuestion] || `Question ${currentQuestion + 1}`;
+    
+    // Show uploading state
+    submitBtn.disabled = true;
+    submitBtn.textContent = '⏳ Uploading to Google Drive...';
+    
+    const formData = new FormData();
+    formData.append('recording', blob, filename);
+    formData.append('questionIndex', (currentQuestion + 1).toString());
+    formData.append('duration', String(durationSec || 0));
+    formData.append('questionNumber', (currentQuestion + 1).toString());
+    formData.append('questionText', qUrl);
+
+    const headers = {};
+    const auth = localStorage.getItem('auth_token');
+    if(auth) headers['Authorization'] = `Bearer ${auth}`;
+    
+    const response = await fetch(`/api/recordings/upload/${interviewToken}`, {
+      method: 'POST',
+      headers,
+      body: formData
+    });
+    
+    const json = await response.json().catch(()=>null);
+    
+    if (!response.ok) {
+      const errorMessage = json?.error || `Upload failed: ${response.status} ${response.statusText}`;
+      throw new Error(errorMessage);
+    }
+    
+    console.log('Recording uploaded successfully to Google Drive:', json);
+    
+    // Store recording info locally
+    const key = 'recordings_' + interviewToken;
+    const existingRecordings = JSON.parse(localStorage.getItem(key) || '{}');
+    existingRecordings[currentQuestion] = { 
+      link: json.link || json.fileUrl || json.file || null, 
+      fileId: json.fileId || null, 
+      uploadedAt: new Date().toISOString() 
+    };
+    localStorage.setItem(key, JSON.stringify(existingRecordings));
+    
+    // ✅ CRITICAL: Proceed to next question immediately after successful upload
+    proceedToNextQuestion();
+    
+  } catch (error) {
+    console.error('Recording upload error:', error);
+    alert(`Failed to upload recording to Google Drive: ${error.message}`);
+    
+    // Reset button state on error
+    submitBtn.disabled = false;
+    submitBtn.textContent = '✅ Submit & Continue';
+  }
+}
+
+
+    function stopCurrentStream() {
+      if (currentStream) {
+        currentStream.getTracks().forEach(track => track.stop());
+        currentStream = null;
+      }
+    }
+
+    // ✅ COMPLETELY FIXED: Reset recording interface properly
+    // ✅ NEW FIXED function
+function resetRecordingInterface() {
+  console.log('🔄 Resetting recording interface...');
+  
+  // Clear recorded data completely
+  recordedChunks = [];
+  recordingStartTime = null;
+  durationSec = 0;
+  
+  // Stop any current media streams
+  stopCurrentStream();
+  
+  // Clear any running timers
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+  
+  // ✅ CRITICAL: Reset all button states properly
+  const startBtn = document.getElementById('start-recording-btn');
+  const stopBtn = document.getElementById('stop-recording-btn');
+  const retryBtn = document.getElementById('retry-recording-btn');
+  const submitBtn = document.getElementById('submit-recording-btn');
+  
+  // ✅ FIXED: Reset submit button state completely
+  submitBtn.disabled = false;
+  submitBtn.textContent = '✅ Submit & Continue';
+  submitBtn.classList.add('hidden'); // Hide it initially
+  
+  // Show only start button, hide all others
+  startBtn.classList.remove('hidden');
+  startBtn.disabled = false;
+  startBtn.textContent = '🎥 Start Recording';
+  
+  stopBtn.classList.add('hidden');
+  retryBtn.classList.add('hidden');
+  
+  // Reset UI indicators
+  document.getElementById('recording-dot').style.display = 'none';
+  document.getElementById('recording-status-text').textContent = 'Ready to record';
+  document.getElementById('recording-timer').textContent = '00:00';
+  
+  // Remove recording class
+  document.getElementById('recording-controls').classList.remove('recording');
+  
+  // ✅ Clear any preview elements if they exist
+  const preview = document.getElementById('recording-preview');
+  if (preview) {
+    preview.innerHTML = '';
+    preview.classList.add('hidden');
+  }
+  
+  console.log('✅ Recording interface reset complete');
+}
+
+    // Proceed to next question or complete interview
+    function proceedToNextQuestion() {
+      currentQuestion++;
+      
+      if (currentQuestion < questions.length) {
+        
+        resetRecordingInterface();
+        showSection('question');
+        updateQuestionDisplay();
+      } else {
+        // All questions completed, mark interview as finished
+        markInterviewCompleted();
+        showSection('thankyou');
+      }
+    }
+
+    // Mark interview as completed
+    async function markInterviewCompleted() {
+      try {
+        await fetch(`/api/interviews/token/${interviewToken}/complete`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+        });
+        
+        // Update completion message
+        const completionMessage = document.getElementById('completion-message');
+        if (completionMessage) {
+          completionMessage.textContent = `All ${questions.length} video responses have been uploaded to Google Drive successfully`;
+        }
+        
+        console.log('Interview marked as completed');
+        sendConfirmationemail(candidateEmail)
+      } catch (error) {
+        console.warn('Failed to mark interview as completed:', error);
+        // Continue anyway since recordings were submitted
+      }
+    }
+
+    async function sendConfirmationemail(candidateEmail) {
   try {
     if (!candidateEmail) {
       console.warn("No candidate email available for confirmation.");
@@ -361,669 +1541,206 @@ async function sendConfirmationemail(candidateEmail) {
   }
 }
 
-
-  function convertToEmbedUrl(url, autoplay=false){
-    if(!url) return null;
-    url = url.trim();
-    const yt = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|v\/))([A-Za-z0-9_-]{11})/);
-    if(yt && yt[1]){
-      const params = autoplay ? '?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0' : '?controls=1&modestbranding=1&rel=0';
-      return `https://www.youtube.com/embed/${yt[1]}${params}`;
-    }
-    const dm = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
-    if(dm && dm[1]) return `https://drive.google.com/file/d/${dm[1]}/preview`;
-    const dp = url.match(/id=([a-zA-Z0-9_-]+)/);
-    if(dp && dp[1]) return `https://drive.google.com/file/d/${dp[1]}/preview`;
-    if(url.includes('/preview')) return url;
-    return url;
+    function updateQuestionDisplay() {
+      const questionTitle = document.getElementById('question-title');
+      const questionVideo = document.getElementById('question-video');
+      const progressFill = document.getElementById('progress-fill');
+      
+      questionTitle.textContent = `Question ${currentQuestion + 1} of ${questions.length}`;
+      if (videoUrls[currentQuestion]) {
+    questionVideo.src = convertEmbed(videoUrls[currentQuestion]);
   }
+      
+      const progress = ((currentQuestion+1) / questions.length) * 100;
+      progressFill.style.width = progress + '%';
 
-  async function safeJsonFetch(url, options){
-    try {
-      const res = await fetch(url, options);
-      const data = await res.json().catch(()=>null);
-      return { ok: res.ok, status: res.status, data, res };
-    } catch(err){
-      return { ok:false, error: err.message || String(err) };
+      console.log(`📺 Showing question ${currentQuestion + 1}: "${questions[currentQuestion]}"`);
     }
-  }
 
-  // Enhanced progress update function
-  function updateMainProgress(current, total, status = 'In Progress') {
-    const percentage = Math.round((current / total) * 100);
-    mainProgressBar.style.width = percentage + '%';
-    mainProgressTitle.textContent = `Question ${current} of ${total}`;
-    mainProgressStatus.textContent = status;
-    
-    if (!mainProgressContainer.classList.contains('hidden')) {
-      mainProgressContainer.classList.remove('hidden');
-    }
-  }
+    // Initialize interview
+    // async function initializeInterview() {
+    //   console.log('Initializing interview...');
+      
+    //   // Extract token from URL
+    //   interviewToken = extractToken();
+      
+    //   if (!interviewToken) {
+    //     showError('No interview token found in URL. Please check your interview link.');
+    // return;
+        
+    //   }
 
-  async function uploadRecordingBlob(token, blob, questionIndex, durationSec, extra={}){
-    const apiUrl = `/api/recordings/upload/${token}`; // Fixed: use actual token
-    console.log('Uploading to:', apiUrl);
-    const form = new FormData();
-    const filename = `recording_q${questionIndex}_${Date.now()}.webm`;
-    form.append('recording', blob, filename);
-    form.append('questionIndex', String(questionIndex));
-    form.append('duration', String(durationSec || 0));
-    if(extra.questionText) form.append('questionText', extra.questionText);
+    //   console.log('Loading interview with token:', interviewToken);
+      
+    //   // Load real interview data
+    //   const interviewData = await loadInterviewData(interviewToken);
+      
+    //   if (interviewData && interviewData.length > 0) {
+    //     document.getElementById('intro-video').src = convertEmbed(interviewData[0]);
+    //     questions = interviewData.slice(1).map(convertEmbed);
+        
+    //     console.log('Interview initialized successfully');
+    //     console.log('Token:', interviewToken);
+    //     console.log('Questions:', questions.length);
+    //     console.log('Video URLs:', interviewData);
 
-    const headers = {};
-    const auth = localStorage.getItem('auth_token');
-    if(auth) headers['Authorization'] = `Bearer ${auth}`;
+    //     try {
+    //     await fetch(`/api/interviews/token/${encodeURIComponent(interviewToken)}/start`, { method: 'PATCH' });
+    //     console.log('Interview start successful');
+    //   } catch(e){console.log('interview start failed', e) }
+        
+    //     // Start with resume upload
+    //     showSection('resume');
+    //   } else {
+    //     console.log('No interview data found, creating demo...');
+        
+    //     // Create demo as fallback
+    //     showError('Interview not found, expired, or already completed. Please contact your recruiter for assistance.');
+    //   }
+    // }
 
-    try {
-      const res = await fetch(apiUrl, { method: 'POST', headers, body: form });
-      const json = await res.json().catch(()=>null);
-      if(!res.ok) throw new Error(json?.message || `Upload failed: ${res.status}`);
-      
-      try {
-        const key = 'recordings_' + token;
-        const recordings = JSON.parse(localStorage.getItem(key) || '{}');
-        recordings[questionIndex] = { 
-          link: json.link || json.fileUrl || json.file || null, 
-          fileId: json.fileId || null, 
-          uploadedAt: new Date().toISOString() 
-        };
-        localStorage.setItem(key, JSON.stringify(recordings));
-      } catch(e){ /* ignore */ }
-      return { ok:true, data: json };
-    } catch(err){
-      return { ok:false, error: err.message || String(err) };
-    }
-  }
 
-  function normalizeInterview(payload){
-    if(!payload) return null;
-    
-    // Handle direct object format (your current API response)
-    if(payload.candidate && payload.questions) {
-      const candidate = payload.candidate || {};
-      const questions = payload.questions || [];
-      
-      let intro = null;
-      let actualQuestions = [];
-      
-      questions.forEach(q => {
-        if(q.text && q.text.toLowerCase().includes('introduction')) {
-          intro = q.videoUrl;
-        } else {
-          actualQuestions.push(q.videoUrl);
-        }
-      });
-      
-      return {
-        intro: intro,
-        questions: actualQuestions,
-        candidateName: candidate.name || null,
-        candidateEmail: candidate.email || null,
-        questionDuration: questions[0]?.answerSeconds || 90,
-        prepSeconds: questions[0]?.prepSeconds || 30
-      };
-    }
-    
-    // Handle nested interview structure
-    if(payload.interview) {
-      const interview = payload.interview;
-      const candidate = interview.candidate || {};
-      const questions = interview.questions || [];
-      
-      let intro = null;
-      let actualQuestions = [];
-      
-      questions.forEach(q => {
-        if(q.text && q.text.toLowerCase().includes('introduction')) {
-          intro = q.videoUrl;
-        } else {
-          actualQuestions.push(q.videoUrl);
-        }
-      });
-      
-      return {
-        intro: intro,
-        questions: actualQuestions,
-        candidateName: candidate.name || null,
-        candidateEmail: candidate.email || null,
-        questionDuration: questions[0]?.answerSeconds || 90,
-        prepSeconds: questions[0]?.prepSeconds || 30
-      };
-    }
-    
-    // Handle localStorage array format
-    if(Array.isArray(payload)){
-      return {
-        intro: payload[0] || null,
-        questions: payload.slice(1).filter(Boolean),
-        candidateName: null,
-        candidateEmail: null,
-        questionDuration: 90,
-        prepSeconds: 30
-      };
-    }
-    
-    // Fallback
-    const intro = payload.intro || payload.introUrl || payload.introVideo || null;
-    let questions = payload.questions || payload.qs || payload.videoUrls || [];
-    if(typeof questions === 'string') questions = [questions];
-    
-    return {
-      intro,
-      questions,
-      candidateName: payload.candidateName || payload.candidate || payload.name || null,
-      candidateEmail: payload.candidateEmail || payload.email || null,
-      questionDuration: Number(payload.questionDuration || 90),
-      prepSeconds: Number(payload.prepSeconds || 30)
-    };
-  }
+//     async function initializeInterview() {
 
+//       interviewToken=extractToken();
+
+// //       window.interviewToken = (function() {
+// //   const urlParams = new URLSearchParams(window.location.search);
+// //   const token = urlParams.get('token');
+// //   console.log('🔍 Extracting token from URL:', token);
+// //   return token;
+// // })();
+
+
+
+// console.log('🎯 Global token set:', interviewToken);
+//   console.log('🚀 Initializing interview with token:', interviewToken);
   
+//   if (!interviewToken) {
+//     console.error('❌ No interview token provided');
+//     showError('Invalid interview link. Please check the URL and try again.');
+//     return;
+//   }
 
-
-  async function startCandidateFlow(token){
-    const loading = document.getElementById('loading');
-    const errorEl = document.getElementById('error');
-    const uiContainer = document.getElementById('candidate-ui');
-
-    loading.classList.add('hidden');
-
-    const apiResp = await safeJsonFetch(`/api/interviews/token/${encodeURIComponent(token)}`, { method: 'GET' });
-    console.log('Interview API Response:', apiResp.data);
-
-    let interviewRaw = null;
-    if(apiResp.ok && apiResp.data){
-      interviewRaw = apiResp.data;
-    } else {
-      const local = localStorage.getItem('interview_' + token);
-      if(local){
-        try { 
-          interviewRaw = JSON.parse(local); 
-        } catch(e){ 
-          interviewRaw = null; 
-        }
-      }
-    }
-
-    if(!interviewRaw){
-      errorEl.classList.remove('hidden');
-      uiContainer.classList.add('hidden');
-      return;
-    }
-
-    const interview = normalizeInterview(interviewRaw);
-    if(!interview.questions || interview.questions.length === 0){
-      errorEl.innerHTML = `<h2>No questions found for this interview</h2><p class="muted">Contact administrator.</p>`;
-      errorEl.classList.remove('hidden');
-      return;
-    }
-
-    // Show main progress and initialize
-    mainProgressContainer.classList.remove('hidden');
-    updateMainProgress(0, interview.questions.length, 'Ready to start');
-
-    uiContainer.classList.remove('hidden');
-
-    // Build intro UI
-    uiContainer.innerHTML = '';
-    const introCard = document.createElement('div');
-    introCard.className = 'card';
-    introCard.innerHTML = `
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-    <div>
-      <h2 style="margin:0">Welcome to your interview</h2>
-      <div class="small muted" style="margin-top:6px">
-        ${interview.candidateName ? escapeHtml(interview.candidateName) : ''} 
-        ${interview.candidateEmail ? ' • ' + escapeHtml(interview.candidateEmail) : ''}
-      </div>
-    </div>
+//   try {
+//     // Load interview data from API
+//     const videoUrls = await loadInterviewData(interviewToken);
     
-    <div style="text-align:right">
-      <div class="status status-wait">⏳ Ready to begin</div>
-    </div>
-  </div>
+//     if (!videoUrls || videoUrls.length === 0) {
+//       console.error('❌ No questions/videos found for interview');
+//       showError('No interview questions found. Please contact support.');
+//       return;
+//     }
 
-  <!-- System Requirements Block (inserted here, between header row and video-wrap) -->
-  <div id="system-requirements" class="card" style="margin-top:18px;">
-    <h3 style="margin-bottom:16px;">System Requirements Check</h3>
-    <div class="requirements-checklist">
-      <div class="requirement-item" style="display:flex;align-items:center;margin:8px 0;padding:8px;background:#f9f9f9;border-radius:4px;">
-        <input type="checkbox" id="browser-check" class="req-checkbox" style="margin-right:8px;">
-        <label for="browser-check" style="flex:1;">Modern browser (Chrome 90+, Firefox 88+, Safari 14+)</label>
-        <span class="status-indicator" id="browser-status" style="font-size:12px;">Checking...</span>
-      </div>
-      <div class="requirement-item" style="display:flex;align-items:center;margin:8px 0;padding:8px;background:#f9f9f9;border-radius:4px;">
-        <input type="checkbox" id="camera-check" class="req-checkbox" style="margin-right:8px;">
-        <label for="camera-check" style="flex:1;">Camera access enabled</label>
-        <span class="status-indicator" id="camera-status" style="font-size:12px;">Checking...</span>
-      </div>
-      <div class="requirement-item" style="display:flex;align-items:center;margin:8px 0;padding:8px;background:#f9f9f9;border-radius:4px;">
-        <input type="checkbox" id="microphone-check" class="req-checkbox" style="margin-right:8px;">
-        <label for="microphone-check" style="flex:1;">Microphone access enabled</label>
-        <span class="status-indicator" id="microphone-status" style="font-size:12px;">Checking...</span>
-      </div>
-      <div class="requirement-item" style="display:flex;align-items:center;margin:8px 0;padding:8px;background:#f9f9f9;border-radius:4px;">
-        <input type="checkbox" id="bandwidth-check" class="req-checkbox" style="margin-right:8px;">
-        <label for="bandwidth-check" style="flex:1;">Stable internet connection (5+ Mbps)</label>
-        <span class="status-indicator" id="bandwidth-status" style="font-size:12px;">Checking...</span>
-      </div>
-    </div>
-    <button id="requirements-proceed-btn" class="btn" disabled style="margin-top:16px;">
-      All Requirements Met - Continue
-    </button>
-  </div>
+//     console.log('✅ Found', videoUrls.length, 'questions');
 
-  <div class="video-wrap" style="margin-top:18px">
-    <iframe id="intro-frame" src="${convertToEmbedUrl(interview.intro, true) || ''}" height="360" allow="autoplay; encrypted-media" allowfullscreen></iframe>
-  </div>
+//     // Start interview automatically
+//     try {
+//       const startResponse = await fetch(`/api/interviews/token/${encodeURIComponent(interviewToken)}/start`, { 
+//         method: 'PATCH' 
+//       });
+      
+//       if (startResponse.ok) {
+//         console.log('✅ Interview started successfully');
+//       } else {
+//         const errorData = await startResponse.json().catch(() => null);
+//         console.warn('⚠️ Interview start failed:', errorData);
+//       }
+//     } catch(e) {
+//       console.warn('⚠️ Interview start error:', e);
+//     }
 
-  <div style="margin-top:14px" class="center">
-    <p class="muted">Watch this short introduction, then click Start Interview when you're ready.</p>
-    <button id="start-btn" class="btn" disabled>Start Interview</button>
-  </div>
-`;
+//     // Initialize UI
+//     showSection('resume');
+    
+//   } catch (error) {
+//     console.error('❌ Interview initialization failed:', error);
+//     showError('Failed to load interview. Please try again later.');
+//   }
+// }
 
-    // introCard.innerHTML = `
-    //   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-    //     <div>
-    //       <h2 style="margin:0">Welcome to your interview</h2>
-    //       <div class="small muted" style="margin-top:6px">${interview.candidateName ? escapeHtml(interview.candidateName) : ''} ${interview.candidateEmail ? ' • ' + escapeHtml(interview.candidateEmail) : ''}</div>
-    //     </div>
+    // Event listeners
+    document.addEventListener('DOMContentLoaded', () => {
+      // Resume upload events
+      const resumeDropZone = document.getElementById('resume-drop-zone');
+      const resumeInput = document.getElementById('resume-input');
+
+      resumeDropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        resumeDropZone.classList.add('dragover');
+      });
+
+      resumeDropZone.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        resumeDropZone.classList.remove('dragover');
+      });
+
+      resumeDropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        resumeDropZone.classList.remove('dragover');
         
-    //     <div style="text-align:right">
-    //       <div class="status status-wait">⏳ Ready to begin</div>
-    //     </div>
-    //   </div>
-
-    //   <div class="video-wrap" style="margin-top:18px">
-    //     <iframe id="intro-frame" src="${convertToEmbedUrl(interview.intro, true) || ''}" height="360" allow="autoplay; encrypted-media" allowfullscreen></iframe>
-    //   </div>
-
-    //   <div style="margin-top:14px" class="center">
-    //     <p class="muted">Watch this short introduction, then click Start Interview when you're ready.</p>
-    //     <button id="start-btn" class="btn" disabled>Start Interview</button>
-    //   </div>
-    // `;
-    uiContainer.appendChild(introCard);
-
-    // Initialize System Requirements checks now that elements exist
-    const sysReq = new SystemRequirements();
-
-    const startBtn = document.getElementById('start-btn');
-
-    // Handle YouTube intro
-    const introIsYoutube = (String(interview.intro||'')).match(/youtube|youtu\.be/);
-    if(introIsYoutube){
-      if (!window.YT) {
-        const tag = document.createElement('script');
-        tag.src = 'https://www.youtube.com/iframe_api';
-        document.head.appendChild(tag);
-      }
-      window.onYouTubeIframeAPIReady = () => {
-        try {
-          const player = new YT.Player('intro-frame', {
-            events: {
-              onStateChange: (e) => {
-                if (e.data === YT.PlayerState.ENDED) {
-                  startBtn.disabled = false;
-                }
-              }
-            }
-          });
-        } catch (e) {
-          setTimeout(()=> startBtn.disabled = false, 1500);
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+          handleResumeFile(files[0]);
         }
-      };
-      setTimeout(()=> { if(startBtn.disabled) startBtn.disabled = false; }, 5000);
-    } else {
-      startBtn.disabled = false;
-    }
+      });
 
-    startBtn.addEventListener('click', async () => {
-      startBtn.disabled = true;
-      updateMainProgress(0, interview.questions.length, 'Starting interview...');
-      
-      try {
-        await fetch(`/api/interviews/token/${encodeURIComponent(token)}/start`, { method: 'PATCH' });
-      } catch(e){ /* ignore */ }
-      
-      runQuestionFlow(interview, token, uiContainer);
+      resumeDropZone.addEventListener('click', () => {
+        resumeInput.click();
+      });
+
+      resumeInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+          handleResumeFile(e.target.files[0]);
+        }
+      });
+
+      document.getElementById('remove-resume').addEventListener('click', clearResumePreview);
+
+      // Resume upload buttons
+      document.getElementById('skip-resume-btn').addEventListener('click', () => {
+        showSection('camera-audio');
+      });
+
+      document.getElementById('upload-resume-btn').addEventListener('click', uploadResumeToServer);
+
+      // Camera/Audio check buttons
+      document.getElementById('retry-camera-btn').addEventListener('click', () => {
+        stopCameraAudioCheck();
+        initializeCameraAudioCheck();
+      });
+
+      document.getElementById('continue-to-intro-btn').addEventListener('click', () => {
+        stopCameraAudioCheck();
+        showSection('intro');
+      });
+
+      // Interview flow buttons
+      document.getElementById('start-btn').addEventListener('click', () => {
+        showSection('question');
+        updateQuestionDisplay();
+      });
+
+      document.getElementById('record-answer-btn').addEventListener('click', () => {
+        showSection('recording');
+      });
+
+      // Recording controls
+      document.getElementById('start-recording-btn').addEventListener('click', startRecording);
+      document.getElementById('stop-recording-btn').addEventListener('click', stopRecording);
+      document.getElementById('retry-recording-btn').addEventListener('click', retryRecording);
+      document.getElementById('submit-recording-btn').addEventListener('click', submitRecording);
     });
-  }
 
-  // Enhanced question flow with proper progress colors
-  async function runQuestionFlow(interview, token, uiContainer){
-    const questions = Array.from(interview.questions || []);
-    let current = 0;
-    const total = questions.length;
+    // Cleanup on page unload
+    window.addEventListener('beforeunload', () => {
+      stopCurrentStream();
+      stopCameraAudioCheck();
+    });
 
-    async function next(){
-      if(current >= total){
-        uiContainer.innerHTML = `
-          <div class="card center">
-            <div style="font-size:48px;margin-bottom:12px">🎉</div>
-            <h2>Interview Completed</h2>
-            <p class="muted">Thank you — your responses were recorded.</p>
-          </div>
-        `;
-        updateMainProgress(total, total, 'Completed');
-        mainProgressBar.parentElement.classList.add('completed');
-        const urlParams = new URLSearchParams(window.location.search)
-        const token = urlParams.get('token');
-        await completeInterview(token);
-        console.log('✅ Interview completed successfully');
-        await sendConfirmationemail(interview.candidateEmail);
-        return;
-      }
-
-      updateMainProgress(current + 1, total, 'In progress');
-
-      const qUrl = questions[current];
-      const qNumber = current + 1;
-      const prepSecs = Number(interview.prepSeconds || 30);
-      const recordSecs = Number(interview.questionDuration || 90);
-
-      // Build enhanced question card
-      uiContainer.innerHTML = '';
-      const block = document.createElement('div');
-      block.className = 'card';
-      block.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-          <div>
-            <h3 style="margin:0">Question ${qNumber} of ${total}</h3>
-            <div class="small muted" style="margin-top:6px">Watch the prompt, prepare, then record your answer.</div>
-          </div>
-          <div id="status-dot" class="status status-wait">⏳ Loading</div>
-        </div>
-
-        <div class="video-wrap" style="margin-top:18px">
-          <iframe id="qframe" src="${convertToEmbedUrl(qUrl, true)}" height="300" allow="autoplay; encrypted-media" allowfullscreen></iframe>
-        </div>
-
-        <div class="question-progress-grid">
-          <div class="progress-section">
-            <h4>Preparation Phase</h4>
-            <div class="progress preparing" id="prep-progress">
-              <div class="bar" id="prep-bar"></div>
-            </div>
-            <div class="progress-info">
-              <span id="prep-status" class="status status-prep">⏳ Preparing</span>
-              <span class="time-remaining"><span id="prep-count">${prepSecs}</span>s</span>
-            </div>
-          </div>
-          <div class="progress-section">
-            <h4>Recording Phase</h4>
-            <div class="progress recording" id="rec-progress">
-              <div class="bar" id="rec-bar"></div>
-            </div>
-            <div class="progress-info">
-              <span id="rec-status" class="status status-wait">⏳ Waiting</span>
-              <span class="time-remaining"><span id="rec-count">${recordSecs}</span>s</span>
-            </div>
-          </div>
-        </div>
-
-        <div id="countdown-wrapper" class="center" style="margin-top:18px;display:none">
-          <div class="countdown" id="countdown-num">3</div>
-          <div class="small muted">Get ready — recording starts in</div>
-        </div>
-
-        <video id="playback" controls class="hidden" style="width:100%;height:320px;margin-top:18px;border-radius:8px"></video>
-      `;
-      uiContainer.appendChild(block);
-
-      // Get DOM references
-      const statusDot = document.getElementById('status-dot');
-      const prepBar = document.getElementById('prep-bar');
-      const prepCount = document.getElementById('prep-count');
-      const prepStatus = document.getElementById('prep-status');
-      const recBar = document.getElementById('rec-bar');
-      const recCount = document.getElementById('rec-count');
-      const recStatus = document.getElementById('rec-status');
-      const countdownWrapper = document.getElementById('countdown-wrapper');
-      const countdownNum = document.getElementById('countdown-num');
-      const playback = document.getElementById('playback');
-
-      // Start preparation phase
-      let p = prepSecs;
-      statusDot.className = 'status status-prep';
-      statusDot.innerHTML = '⏳ Preparing';
-      
-      const pInt = setInterval(()=>{
-        p--;
-        const progress = Math.round(((prepSecs - p)/prepSecs) * 100);
-        prepBar.style.width = progress + '%';
-        prepCount.textContent = p;
-        
-        if(p <= 0){
-          clearInterval(pInt);
-          statusDot.className = 'status status-done';
-          statusDot.innerHTML = '✅ Ready';
-          prepStatus.className = 'status status-done';
-          prepStatus.innerHTML = '✅ Ready';
-          startShortCountdown();
-        }
-      }, 1000);
-
-      function startShortCountdown(){
-        let c = 3;
-        countdownWrapper.style.display = 'block';
-        countdownNum.textContent = c;
-        const cInt = setInterval(()=>{
-          c--;
-          if(c > 0) countdownNum.textContent = c;
-          else {
-            clearInterval(cInt);
-            countdownWrapper.style.display = 'none';
-            startRecording();
-          }
-        }, 1000);
-      }
-
-      // Enhanced recording function with proper color management
-      let stream = null;
-      let recorder = null;
-      let chunks = [];
-      
-      async function startRecording(){
-        statusDot.className = 'status status-rec';
-        statusDot.innerHTML = '🔴 Recording';
-        recStatus.className = 'status status-rec';
-        recStatus.innerHTML = '🔴 Recording';
-
-        try {
-          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-
-        } catch(e){
-          statusDot.className = 'status status-wait';
-          statusDot.innerHTML = '❌ Camera access denied';
-          recStatus.innerHTML = '❌ Camera access denied';
-          console.error(e);
-          return;
-        }
-
-        recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp8,opus' });
-        chunks = [];
-        recorder.ondataavailable = (ev) => { 
-          if(ev.data && ev.data.size) chunks.push(ev.data); 
-        };
-        
-        recorder.onstop = async () => {
-          try { 
-            stream.getTracks().forEach(t=>t.stop()); 
-          } catch(e){}
-
-          const blob = new Blob(chunks, { type:'video/webm' });
-          playback.src = URL.createObjectURL(blob);
-          playback.classList.remove('hidden');
-
-          statusDot.className = 'status status-done';
-          statusDot.innerHTML = '✅ Recorded';
-          recStatus.className = 'status status-done';
-          recStatus.innerHTML = '✅ Recorded';
-
-          updateMainProgress(qNumber, total, `Uploading Question ${qNumber}...`);
-          
-          const up = await uploadRecordingBlob(token, blob, qNumber, recordSecs, { questionText: qUrl });
-          if(up.ok){
-            updateMainProgress(qNumber, total, `Question ${qNumber} completed`);
-            setTimeout(()=> { current++; next(); }, 1500);
-          } else {
-            updateMainProgress(qNumber, total, 'Upload failed - please retry');
-            const retryBtn = document.createElement('button');
-            retryBtn.className = 'btn';
-            retryBtn.textContent = 'Retry Upload';
-            retryBtn.style.marginTop = '12px';
-            retryBtn.addEventListener('click', async ()=> {
-              retryBtn.disabled = true;
-              retryBtn.textContent = 'Uploading...';
-              const re = await uploadRecordingBlob(token, blob, qNumber, recordSecs, { questionText: qUrl });
-              if(re.ok){ 
-                retryBtn.remove(); 
-                current++; 
-                next(); 
-              } else { 
-                retryBtn.disabled = false; 
-                retryBtn.textContent = 'Retry Upload'; 
-                alert('Upload failed: ' + (re.error||'unknown')); 
-              }
-            });
-            uiContainer.appendChild(retryBtn);
-          }
-        };
-
-        recorder.start();
-
-        // Recording timer with red progress bar
-        let r = recordSecs;
-        const rInt = setInterval(()=>{
-          r--;
-          const progress = Math.round(((recordSecs - r)/recordSecs)*100);
-          recBar.style.width = progress + '%';
-          recCount.textContent = r;
-          if(r <= 0){
-            clearInterval(rInt);
-            if(recorder && recorder.state === 'recording') recorder.stop();
-          }
-        }, 1000);
-      }
-    }
-
-    next();
-  }
-
-  function escapeHtml(s){
-    if(s==null) return '';
-    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
-  }
-
-  // Initialize
-  const token = getTokenFromUrl();
-  if(!token){
-    document.getElementById('loading').classList.add('hidden');
-    document.getElementById('error').classList.remove('hidden');
-  } else {
-    await startCandidateFlow(token);
-  }
-
-})();
-
-
-// System Requirements checker
-class SystemRequirements {
-    constructor() {
-        // Run checks shortly after the elements are added to DOM
-        setTimeout(() => {
-            this.checkBrowser();
-            this.checkMediaDevices();
-            this.checkBandwidth();
-        }, 500);
-    }
-
-    checkBrowser() {
-        const browserStatus = document.getElementById('browser-status');
-        const browserCheck = document.getElementById('browser-check');
-        if (!browserStatus || !browserCheck) return;
-
-        const isSupported = this.isBrowserSupported();
-        this.updateStatus(browserStatus, browserCheck, isSupported,
-            isSupported ? '✓ Supported' : '✗ Not supported');
-    }
-
-    isBrowserSupported() {
-        const ua = navigator.userAgent;
-        const isChrome = /Chrome\/(\d+)/.test(ua) && parseInt(RegExp.$1, 10) >= 90;
-        const isFirefox = /Firefox\/(\d+)/.test(ua) && parseInt(RegExp.$1, 10) >= 88;
-        const isSafari = /Safari\/(\d+)/.test(ua) && !/Chrome/.test(ua);
-        return isChrome || isFirefox || isSafari;
-    }
-
-    async checkMediaDevices() {
-        const cameraStatus = document.getElementById('camera-status');
-        const cameraCheck = document.getElementById('camera-check');
-        const micStatus = document.getElementById('microphone-status');
-        const micCheck = document.getElementById('microphone-check');
-        if (!cameraStatus || !micStatus) return;
-
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-            this.updateStatus(cameraStatus, cameraCheck, true, '✓ Granted');
-            this.updateStatus(micStatus, micCheck, true, '✓ Granted');
-            stream.getTracks().forEach(track => track.stop());
-        } catch (error) {
-            this.updateStatus(cameraStatus, cameraCheck, false, '✗ Denied');
-            this.updateStatus(micStatus, micCheck, false, '✗ Denied');
-        }
-    }
-
-    async checkBandwidth() {
-        const bandwidthStatus = document.getElementById('bandwidth-status');
-        const bandwidthCheck = document.getElementById('bandwidth-check');
-        if (!bandwidthStatus) return;
-
-        try {
-            const startTime = Date.now();
-            // Small payload using data URI to avoid external dependency
-            await fetch('data:text/plain;base64,' + btoa('x'.repeat(100000)), { cache: 'no-cache' });
-            const endTime = Date.now();
-            const isGoodSpeed = (endTime - startTime) < 2000; // ~100KB in < 2s
-            this.updateStatus(bandwidthStatus, bandwidthCheck, isGoodSpeed,
-                isGoodSpeed ? '✓ Good' : '✗ Slow');
-        } catch (error) {
-            this.updateStatus(bandwidthStatus, bandwidthCheck, false, '✗ Failed');
-        }
-    }
-
-    updateStatus(statusElement, checkboxElement, isSuccess, message) {
-        statusElement.textContent = message;
-        statusElement.style.color = isSuccess ? '#10b981' : '#dc3545';
-        if (checkboxElement) checkboxElement.checked = isSuccess;
-        this.checkAllRequirements();
-    }
-
-    checkAllRequirements() {
-        const allCheckboxes = document.querySelectorAll('.req-checkbox');
-        const proceedBtn = document.getElementById('requirements-proceed-btn');
-        if (!proceedBtn || allCheckboxes.length === 0) return;
-
-        const allChecked = Array.from(allCheckboxes).every(cb => cb.checked);
-        proceedBtn.disabled = !allChecked;
-        proceedBtn.style.opacity = allChecked ? '1' : '0.5';
-
-        if (allChecked) {
-            proceedBtn.onclick = () => {
-                const panel = document.getElementById('system-requirements');
-                if (panel) panel.style.display = 'none';
-                const start = document.getElementById('start-btn');
-                if (start) {
-                    start.disabled = false;
-                    start.style.opacity = '1';
-                }
-            };
-        }
-    }
-}
-
-</script>
+    // Initialize when page loads
+    console.log('Page loaded, initializing...');
+    initializeInterview();
+  </script>
 </body>
 </html>

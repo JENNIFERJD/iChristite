@@ -9,11 +9,12 @@ import setupRoutes from './routes/setup.js';
 import interviewRoutes from './routes/interviews.js';
 import uploadRouter from "./routes/upload.js";
 import emailRoutes from './routes/email.js';
+import jobroutes from './routes/jobs.js';
 
 
 
 
-import recordingsRoutes from './routes/recordings.js';
+// import recordingsRoutes from './routes/recordings.js';
 
 
 
@@ -91,6 +92,7 @@ app.use('/api/interviews', interviewRoutes);
 // app.use('/api/upload', uploadRouter);
 app.use("/api/recordings", uploadRouter);
 app.use('/api/email', emailRoutes);
+app.use('/api/jobs',jobroutes)
 
 
 const PORT = process.env.PORT || 8080;
