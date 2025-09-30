@@ -1194,7 +1194,7 @@
             </div>
             <div style="margin-top: 20px; display: flex; gap: 12px;">
               <button id="reset-filters" class="btn btn-secondary">Reset Filters</button>
-              <button id="setup-new-btn" class="btn btn-primary">SETUP NEW INTERVIEW</button>
+              <button id="setup-new-btn" class="btn btn-primary">SETUP NEW JOB</button>
             </div>
           </div>
 
@@ -1998,6 +1998,21 @@ function clearEmailForm() {
   showNotification('🧹 Form cleared', 'info');
 }
 
+resetFilters.addEventListener('click', () => {
+  filterStatus.value = "All";
+  filterType.value = "All";
+  filterRole.value = "All";
+  filterGrader.value = "All";
+  filterRating.value = "Rating 0-5";
+  filterGrading.value = "All";
+  searchBox.value = "";
+
+  // Refresh filter
+  const filtered = applyAllFilters(window.currentLoadedInterviews);
+  renderInterviews(filtered);
+});
+
+
 // Event listeners - FIXED to use correct button IDs
 document.addEventListener('DOMContentLoaded', function() {
   console.log('Setting up email page event listeners...');
@@ -2047,9 +2062,93 @@ document.addEventListener('DOMContentLoaded', function() {
   if (roleSelect) {
     roleSelect.addEventListener('change', updateAutoFields);
   }
+  setupFilterListeners();
 
   console.log('📧 Email page JavaScript with 3 functions ready!');
 });
+
+
+async function loadJobs() {
+  try {
+    const token = localStorage.getItem('auth_token');
+    if (!token) throw new Error('User not authenticated');
+
+    const response = await fetch('/api/jobs', {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    });
+
+    if (!response.ok) throw new Error('Failed to fetch jobs');
+
+    const data = await response.json();
+    const jobs = data.jobs;  // Access the jobs array from the response object
+
+
+    const jobSelect = document.getElementById('filter-role'); // The select element for jobs
+
+    // Clear existing options except for default one
+    jobSelect.innerHTML = '<option value="All jobs">All jobs</option>';
+
+    console.log(jobs)
+
+    jobs.forEach(job => {
+      const option = document.createElement('option');
+      option.value = job.role || job.title; // Set as value, based on your backend job schema
+      option.textContent = job.title;
+      jobSelect.appendChild(option);
+    });
+
+  } catch (err) {
+    console.error('Error loading jobs:', err);
+  }
+}
+
+// Call this on page load or after DOM is ready
+document.addEventListener('DOMContentLoaded', () => {
+  loadJobs();
+});
+
+async function loadJobRoles() {
+  try {
+    const token = localStorage.getItem('auth_token');
+    if (!token) throw new Error('User not authenticated');
+
+    const response = await fetch('/api/jobs', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+
+    if (!response.ok) throw new Error('Failed to fetch jobs');
+
+    const data = await response.json();
+    const jobs = data.jobs;
+
+    const jobRoleSelect = document.getElementById('job-role-simple');
+
+    // Keep the placeholder option, clear others
+    jobRoleSelect.innerHTML = '<option value="">Select role...</option>';
+
+    const uniqueRoles = new Set();
+    jobs.forEach(job => {
+      const role = job.role || job.title;
+      if (!uniqueRoles.has(role)) {
+        uniqueRoles.add(role);
+        const option = document.createElement('option');
+        option.value = role;
+        option.textContent = role;
+        jobRoleSelect.appendChild(option);
+      }
+    });
+  } catch (err) {
+    console.error('Error loading job roles:', err);
+  }
+}
+
+// Call this on page load or form initialization
+document.addEventListener('DOMContentLoaded', () => {
+  loadJobRoles();
+});
+
 
 // Make functions globally accessible
 window.createInterview = createInterview;
@@ -2413,9 +2512,7 @@ document.addEventListener('DOMContentLoaded', initializeJobCreation);
     console.error('API failed, falling back to localStorage:', error);
     showNotification('Using offline data', 'warning');
     
-    // Fallback to localStorage
-    interviews = loadFromLocalStorage();
-    window.currentLoadedInterviews = interviews;
+  
   }
   
   
@@ -2447,55 +2544,76 @@ function loadFromLocalStorage() {
 }
 
 // Unified filtering function
+
 function applyAllFilters(interviews) {
-  const raw = (filterStatus?.value || '');
-  const fStatus = raw.toLowerCase().replace(/\s+/g, '-');
-  const fType = filterType?.value;
-  const fRole = filterRole?.value;
-  const fGrader = filterGrader?.value;
-  const fRating = filterRating?.value;
-  const fGrading = filterGrading?.value;
-  const q = (searchBox?.value || '').toLowerCase();
+  const fStatus = filterStatus?.value || '';
+  const fType = filterType?.value || '';
+  const fRole = filterRole?.value || '';
+  const fGrader = filterGrader?.value || '';
+  const fRating = filterRating?.value || '';
+  const fGrading = filterGrading?.value || '';
+  const q = (searchBox?.value || '').toLowerCase().trim();
   
+  console.log('🔍 Applying filters:', {
+    status: fStatus,
+    type: fType,
+    role: fRole,
+    rating: fRating,
+    grading: fGrading,
+    search: q
+  });
+  console.log('📊 Total interviews to filter:', interviews.length);
+
   return interviews.filter(interview => {
-    // Handle both API format and localStorage format
-    const candidateName = interview.candidate?.name || interview.candidateName || '';
-    const candidateEmail = interview.candidate?.email || interview.candidateEmail || '';
-    const interviewType = interview.type;
-    const interviewRole = interview.role;
-    const token = interview.token || interview._id;
-    const submitted = isInterviewSubmitted(token);
+    // Extract data from interview object
+    const candidateName = interview.candidateName || '';
+    const candidateEmail = interview.candidateEmail || '';
+    const interviewRole = interview.role || '';
+    const currentRating = interview.interviewScore || 0;
     
-    // Type filter
-    if (fType && interviewType !== fType) return false;
+    // Normalize status - handle both "COMPLETED" and "completed"
+    const filterStatusVal = filterStatus.value.toLowerCase();
+    const interviewStatusVal = (interview.status || "PENDING").toLowerCase();
+    const isCompleted = interviewStatusVal === "completed";
     
+
+    if (filterStatusVal === "completed" && !isCompleted) return false;
+    if (filterStatusVal === "not-completed" && isCompleted) return false;
     // Role filter
-    if (fRole && interviewRole !== fRole) return false;
-    
+    if (fRole && fRole !== 'All jobs' && interviewRole !== fRole) {
+      return false;
+    }
+
     // Search filter
     if (q && !candidateName.toLowerCase().includes(q) && 
-             !candidateEmail.toLowerCase().includes(q)) return false;
-    
-    // Status filter
-    
-    if (fStatus === 'completed' && !submitted) return false;
-    if ((fStatus === 'not-completed' || fStatus === 'pending' || fStatus === 'not_completed') && submitted) return false;
-    
+        !candidateEmail.toLowerCase().includes(q)) {
+      return false;
+    }
+
     // Rating filter
-    if (fRating) {
-      const rating = interview.rating || getRating(token) || 0;
+    if (fRating && fRating !== 'Rating 0-5') {
       const minRating = parseInt(fRating);
-      if (rating < minRating) return false;
+      if (currentRating < minRating) {
+        return false;
+      }
     }
-    
+
     // Grading filter
-    if (fGrading) {
-      const rating = interview.rating || getRating(token) || 0;
-      const hasRating = rating > 0;
-      if (fGrading === 'graded' && !hasRating) return false;
-      if (fGrading === 'ungraded' && hasRating) return false;
+    if (fGrading && fGrading !== 'All') {
+      const hasRating = currentRating > 0;
+      if (fGrading === 'graded' && !hasRating) {
+        return false;
+      }
+      if (fGrading === 'ungraded' && hasRating) {
+        return false;
+      }
     }
-    
+
+    // Type filter (if you have this data)
+    if (fType && fType !== 'All types') {
+      // Add type filtering logic if you have interview.type data
+    }
+
     return true;
   });
 }
@@ -2508,7 +2626,8 @@ function updateStats(allInterviews) {
   let notCompleted = 0;
   
   allInterviews.forEach(interview => {
-    const status = interview.status || 'pending';
+    let status = interview.status || 'pending';
+    status=status.toLowerCase()
     
     if (status === 'completed') {
       completed++;
@@ -2678,14 +2797,10 @@ function isInterviewSubmitted(token) {
     // Method 1: Check if we have interview data from API with status 'completed'
     const currentInterviews = window.currentLoadedInterviews || [];
     const interview = currentInterviews.find(i => i.token === token || i._id === token);
-    if (interview && interview.status === 'completed') {
+    if (interview && interview.status === 'COMPLETED') {
       return true;
     }
-    
-    // Method 2: Fallback to localStorage check
-    const recordings = JSON.parse(localStorage.getItem('interview_recordings_' + token) || '{}');
-    const details = JSON.parse(localStorage.getItem('interview_details_' + token) || '{}');
-    return Object.keys(recordings || {}).length >= (details.questionsCount || 1);
+
   } catch(e) {
     return false;
   }
@@ -3239,8 +3354,8 @@ async function openResumeModal(token) {
         case 'create':
           navCreate.classList.add('active');
           createPage.classList.remove('hidden');
-          pageTitle.textContent = 'Create Interview';
-          pageSubtitle.textContent = 'Set up a new video interview';
+          pageTitle.textContent = 'Create Jobs';
+          pageSubtitle.textContent = 'Set up a new job template for creating new interviews';
           break;
         case 'email':
           navEmail.classList.add('active');
@@ -3451,33 +3566,58 @@ async function openResumeModal(token) {
       } 
     });
 
-    // Filter event listeners
-    filterStatus.addEventListener('change', () => {
-  const all = window.currentLoadedInterviews || [];
-  const filtered = applyAllFilters(all);
-  renderInterviews(filtered);                          // no stats recompute, no refetch
-});
-    filterType.addEventListener('change', loadDashboard);
-    filterRole.addEventListener('change', loadDashboard);
-    filterGrader.addEventListener('change', loadDashboard);
-    filterRating.addEventListener('change', loadDashboard);
-    filterGrading.addEventListener('change', loadDashboard);
-    searchBox.addEventListener('input', ()=> setTimeout(loadDashboard, 120));
-    dateFrom.addEventListener('change', loadDashboard);
-    dateTo.addEventListener('change', loadDashboard);
-    
-    resetFilters.addEventListener('click', ()=> { 
-      filterStatus.value='';
-      filterType.value=''; 
-      filterRole.value=''; 
-      filterGrader.value='';
-      filterRating.value='';
-      filterGrading.value='';
-      searchBox.value=''; 
-      dateFrom.value='2025-01-08';
-      dateTo.value='2025-10-01';
-      loadDashboard(); 
+// Filter event listeners
+// filterStatus.addEventListener('change', () => {
+//   const all = window.currentLoadedInterviews || [];
+//   const filtered = applyAllFilters(all);
+//   renderInterviews(filtered);                          
+// });
+//     filterType.addEventListener('change', loadDashboard);
+//     filterRole.addEventListener('change', loadDashboard);
+//     filterGrader.addEventListener('change', loadDashboard);
+//     filterRating.addEventListener('change', loadDashboard);
+//     filterGrading.addEventListener('change', loadDashboard);
+//     searchBox.addEventListener('input', ()=> setTimeout(loadDashboard, 120));
+//     dateFrom.addEventListener('change', loadDashboard);
+//     dateTo.addEventListener('change', loadDashboard);
+
+function setupFilterListeners() {
+  const filters = [
+    filterStatus, filterType, filterRole, filterGrader, 
+    filterRating, filterGrading
+  ];
+  
+  filters.forEach(filter => {
+    if (filter) {
+      filter.addEventListener('change', () => {
+        console.log(`🔄 Filter changed: ${filter.id} = ${filter.value}`);
+        const allInterviews = window.currentLoadedInterviews || [];
+        console.log('📁 Interviews before filtering:', allInterviews.length);
+        
+        const filtered = applyAllFilters(allInterviews);
+        console.log('✅ Interviews after filtering:', filtered.length);
+        
+        renderInterviews(filtered);
+      });
+    }
+  });
+  
+  // Search with debounce
+  if (searchBox) {
+    let searchTimeout;
+    searchBox.addEventListener('input', () => {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(() => {
+        const allInterviews = window.currentLoadedInterviews || [];
+        const filtered = applyAllFilters(allInterviews);
+        renderInterviews(filtered);
+      }, 300);
     });
+  }
+}
+    
+  
+
 
     generateFromCreateBtn.addEventListener('click', ()=>{
       if(!lastGeneratedToken) return showNotification('No link generated', 'error');
@@ -3580,6 +3720,7 @@ async function openResumeModal(token) {
       if(navDashboard) navDashboard.addEventListener('click', ()=> showSection && showSection('dashboard'));
     if(navCreate) navCreate.addEventListener('click', ()=> showSection && showSection('create'));
     if(navEmail) navEmail.addEventListener('click', ()=> showSection && showSection('email'));
+    
     });
 
 
@@ -3596,9 +3737,13 @@ async function openResumeModal(token) {
       loadDashboard(); 
       renderQuestions(); 
       initializeQuill();
+      console.log("setting up filters")
+      setupFilterListeners(); 
     }
     
     init();
+
+
   })();
   </script>
 </body>
