@@ -56,7 +56,7 @@ Based on your provided image, the project is organized as follows:
 1.  **Start the backend server**
     Run the following command from the project's root directory:
     ```
-    node src.index.js
+    node src/index.js
     ```
     You should see a confirmation in your terminal that the server is running.
 
