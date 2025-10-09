@@ -3,6 +3,7 @@
 
 # Uploaded files from users
 /uploads
+/frontend
 
 # Environment variables and secrets (DO NOT UPLOAD)
 .env
