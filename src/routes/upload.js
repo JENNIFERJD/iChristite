@@ -1,197 +1,3 @@
-// // routes/upload.js
-// import express from "express";
-// import multer from "multer";
-// import { google } from "googleapis";
-// import { Readable } from "stream";
-// import path from "path";
-// import Interview from "../models/Interview.js";
-// import Recording from "../models/Recording.js";
-// import { authenticate } from '../middleware/auth.js';
-
-// const router = express.Router();
-// const upload = multer({ storage: multer.memoryStorage() });
-
-// // ✅ Load env vars
-// const CLIENT_ID = process.env.CLIENT_ID;
-// const CLIENT_SECRET = process.env.CLIENT_SECRET;
-// const REDIRECT_URI = "http://localhost:3000/oauth2callback"; // must match config
-// const REFRESH_TOKEN = process.env.REFRESH_TOKEN;
-// const DRIVE_FOLDER_ID = "1U3sipuGtc86LunOct_O0HCLs7xnkF1we"; // Main shared folder
-
-// // ✅ Setup OAuth2 client
-// const oAuth2Client = new google.auth.OAuth2(CLIENT_ID, CLIENT_SECRET, REDIRECT_URI);
-// oAuth2Client.setCredentials({ refresh_token: REFRESH_TOKEN });
-
-// const drive = google.drive({ version: "v3", auth: oAuth2Client });
-
-// // 🔧 Utility: sanitize folder names
-// function sanitizeName(name) {
-//   return name
-//     .trim()
-//     .replace(/\s+/g, "_")           // spaces → underscores
-//     .replace(/[^a-zA-Z0-9_-]/g, ""); // keep only safe chars
-// }
-
-// // 🔧 Ensure candidate subfolder exists
-// async function getOrCreateCandidateFolder(candidateName, token) {
-//   const safeCandidateName = sanitizeName(candidateName || "Unknown");
-//   const nestedFolderName = `${safeCandidateName}_${token}`;
-
-//   const folderQuery = `'${DRIVE_FOLDER_ID}' in parents and name='${nestedFolderName}' and mimeType='application/vnd.google-apps.folder' and trashed=false`;
-//   const folderList = await drive.files.list({ q: folderQuery, fields: "files(id, name)" });
-
-//   if (folderList.data.files.length > 0) {
-//     return folderList.data.files[0].id;
-//   }
-
-//   const folderMetadata = {
-//     name: nestedFolderName,
-//     mimeType: "application/vnd.google-apps.folder",
-//     parents: [DRIVE_FOLDER_ID],
-//   };
-
-//   const createdFolder = await drive.files.create({ resource: folderMetadata, fields: "id" });
-//   return createdFolder.data.id;
-// }
-
-// // ==================
-// // UPLOAD ROUTE
-// // ==================
-// router.post("/upload/:token", upload.single("recording"), async (req, res) => {
-//   try {
-//     if (!req.file) return res.status(400).json({ error: "No recording file" });
-
-//     const { token } = req.params;
-//     const { questionIndex, questionText, duration } = req.body;
-
-//     // Find interview in-progress
-//     const interview = await Interview.findOne({ token, status: "in_progress" });
-//     if (!interview) {
-//       return res.status(404).json({ error: "Interview not found or not in progress" });
-//     }
-
-//     const candidateName = interview.candidate?.name || "Unknown";
-//     const candidateFolderId = await getOrCreateCandidateFolder(candidateName, token);
-
-//     // Build file name
-//     const timestamp = Date.now();
-//     const fileExtension = path.extname(req.file.originalname) || ".webm";
-//     const fileName = `${interview._id}_q${questionIndex}_${timestamp}${fileExtension}`;
-
-//     // ✅ Upload to Drive inside candidate’s folder
-//     const fileMetadata = {
-//       name: fileName,
-//       parents: [candidateFolderId],
-//     };
-
-//     const media = {
-//       mimeType: req.file.mimetype,
-//       body: Readable.from(req.file.buffer),
-//     };
-
-//     const driveResponse = await drive.files.create({
-//       resource: fileMetadata,
-//       media,
-//       fields: "id, webViewLink",
-//     });
-
-//     // ✅ Make file public (anyone with link can view)
-//     await drive.permissions.create({
-//       fileId: driveResponse.data.id,
-//       requestBody: { role: "reader", type: "anyone" },
-//     });
-
-//     // ✅ Save metadata in DB
-//     const recording = new Recording({
-//       interview: interview._id,
-//       questionIndex: parseInt(questionIndex, 10),
-//       questionText:"we need to add text",
-//       fileUrl: driveResponse.data.webViewLink,
-//       fileName,
-//       fileSize: req.file.size,
-//       duration: duration ? parseFloat(duration) : null,
-//       mimeType: req.file.mimetype,
-//       status: "completed",
-//     });
-
-//     await recording.save();
-
-//     res.json({
-//       message: "✅ Uploaded successfully",
-//       link: driveResponse.data.webViewLink,
-//       fileId: driveResponse.data.id,
-//     });
-//   } catch (err) {
-//     console.error("❌ Upload failed:", err.message);
-//     res.status(500).json({ error: "Upload failed", details: err.message });
-//   }
-// });
-
-// // Your GET route with proper error handling
-// router.get("/:token", authenticate, async (req, res) => {
-//   try {
-//     const { token } = req.params;
-//     console.log(`Fetching recordings for token: ${token}`);
-
-//     // Trim token to handle whitespace issues
-//     const cleanToken = token.trim();
-    
-//     // Find interview by token
-//     const interview = await Interview.findOne({ token: cleanToken });
-//     if (!interview) {
-//       console.log(`Interview not found for token: ${cleanToken}`);
-//       return res.status(404).json({ 
-//         success: false, 
-//         error: "Interview not found" 
-//       });
-//     }
-
-//     console.log(`Found interview with _id: ${interview._id}`);
-
-//     // Find recordings by interview._id
-//     const recordings = await Recording.find({ interview: interview._id })
-//       .sort({ questionIndex: 1 })
-//       .select('questionIndex questionText fileUrl fileName fileSize duration mimeType status createdAt');
-
-//     console.log(`Found ${recordings.length} recordings`);
-
-//     if (!recordings.length) {
-//       return res.status(404).json({ 
-//         success: false, 
-//         message: "No recordings found for this interview" 
-//       });
-//     }
-
-//     res.json({
-//       success: true,
-//       count: recordings.length,
-//       recordings: recordings.map(recording => ({
-//         questionIndex: recording.questionIndex,
-//         questionText: recording.questionText,
-//         fileUrl: recording.fileUrl,
-//         fileName: recording.fileName,
-//         fileSize: recording.fileSize,
-//         duration: recording.duration,
-//         mimeType: recording.mimeType,
-//         status: recording.status,
-//         uploadedAt: recording.createdAt
-//       }))
-//     });
-
-//   } catch (error) {
-//     console.error("Error fetching recordings:", error);
-//     res.status(500).json({ 
-//       success: false, 
-//       error: "Failed to fetch recordings",
-//       details: error.message 
-//     });
-//   }
-// });
-
-
-
-// export default router;
-
 
 // routes/upload.js - FULLY CORRECTED for Prisma
 import express from "express";
@@ -270,19 +76,215 @@ async function getOrCreateCandidateFolder(drive, candidateName, token) {
 }
 
 
+import { createClient } from '@deepgram/sdk';
+
+/**
+ * Transcribe video buffer using Deepgram directly
+ * @param {Buffer} buffer - Video file buffer
+ * @param {string} mimetype - File mime type
+ * @returns {Promise<string|null>} - Formatted transcription or null
+ */
+async function transcribeVideoBuffer(buffer, mimetype) {
+  try {
+    if (!process.env.DEEPGRAM_API_KEY) {
+      console.error('❌ DEEPGRAM_API_KEY not configured');
+      return null;
+    }
+
+    const deepgram = createClient(process.env.DEEPGRAM_API_KEY);
+    
+    console.log('🎙️ Starting Deepgram transcription...');
+    const startTime = Date.now();
+    
+    const { result, error } = await deepgram.listen.prerecorded.transcribeFile(
+      buffer,
+      {
+        model: 'nova-3',
+        language: 'en',
+        punctuate: true,
+        diarize: true,
+        utterances: true,
+        smart_format: true
+      }
+    );
+
+    if (error) {
+      console.error('❌ Deepgram API error:', error);
+      return null;
+    }
+
+    // Extract transcript
+    const transcript = result.results.channels[0].alternatives[0].transcript;
+    
+    if (!transcript || transcript.trim().length === 0) {
+      console.log('⚠️ Empty transcription received');
+      return null;
+    }
+
+    // Format into paragraphs (3 sentences each)
+    const sentences = transcript.trim().split(/(?<=[.!?])\s+/).filter(s => s.trim());
+    const paragraphs = [];
+    
+    for (let i = 0; i < sentences.length; i += 3) {
+      const paragraph = sentences.slice(i, i + 3).join(' ').trim();
+      if (paragraph) {
+        paragraphs.push(paragraph);
+      }
+    }
+    
+    const formattedTranscription = paragraphs.join('\n\n');
+    const duration = ((Date.now() - startTime) / 1000).toFixed(2);
+    
+    console.log(`✅ Transcription completed in ${duration}s (${transcript.length} chars)`);
+    
+    return formattedTranscription;
+    
+  } catch (error) {
+    console.error('❌ Transcription error:', error.message);
+    return null;
+  }
+}
+
+
+
 // ==================
 // Video upload route - FINAL FIX
 // ==================
-router.post("/upload/:token", upload.single("recording"), async (req, res) => {
+// router.post("/upload/:token", upload.single("recording"), async (req, res) => {
+//   try {
+//     if (!req.file) return res.status(400).json({ error: "No recording file" });
+
+//     const { token } = req.params;
+//     const { questionIndex, questionText, duration } = req.body;
+
+//     console.log(`🎥 Upload attempt - Token: ${token}, Question: ${questionIndex}`);
+
+//     // ✅ Find interview using Prisma
+//     const interview = await prisma.interview.findUnique({
+//       where: { token },
+//       include: {
+//         job: {
+//           include: {
+//             questions: { orderBy: { questionOrder: 'asc' } }
+//           }
+//         }
+//       }
+//     });
+
+//     // ✅ Check status with enum values
+//     if (!interview) {
+//       console.log(`❌ No interview found for token: ${token}`);
+//       return res.status(404).json({ error: "Interview not found" });
+//     }
+
+//     if (interview.status !== 'IN_PROGRESS') {
+//       console.log(`❌ Interview status is ${interview.status}, expected IN_PROGRESS`);
+//       return res.status(404).json({ error: `Interview is ${interview.status.toLowerCase()}, must be in progress` });
+//     }
+
+//     console.log(`✅ Interview found: ID ${interview.id}, Status: ${interview.status}`);
+
+//     // OAuth preflight
+//     let oAuth2Client;
+//     try {
+//       oAuth2Client = makeOAuthClient();
+//       await oAuth2Client.getAccessToken();
+//     } catch (err) {
+//       console.error("OAuth refresh failed:", err.response?.data || err.message);
+//       const msg = err.response?.data || err.message || "invalid_grant";
+//       return res.status(401).json({ error: "Google OAuth invalid_grant", details: msg });
+//     }
+//     const drive = google.drive({ version: "v3", auth: oAuth2Client });
+    
+
+//     // ✅ Use correct Prisma field names
+//     // const drive = createServiceAccountClient();
+//     const candidateName = interview.candidateName || "Unknown";
+//     const candidateFolderId = await getOrCreateCandidateFolder(drive, candidateName, token);
+
+//     // ✅ Build safe file name (fixed the questionText issue)
+//     const ts = Date.now();
+//     const ext = path.extname(req.file.originalname || "") || ".webm";
+//     const qIndex = parseInt(questionIndex ?? "0", 10);
+//     const safeQuestionText = (questionText || `question_${qIndex}`).replace(/[^a-zA-Z0-9]/g, '_');
+//     const fileName = `${interview.id}_q${qIndex}_${safeQuestionText}_${ts}${ext}`;
+
+//     console.log(`📁 Uploading file: ${fileName}`);
+
+//     // Upload to Drive
+//     const fileMetadata = { name: fileName, parents: [candidateFolderId] };
+//     const media = { mimeType: req.file.mimetype, body: Readable.from(req.file.buffer) };
+//     const driveResponse = await drive.files.create({
+//       resource: fileMetadata,
+//       media,
+//       fields: "id, webViewLink",
+//       supportsAllDrives: true,
+//     });
+
+//     // Link-shareable
+//     await drive.permissions.create({
+//       fileId: driveResponse.data.id,
+//       requestBody: { role: "reader", type: "anyone" },
+//     });
+
+//     console.log(`🔗 Drive upload successful: ${driveResponse.data.id}`);
+
+//     // ✅ Save recording with Prisma
+//     const recording = await prisma.recording.create({
+//       data: {
+//         interviewId: interview.id,
+//         questionIndex: qIndex,
+//         questionText: questionText || interview.job.questions[qIndex]?.text || `Question ${qIndex + 1}`,
+//         fileUrl: driveResponse.data.webViewLink,
+//         fileName,
+//         fileSize: req.file.size,
+//         duration: duration ? parseFloat(duration) : null,
+//         mimeType: req.file.mimetype,
+//         status: 'COMPLETED',
+//       }
+//     });
+
+//     console.log(`💾 Database save successful: Recording ID ${recording.id}`);
+
+//     res.json({
+//       message: "✅ Uploaded successfully",
+//       link: driveResponse.data.webViewLink,
+//       fileId: driveResponse.data.id,
+//       recording: {
+//         id: recording.id,
+//         questionIndex: recording.questionIndex,
+//         fileName: recording.fileName,
+//         fileSize: recording.fileSize,
+//         uploadedAt: recording.createdAt
+//       }
+//     });
+//   } catch (err) {
+//     // ✅ Better error handling
+//     console.error("❌ Upload failed:", {
+//       error: err.message,
+//       stack: err.stack,
+//       response: err.response?.data
+//     });
+    
+//     const detail = err.response?.data || err.message || String(err);
+//     const status = err.status || 500;
+//     res.status(status).json({ error: "Upload failed", details: detail });
+//   }
+// });
+
+
+
+
+router.post('/upload/:token', upload.single('recording'), async (req, res) => {
   try {
-    if (!req.file) return res.status(400).json({ error: "No recording file" });
+    if (!req.file) {
+      return res.status(400).json({ error: 'No recording file' });
+    }
 
     const { token } = req.params;
     const { questionIndex, questionText, duration } = req.body;
 
-    console.log(`🎥 Upload attempt - Token: ${token}, Question: ${questionIndex}`);
-
-    // ✅ Find interview using Prisma
+    // Find interview
     const interview = await prisma.interview.findUnique({
       where: { token },
       include: {
@@ -294,65 +296,61 @@ router.post("/upload/:token", upload.single("recording"), async (req, res) => {
       }
     });
 
-    // ✅ Check status with enum values
-    if (!interview) {
-      console.log(`❌ No interview found for token: ${token}`);
-      return res.status(404).json({ error: "Interview not found" });
+    if (!interview || interview.status !== 'IN_PROGRESS') {
+      return res.status(404).json({ error: 'Interview not found or not in progress' });
     }
 
-    if (interview.status !== 'IN_PROGRESS') {
-      console.log(`❌ Interview status is ${interview.status}, expected IN_PROGRESS`);
-      return res.status(404).json({ error: `Interview is ${interview.status.toLowerCase()}, must be in progress` });
-    }
+    // **NEW: Transcribe video BEFORE uploading**
+    console.log('🎙️ Transcribing video...');
+    const transcription = await transcribeVideoBuffer(req.file.buffer, req.file.mimetype);
+    console.log('Transcription result:', transcription ? transcription.slice(0, 100) + '...' : 'No transcription');
+    console.log('✅ Transcription completed');
 
-    console.log(`✅ Interview found: ID ${interview.id}, Status: ${interview.status}`);
+    // Setup Drive client
+    const oAuth2Client = makeOAuthClient();
+    const drive = google.drive({ version: 'v3', auth: oAuth2Client });
 
-    // OAuth preflight
-    let oAuth2Client;
-    try {
-      oAuth2Client = makeOAuthClient();
-      await oAuth2Client.getAccessToken();
-    } catch (err) {
-      console.error("OAuth refresh failed:", err.response?.data || err.message);
-      const msg = err.response?.data || err.message || "invalid_grant";
-      return res.status(401).json({ error: "Google OAuth invalid_grant", details: msg });
-    }
-    const drive = google.drive({ version: "v3", auth: oAuth2Client });
-    
-
-    // ✅ Use correct Prisma field names
-    // const drive = createServiceAccountClient();
-    const candidateName = interview.candidateName || "Unknown";
+    const candidateName = interview.candidateName || 'Unknown';
     const candidateFolderId = await getOrCreateCandidateFolder(drive, candidateName, token);
 
-    // ✅ Build safe file name (fixed the questionText issue)
+    // Build file name
     const ts = Date.now();
-    const ext = path.extname(req.file.originalname || "") || ".webm";
-    const qIndex = parseInt(questionIndex ?? "0", 10);
-    const safeQuestionText = (questionText || `question_${qIndex}`).replace(/[^a-zA-Z0-9]/g, '_');
+    const ext = path.extname(req.file.originalname) || '.webm';
+    const qIndex = parseInt(questionIndex ?? 0, 10);
+    const safeQuestionText = (questionText || `question${qIndex}`).replace(/[^a-zA-Z0-9]/g, '_');
     const fileName = `${interview.id}_q${qIndex}_${safeQuestionText}_${ts}${ext}`;
 
-    console.log(`📁 Uploading file: ${fileName}`);
+    console.log('📤 Uploading to Google Drive...');
+    
+    // Upload video to Drive
+    const fileMetadata = {
+      name: fileName,
+      parents: [candidateFolderId]
+    };
+    
+    const media = {
+      mimeType: req.file.mimetype,
+      body: Readable.from(req.file.buffer)
+    };
 
-    // Upload to Drive
-    const fileMetadata = { name: fileName, parents: [candidateFolderId] };
-    const media = { mimeType: req.file.mimetype, body: Readable.from(req.file.buffer) };
     const driveResponse = await drive.files.create({
       resource: fileMetadata,
       media,
-      fields: "id, webViewLink",
-      supportsAllDrives: true,
+      fields: 'id, webViewLink'
     });
 
-    // Link-shareable
+    // Make file public
     await drive.permissions.create({
       fileId: driveResponse.data.id,
-      requestBody: { role: "reader", type: "anyone" },
+      requestBody: {
+        role: 'reader',
+        type: 'anyone'
+      }
     });
 
-    console.log(`🔗 Drive upload successful: ${driveResponse.data.id}`);
+    console.log('✅ Video uploaded successfully');
 
-    // ✅ Save recording with Prisma
+    // **NEW: Save with transcription**
     const recording = await prisma.recording.create({
       data: {
         interviewId: interview.id,
@@ -363,16 +361,18 @@ router.post("/upload/:token", upload.single("recording"), async (req, res) => {
         fileSize: req.file.size,
         duration: duration ? parseFloat(duration) : null,
         mimeType: req.file.mimetype,
-        status: 'COMPLETED',
+        transcription: transcription, // **SAVE TRANSCRIPTION**
+        status: 'COMPLETED'
       }
     });
 
-    console.log(`💾 Database save successful: Recording ID ${recording.id}`);
+    console.log('✅ Saved to database with transcription');
 
     res.json({
-      message: "✅ Uploaded successfully",
+      message: 'Uploaded successfully',
       link: driveResponse.data.webViewLink,
       fileId: driveResponse.data.id,
+      transcription: transcription, // **RETURN TRANSCRIPTION**
       recording: {
         id: recording.id,
         questionIndex: recording.questionIndex,
@@ -381,17 +381,13 @@ router.post("/upload/:token", upload.single("recording"), async (req, res) => {
         uploadedAt: recording.createdAt
       }
     });
+
   } catch (err) {
-    // ✅ Better error handling
-    console.error("❌ Upload failed:", {
-      error: err.message,
-      stack: err.stack,
-      response: err.response?.data
+    console.error('Upload failed:', err.message);
+    res.status(500).json({ 
+      error: 'Upload failed', 
+      details: err.message 
     });
-    
-    const detail = err.response?.data || err.message || String(err);
-    const status = err.status || 500;
-    res.status(status).json({ error: "Upload failed", details: detail });
   }
 });
 

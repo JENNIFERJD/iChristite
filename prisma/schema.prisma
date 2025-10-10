@@ -1,10 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
-// prisma/schema.prisma
 generator client {
   provider = "prisma-client-js"
 }
@@ -15,19 +8,17 @@ datasource db {
 }
 
 model User {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
-  password  String
-  name      String
-  role      Role     @default(ADMIN)
-  isActive  Boolean  @default(true) @map("is_active")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  
-  // Relations
-  jobs       Job[]
+  id         Int         @id @default(autoincrement())
+  email      String      @unique
+  password   String
+  name       String
+  role       Role        @default(ADMIN)
+  isActive   Boolean     @default(true) @map("is_active")
+  createdAt  DateTime    @default(now()) @map("created_at")
+  updatedAt  DateTime    @updatedAt @map("updated_at")
   interviews Interview[]
-  
+  jobs       Job[]
+
   @@map("users")
 }
 
@@ -35,61 +26,55 @@ model Job {
   id          Int           @id @default(autoincrement())
   title       String        @db.VarChar(200)
   role        String        @db.VarChar(100)
-  description String?       @db.Text
+  description String?
   createdBy   Int           @map("created_by")
   createdAt   DateTime      @default(now()) @map("created_at")
   updatedAt   DateTime      @updatedAt @map("updated_at")
-  
-  // Relations
-  creator     User          @relation(fields: [createdBy], references: [id], onDelete: Cascade)
-  questions   JobQuestion[]
   interviews  Interview[]
-  
+  questions   JobQuestion[]
+  creator     User          @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+
   @@map("jobs")
 }
 
 model JobQuestion {
-  id            Int  @id @default(autoincrement())
-  jobId         Int  @map("job_id")
-  text          String @db.VarChar(1000)
-  videoUrl      String? @map("video_url") @db.Text
-  prepSeconds   Int  @default(10) @map("prep_seconds")
-  answerSeconds Int  @default(90) @map("answer_seconds")
-  questionOrder Int  @map("question_order")
-  
-  // Relations
-  job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
-  
+  id            Int     @id @default(autoincrement())
+  jobId         Int     @map("job_id")
+  text          String  @db.VarChar(1000)
+  videoUrl      String? @map("video_url")
+  prepSeconds   Int     @default(10) @map("prep_seconds")
+  answerSeconds Int     @default(90) @map("answer_seconds")
+  questionOrder Int     @map("question_order")
+  job           Job     @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
   @@map("job_questions")
 }
 
 model Interview {
-  id                Int             @id @default(autoincrement())
-  jobId             Int             @map("job_id")
-  candidateName     String          @map("candidate_name") @db.VarChar(200)
-  candidateEmail    String          @map("candidate_email") @db.VarChar(200)
-  token             String          @unique @db.VarChar(64)
-  status            InterviewStatus @default(PENDING)
-  resumeFileId      String?         @map("resume_file_id") @db.Text
-  resumeFileUrl     String?         @map("resume_file_url") @db.Text
-  resumeFileName    String?         @map("resume_file_name") @db.Text
-  resumeFileSize    Int?            @map("resume_file_size")
-  resumeMimeType    String?         @map("resume_mime_type") @db.Text
-  resumeUploadedAt  DateTime?       @map("resume_uploaded_at")
-  resumeScore       Int             @default(0) @map("resume_score")
-  createdBy         Int             @map("created_by")
-  startedAt         DateTime?       @map("started_at")
-  completedAt       DateTime?       @map("completed_at")
-  expiresAt         DateTime        @default(dbgenerated("NOW() + INTERVAL '7 days'")) @map("expires_at")
-  createdAt         DateTime        @default(now()) @map("created_at")
-  updatedAt         DateTime        @updatedAt @map("updated_at")
-  interviewScore    Int             @default(0) @map("interview_score")
-  
-  // Relations
-  job        Job         @relation(fields: [jobId], references: [id], onDelete: Cascade)
-  creator    User        @relation(fields: [createdBy], references: [id], onDelete: Cascade)
-  recordings Recording[]
-  
+  id               Int             @id @default(autoincrement())
+  jobId            Int             @map("job_id")
+  candidateName    String          @map("candidate_name") @db.VarChar(200)
+  candidateEmail   String          @map("candidate_email") @db.VarChar(200)
+  token            String          @unique @db.VarChar(64)
+  status           InterviewStatus @default(PENDING)
+  resumeFileId     String?         @map("resume_file_id")
+  resumeFileUrl    String?         @map("resume_file_url")
+  resumeFileName   String?         @map("resume_file_name")
+  resumeFileSize   Int?            @map("resume_file_size")
+  resumeMimeType   String?         @map("resume_mime_type")
+  resumeUploadedAt DateTime?       @map("resume_uploaded_at")
+  resumeScore      Int             @default(0) @map("resume_score")
+  createdBy        Int             @map("created_by")
+  startedAt        DateTime?       @map("started_at")
+  completedAt      DateTime?       @map("completed_at")
+  expiresAt        DateTime        @default(dbgenerated("(now() + '7 days'::interval)")) @map("expires_at")
+  createdAt        DateTime        @default(now()) @map("created_at")
+  updatedAt        DateTime        @updatedAt @map("updated_at")
+  interviewScore   Int             @default(0) @map("interview_score")
+  creator          User            @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+  job              Job             @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  recordings       Recording[]
+
   @@map("interviews")
 }
 
@@ -97,19 +82,19 @@ model Recording {
   id            Int             @id @default(autoincrement())
   interviewId   Int             @map("interview_id")
   questionIndex Int             @map("question_index")
-  questionText  String          @map("question_text") @db.Text
-  fileUrl       String          @map("file_url") @db.Text
-  fileName      String          @map("file_name") @db.Text
+  questionText  String          @map("question_text")
+  fileUrl       String          @map("file_url")
+  fileName      String          @map("file_name")
   fileSize      Int             @map("file_size")
   duration      Int?
-  mimeType      String          @map("mime_type") @db.Text
+  mimeType      String          @map("mime_type")
   status        RecordingStatus @default(COMPLETED)
   createdAt     DateTime        @default(now()) @map("created_at")
   updatedAt     DateTime        @updatedAt @map("updated_at")
-  
-  // Relations
-  interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
-  
+
+  transcription String?         @db.Text
+  interview     Interview       @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+
   @@map("recordings")
 }
 
@@ -119,15 +104,14 @@ enum Role {
 }
 
 enum InterviewStatus {
-  PENDING      @map("pending")
-  IN_PROGRESS  @map("in_progress")
-  COMPLETED    @map("completed")
-  EXPIRED      @map("expired")
+  PENDING     @map("pending")
+  IN_PROGRESS @map("in_progress")
+  COMPLETED   @map("completed")
+  EXPIRED     @map("expired")
 }
 
 enum RecordingStatus {
-  UPLOADING  @map("uploading")
-  COMPLETED  @map("completed")
-  FAILED     @map("failed")
+  UPLOADING @map("uploading")
+  COMPLETED @map("completed")
+  FAILED    @map("failed")
 }
-

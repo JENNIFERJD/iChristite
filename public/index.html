@@ -1360,6 +1360,7 @@
 
   <script>
     const BASE_URL = window.location.origin;
+    const BASEURL = window.location.origin;
     let currentJobData = null;
     let currentInterviewLink = null;
     let bulkEmailList = [];
@@ -2049,58 +2050,47 @@
     });
 
     function openEmailForInterview(token) {
-      const interview = window.currentLoadedInterviews.find(i => i.token === token);
-      if (!interview) return;
+  const interview = window.currentLoadedInterviews.find(i => i.token === token);
+  if (!interview) return;
+  
+  // ✅ Fix: Properly construct the link
+  const link = `${BASEURL}/candidate.html?token=${token}`;
+  
+  document.getElementById('email-name').value = interview.candidateName;
+  document.getElementById('email-email').value = interview.candidateEmail;
+  document.getElementById('email-link').value = link;
+  
+  showSection('email-page');
+  document.getElementById('nav-email').classList.add('active');
+}
 
-      const link = `${BASE_URL}/candidate.html?token=${token}`;
-      document.getElementById('email-name').value = interview.candidateName;
-      document.getElementById('email-email').value = interview.candidateEmail;
-      document.getElementById('email-link').value = link;
-      
-      showSection('email-page');
-      document.getElementById('nav-email').classList.add('active');
-    }
+    document.getElementById('login-btn').addEventListener('click', async function(e) {
+  e.preventDefault(); // Fix: Add the event parameter
+  const email = document.getElementById('admin-email').value.trim();
+  const password = document.getElementById('admin-password').value.trim();
 
-    document.getElementById('login-btn').addEventListener('click', async () =>{
-      e.preventDefault();
-      const email = document.getElementById('admin-email').value.trim();
-      const password = document.getElementById('admin-password').value.trim();
-
-      try{
-        const response = await fetch('/api/auth/login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password })
-        });
-        
-        const data = await response.json();
-        if(response.ok){
-          localStorage.setItem('auth_token', data.token);
-          document.getElementById('login-page').classList.add('hidden');
-          document.getElementById('main-app').classList.remove('hidden');
-          showNotification('Logged in successfully');
-          loadDashboard();
-
-
-        }else{
-          showNotification('Invalid credentials', 'error');
-        }
-
-      }catch (error) {
-        console.log('PHASE 1 ',error);
-        showNotification('Login error: ' + error.message, 'error');
-    }
-
-      // if (email === 'admin@example.com' && password === 'admin123') {
-      //   localStorage.setItem('auth_token', 'demo_token');
-      //   document.getElementById('login-page').classList.add('hidden');
-      //   document.getElementById('main-app').classList.remove('hidden');
-      //   showNotification('Logged in successfully');
-      //   loadDashboard();
-      // } else {
-      //   showNotification('Invalid credentials', 'error');
-      // }
+  try {
+    const response = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
     });
+    
+    const data = await response.json();
+    if(response.ok){
+      localStorage.setItem('auth_token', data.token);
+      document.getElementById('login-page').classList.add('hidden');
+      document.getElementById('main-app').classList.remove('hidden');
+      showNotification('Logged in successfully');
+      loadDashboard();
+    } else {
+      showNotification('Invalid credentials', 'error');
+    }
+  } catch (error) {
+    console.log('Login error:', error);
+    showNotification('Login error: ' + error.message, 'error');
+  }
+});
 
     document.getElementById('logout-btn').addEventListener('click', function() {
       localStorage.removeItem('auth_token');
@@ -2284,82 +2274,104 @@
       });
     });
 
+    
     document.getElementById('generate-link-btn').addEventListener('click', async function() {
-      if (!currentJobData) {
-        showNotification('Please select a job role first', 'error');
-        return;
+  if (!currentJobData) {
+    showNotification('Please select a job role first', 'error');
+    return;
+  }
+
+  const candidateName = document.getElementById('interview-candidate-name').value.trim();
+  const candidateEmail = document.getElementById('interview-candidate-email').value.trim();
+
+  if (!candidateName || !candidateEmail) {
+    showNotification('Please enter candidate name and email', 'error');
+    return;
+  }
+
+  let link; // Declare link variable here
+  let interview; // Declare interview variable here
+
+  try {
+    const authToken = localStorage.getItem('auth_token');
+    
+    // If we have a real auth token, use the API
+    if (authToken && authToken !== 'demo_token') {
+      const response = await fetch('/api/interviews', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${authToken}`
+        },
+        body: JSON.stringify({
+          jobId: currentJobData.id,
+          candidateName: candidateName,
+          candidateEmail: candidateEmail
+        })
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        link = `${BASE_URL}/candidate.html?token=${result.interview.token}`;
+        
+        interview = {
+          token: result.interview.token,
+          job: currentJobData,
+          candidateName: candidateName,
+          candidateEmail: candidateEmail,
+          status: 'PENDING',
+          customStatus: 'pending',
+          createdAt: new Date().toISOString(),
+          recordings: [],
+          resume: null
+        };
+      } else {
+        throw new Error('API request failed');
       }
+    } else {
+      // Fallback to demo mode
+      throw new Error('Using demo mode');
+    }
+  } catch (error) {
+    console.log('Using demo link (API not available)');
+    
+    // Demo fallback
+    const token = 'demo_' + Math.random().toString(36).substr(2, 9);
+    link = `${BASE_URL}/candidate.html?token=${token}`;
+    
+    interview = {
+      token: token,
+      job: currentJobData,
+      candidateName: candidateName,
+      candidateEmail: candidateEmail,
+      status: 'PENDING',
+      customStatus: 'pending',
+      createdAt: new Date().toISOString(),
+      recordings: [],
+      resume: null
+    };
 
-      const candidateName = document.getElementById('interview-candidate-name').value.trim();
-      const candidateEmail = document.getElementById('interview-candidate-email').value.trim();
+    // Save to localStorage for demo
+    const existingInterviews = JSON.parse(localStorage.getItem('interviews') || '[]');
+    existingInterviews.push(interview);
+    localStorage.setItem('interviews', JSON.stringify(existingInterviews));
+  }
 
-      if (!candidateName || !candidateEmail) {
-        showNotification('Please enter candidate name and email', 'error');
-        return;
-      }
+  // Now link is guaranteed to be defined
+  currentInterviewLink = link;
 
-      // const token = 'demo_' + Math.random().toString(36).substr(2, 9);
-      // const link = `${BASE_URL}/candidate.html?token=${token}`;
-      // currentInterviewLink = link;
+  document.getElementById('generated-link').value = link;
+  document.getElementById('generated-link-section').classList.remove('hidden');
+  showNotification('Interview created successfully');
 
-      // const interview = {
-      //   token: token,
-      //   job: currentJobData,
-      //   candidateName: candidateName,
-      //   candidateEmail: candidateEmail,
-      //   status: 'PENDING',
-      //   customStatus: 'pending',
-      //   createdAt: new Date().toISOString(),
-      //   recordings: [],
-      //   resume: null
-      // };
+  // Add to current loaded interviews
+  if (interview) {
+    if (!window.currentLoadedInterviews) window.currentLoadedInterviews = [];
+    window.currentLoadedInterviews.push(interview);
+  }
 
-      // const existingInterviews = JSON.parse(localStorage.getItem('interviews') || '[]');
-      // existingInterviews.push(interview);
-      // localStorage.setItem('interviews', JSON.stringify(existingInterviews));
-
-      document.getElementById('generated-link').value = link;
-      document.getElementById('generated-link-section').classList.remove('hidden');
-      showNotification('Interview created successfully');
-
-      try {
-        const authToken = localStorage.getItem('auth_token');
-        if (authToken && authToken !== 'demo_token') {
-          const response = await fetch('/api/interviews', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${authToken}`
-            },
-            body: JSON.stringify({
-              jobId: currentJobData.id,
-              candidateName: candidateName,
-              candidateEmail: candidateEmail
-            })
-          });
-
-          if (response.ok) {
-            const result = await response.json();
-            const realLink = `${BASE_URL}/candidate.html?token=${result.interview.token}`;
-            document.getElementById('generated-link').value = realLink;
-            currentInterviewLink = realLink;
-            interview.token = result.interview.token;
-            
-            const updatedInterviews = JSON.parse(localStorage.getItem('interviews') || '[]');
-            const idx = updatedInterviews.findIndex(i => i.candidateEmail === candidateEmail && i.createdAt === interview.createdAt);
-            if (idx !== -1) {
-              updatedInterviews[idx] = interview;
-              localStorage.setItem('interviews', JSON.stringify(updatedInterviews));
-            }
-          }
-        }
-      } catch (error) {
-        console.log('Using demo link (API not available)');
-      }
-
-      await loadDashboard();
-    });
-
+  await loadDashboard();
+});
     document.getElementById('copy-link-btn').addEventListener('click', function() {
       const input = document.getElementById('generated-link');
       input.select();

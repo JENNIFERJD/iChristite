@@ -10,7 +10,7 @@ import interviewRoutes from './routes/interviews.js';
 import uploadRouter from "./routes/upload.js";
 import emailRoutes from './routes/email.js';
 import jobroutes from './routes/jobs.js';
-
+import transcribeRouter from './routes/transcribe.js';
 
 
 
@@ -90,6 +90,7 @@ app.use('/api/setup', setupRoutes);
 app.use('/api/interviews', interviewRoutes);
 // app.use('/api/recordings', recordingsRoutes);
 // app.use('/api/upload', uploadRouter);
+app.use('/api/transcribe', transcribeRouter);
 app.use("/api/recordings", uploadRouter);
 app.use('/api/email', emailRoutes);
 app.use('/api/jobs',jobroutes)

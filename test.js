@@ -5,10 +5,10 @@ import axios from 'axios';
 import FormData from 'form-data';
 
 async function uploadVideo() {
-  const token = 'I_Br-7BuFseG8ZRB1Q-Fi_P8gorjnpJE';
+  const token = 'k5uH_RC0iYxeQ7p6KCFCewlHkbxhAoc8';
   const url = `http://localhost:8080/api/recordings/upload/${token}`;
 
-  const videoPath = path.resolve("C:/Users/Manveen/Downloads/new/temp/Mrt0qvMsfLrCIP3REO3RFiNe1skuTVzL_q0_1757527825203.webm");
+  const videoPath = path.resolve("C:/Users/Manveen/Downloads/new/data/Q1 ans good less bg.mp4");
 
   if (!fs.existsSync(videoPath)) {
     console.error('File not found at path:', videoPath);
