@@ -530,12 +530,62 @@ router.get("/:token", authenticate, async (req, res) => {
         duration: r.duration,
         mimeType: r.mimeType,
         status: r.status,
+        transcription: r.transcription,
         uploadedAt: r.createdAt,
       })),
     });
   } catch (error) {
     console.error("Error fetching recordings:", error);
     res.status(500).json({ success: false, error: "Failed to fetch recordings", details: error.message });
+  }
+});
+
+
+
+// ==================
+// GET SINGLE RECORDING - NEW ENDPOINT
+// ==================
+router.get("/recording/:recordingId", authenticate, async (req, res) => {
+  try {
+    const recordingId = parseInt(req.params.recordingId);
+
+    const recording = await prisma.recording.findUnique({
+      where: { id: recordingId },
+      include: {
+        interview: {
+          select: {
+            id: true,
+            candidateName: true,
+            token: true
+          }
+        }
+      }
+    });
+
+    if (!recording) {
+      return res.status(404).json({ success: false, error: "Recording not found" });
+    }
+
+    res.json({
+      success: true,
+      recording: {
+        id: recording.id,
+        questionIndex: recording.questionIndex,
+        questionText: recording.questionText,
+        fileUrl: recording.fileUrl,
+        fileName: recording.fileName,
+        fileSize: recording.fileSize,
+        duration: recording.duration,
+        mimeType: recording.mimeType,
+        transcription: recording.transcription, // ✅ FULL TRANSCRIPTION
+        status: recording.status,
+        uploadedAt: recording.createdAt,
+        interview: recording.interview
+      }
+    });
+  } catch (error) {
+    console.error("Error fetching recording:", error);
+    res.status(500).json({ success: false, error: "Failed to fetch recording", details: error.message });
   }
 });
 

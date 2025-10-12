@@ -844,6 +844,12 @@
       color: var(--gray-600);
     }
 
+    @keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+
     .notification {
       position: fixed;
       top: 20px;
@@ -2011,43 +2017,350 @@
 }
 
 
-    function showFilesModal(title, files, type) {
-      const modal = document.getElementById('files-modal');
-      const modalTitle = document.getElementById('files-modal-title');
-      const modalSubtitle = document.getElementById('files-modal-subtitle');
-      const filesList = document.getElementById('files-list');
+    // function showFilesModal(title, files, type) {
+    //   const modal = document.getElementById('files-modal');
+    //   const modalTitle = document.getElementById('files-modal-title');
+    //   const modalSubtitle = document.getElementById('files-modal-subtitle');
+    //   const filesList = document.getElementById('files-list');
 
-      modalTitle.textContent = title;
-      modalSubtitle.textContent = `View ${type === 'video' ? 'video recordings' : 'uploaded documents'}`;
+    //   modalTitle.textContent = title;
+    //   modalSubtitle.textContent = `View ${type === 'video' ? 'video recordings' : 'uploaded documents'}`;
       
-      filesList.innerHTML = '';
+    //   filesList.innerHTML = '';
       
-      files.forEach((file, index) => {
-        const fileItem = document.createElement('div');
-        fileItem.className = 'file-item';
+    //   files.forEach((file, index) => {
+    //     const fileItem = document.createElement('div');
+    //     fileItem.className = 'file-item';
         
-        const icon = type === 'video' ? '🎥' : '📄';
-        const fileName = file.filename || file.name || `${type === 'video' ? 'Recording' : 'Resume'} ${index + 1}`;
-        const fileUrl = file.url || file.link || file.fileUrl;
+    //     const icon = type === 'video' ? '🎥' : '📄';
+    //     const fileName = file.filename || file.name || `${type === 'video' ? 'Recording' : 'Resume'} ${index + 1}`;
+    //     const fileUrl = file.url || file.link || file.fileUrl;
         
-        fileItem.innerHTML = `
-          <div class="file-icon">${icon}</div>
-          <div class="file-info">
-            <div class="file-name">${escapeHtml(fileName)}</div>
-            <div class="file-meta">Uploaded: ${file.uploadedAt ? new Date(file.uploadedAt).toLocaleString() : 'Unknown'}</div>
-          </div>
-          <button class="btn btn-sm btn-secondary" onclick="window.open('${fileUrl}', '_blank')">View</button>
-        `;
+    //     fileItem.innerHTML = `
+    //       <div class="file-icon">${icon}</div>
+    //       <div class="file-info">
+    //         <div class="file-name">${escapeHtml(fileName)}</div>
+    //         <div class="file-meta">Uploaded: ${file.uploadedAt ? new Date(file.uploadedAt).toLocaleString() : 'Unknown'}</div>
+    //       </div>
+    //       <button class="btn btn-sm btn-secondary" onclick="window.open('${fileUrl}', '_blank')">View</button>
+    //     `;
         
-        filesList.appendChild(fileItem);
-      });
+    //     filesList.appendChild(fileItem);
+    //   });
 
-      modal.classList.remove('hidden');
+    //   modal.classList.remove('hidden');
+    // }
+
+
+
+  function showFilesModal(title, files, type) {
+  const modal = document.getElementById('files-modal');
+  const modalTitle = document.getElementById('files-modal-title');
+  const modalSubtitle = document.getElementById('files-modal-subtitle');
+  const filesList = document.getElementById('files-list');
+
+  modalTitle.textContent = title;
+  modalSubtitle.textContent = `View ${type === 'video' ? 'video recordings' : 'uploaded documents'}`;
+  
+  filesList.innerHTML = '';
+  
+  files.forEach((file, index) => {
+    const fileItem = document.createElement('div');
+    fileItem.className = 'file-item';
+    
+    const icon = type === 'video' ? '🎥' : '📄';
+    const fileName = file.filename || file.name || (type === 'video' ? `Recording ${index + 1}` : `Resume ${index + 1}`);
+    const fileUrl = file.url || file.link || file.fileUrl;
+    const hasTranscription = file.transcription && file.transcription.trim() !== '';
+    
+    // Create file info
+    const fileInfo = document.createElement('div');
+    fileInfo.className = 'file-info';
+    fileInfo.innerHTML = `
+      <div class="file-name">${escapeHtml(fileName)}</div>
+      <div class="file-meta">Uploaded ${file.uploadedAt ? new Date(file.uploadedAt).toLocaleString() : 'Unknown'}</div>
+      ${hasTranscription ? `<div style="font-size: 11px; color: #10b981; font-weight: 600; margin-top: 4px;">✓ Transcribed</div>` : ''}
+    `;
+    
+    // Create buttons container
+    const buttonsContainer = document.createElement('div');
+    buttonsContainer.style.display = 'flex';
+    buttonsContainer.style.gap = '8px';
+    buttonsContainer.style.alignItems = 'center';
+    
+    // View button
+    const viewBtn = document.createElement('button');
+    viewBtn.className = 'btn btn-sm btn-secondary';
+    viewBtn.textContent = 'View';
+    viewBtn.onclick = () => window.open(fileUrl, '_blank');
+    
+    // Add buttons
+    fileItem.innerHTML = `<div class="file-icon">${icon}</div>`;
+    fileItem.appendChild(fileInfo);
+    fileItem.appendChild(buttonsContainer);
+    buttonsContainer.appendChild(viewBtn);
+    
+    // Add transcription button for videos
+    if (type === 'video') {
+      const transcribeBtn = document.createElement('button');
+      transcribeBtn.className = `btn btn-sm ${hasTranscription ? 'btn-accent' : 'btn-secondary'}`;
+      transcribeBtn.textContent = hasTranscription ? '📝 Transcription' : '⏳ Transcribe';
+      transcribeBtn.onclick = () => viewTranscription(
+        file.id || index,
+        hasTranscription,
+        fileName,
+        file.transcription || ''
+      );
+      buttonsContainer.appendChild(transcribeBtn);
+      
+      // Add evaluate button if transcription exists
+      if (hasTranscription) {
+        const evaluateBtn = document.createElement('button');
+        evaluateBtn.className = 'btn btn-sm btn-success';
+        evaluateBtn.textContent = '⭐ Evaluate';
+        evaluateBtn.onclick = () => evaluateTranscription(
+          file.id || index,
+          fileName,
+          file.transcription || '',
+          file.questionText || ''
+        );
+        buttonsContainer.appendChild(evaluateBtn);
+      }
     }
+    
+    filesList.appendChild(fileItem);
+  });
+  
+  
+  modal.classList.remove('hidden');
 
-    document.getElementById('close-files-modal').addEventListener('click', () => {
-      document.getElementById('files-modal').classList.add('hidden');
+// ✅ Setup close button (use replaceWith to avoid duplicate listeners)
+const closeBtn = document.getElementById('close-files-modal');
+if (closeBtn) {
+  const newCloseBtn = closeBtn.cloneNode(true);
+  closeBtn.parentNode.replaceChild(newCloseBtn, closeBtn);
+  
+  newCloseBtn.addEventListener('click', function() {
+    modal.classList.add('hidden');
+  });
+}
+
+// Close on background click
+modal.addEventListener('click', function(e) {
+  if (e.target === modal) {
+    modal.classList.add('hidden');
+  }
+});
+
+}
+
+
+    
+function viewTranscription(recordingId, hasTranscription, fileName, transcription) {
+  if (!hasTranscription) {
+    showNotification('Transcription not available yet', 'error');
+    return;
+  }
+  
+  // Create a modal to display transcription
+  const modal = document.createElement('div');
+  modal.className = 'email-preview-modal';
+  modal.style.display = 'flex';
+  modal.innerHTML = `
+    <div class="email-preview-content" style="max-width: 800px;">
+      <div class="email-preview-header">
+        <div>
+          <div style="font-weight: 700; font-size: 18px; color: var(--primary);">Transcription</div>
+          <div style="font-size: 13px; color: var(--gray-600); margin-top: 4px;">${escapeHtml(fileName)}</div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="this.closest('.email-preview-modal').remove()">Close</button>
+      </div>
+      <div class="email-preview-body">
+        <div style="background: #f9fafb; padding: 20px; border-radius: 8px; border: 1px solid var(--gray-200); line-height: 1.8; white-space: pre-wrap; font-size: 14px; color: var(--gray-700);">
+          ${escapeHtml(transcription)}
+        </div>
+      </div>
+      <div class="email-preview-actions">
+        <button class="btn btn-secondary" onclick="copyToClipboard('${transcription.replace(/'/g, "\\'")}')">Copy Text</button>
+        <button class="btn btn-primary" onclick="this.closest('.email-preview-modal').remove()">Close</button>
+      </div>
+    </div>
+  `;
+  
+  document.body.appendChild(modal);
+  
+  // Close on background click
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) {
+      modal.remove();
+    }
+  });
+}
+
+async function evaluateTranscription(recordingId, fileName, transcription, questionText) {
+  if (!transcription || transcription.trim() === '') {
+    showNotification('No transcription available to evaluate', 'error');
+    return;
+  }
+  
+  // Create evaluation modal
+  const modal = document.createElement('div');
+  modal.className = 'email-preview-modal';
+  modal.style.display = 'flex';
+  modal.innerHTML = `
+    <div class="email-preview-content" style="max-width: 900px;">
+      <div class="email-preview-header">
+        <div>
+          <div style="font-weight: 700; font-size: 18px; color: var(--primary);">AI Evaluation</div>
+          <div style="font-size: 13px; color: var(--gray-600); margin-top: 4px;">${escapeHtml(fileName)}</div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="this.closest('.email-preview-modal').remove()">Close</button>
+      </div>
+      <div class="email-preview-body">
+        <div style="margin-bottom: 20px;">
+          <div style="font-weight: 600; margin-bottom: 8px; color: var(--primary);">Question:</div>
+          <div style="background: #f9fafb; padding: 16px; border-radius: 8px; border: 1px solid var(--gray-200);">
+            ${escapeHtml(questionText || 'No question text available')}
+          </div>
+        </div>
+        
+        <div style="margin-bottom: 20px;">
+          <div style="font-weight: 600; margin-bottom: 8px; color: var(--primary);">Transcription:</div>
+          <div style="background: #f9fafb; padding: 16px; border-radius: 8px; border: 1px solid var(--gray-200); max-height: 200px; overflow-y: auto;">
+            ${escapeHtml(transcription)}
+          </div>
+        </div>
+        
+        <div id="evaluation-result" style="margin-top: 20px;">
+          <div style="text-align: center; padding: 40px;">
+            <div style="font-size: 32px; margin-bottom: 12px;">🤖</div>
+            <div style="color: var(--gray-600);">Click "Generate Evaluation" to analyze this response</div>
+          </div>
+        </div>
+      </div>
+      <div class="email-preview-actions">
+        <button class="btn btn-secondary" onclick="this.closest('.email-preview-modal').remove()">Close</button>
+        <button class="btn btn-primary" id="generate-eval-btn" onclick="generateEvaluation('${recordingId}', '${questionText.replace(/'/g, "\\'")}', '${transcription.replace(/'/g, "\\'")}')">
+          Generate Evaluation
+        </button>
+      </div>
+    </div>
+  `;
+  
+  document.body.appendChild(modal);
+  
+  // Close on background click
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) {
+      modal.remove();
+    }
+  });
+}
+
+async function generateEvaluation(recordingId, questionText, transcription) {
+  const resultDiv = document.getElementById('evaluation-result');
+  const generateBtn = document.getElementById('generate-eval-btn');
+  
+  // Show loading state
+  resultDiv.innerHTML = `
+    <div style="text-align: center; padding: 40px;">
+      <div style="font-size: 32px; margin-bottom: 12px; animation: spin 2s linear infinite;">⚙️</div>
+      <div style="color: var(--gray-600); font-weight: 600;">Analyzing response...</div>
+    </div>
+  `;
+  generateBtn.disabled = true;
+  generateBtn.textContent = 'Analyzing...';
+  
+  try {
+    const authToken = localStorage.getItem('authtoken');
+    
+    // Call your evaluation API endpoint
+    const response = await fetch(`/api/recordings/evaluate/${recordingId}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${authToken}`
+      },
+      body: JSON.stringify({
+        transcription: transcription,
+        questionText: questionText
+      })
     });
+    
+    if (!response.ok) {
+      throw new Error('Evaluation failed');
+    }
+    
+    const data = await response.json();
+    
+    // Display evaluation results
+    resultDiv.innerHTML = `
+      <div style="background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); border: 2px solid #10b981; border-radius: 12px; padding: 24px;">
+        <div style="font-weight: 700; font-size: 16px; margin-bottom: 16px; color: var(--primary);">📊 Evaluation Results</div>
+        
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-bottom: 20px;">
+          <div style="background: white; padding: 16px; border-radius: 8px;">
+            <div style="font-size: 11px; color: var(--gray-600); font-weight: 600; text-transform: uppercase; margin-bottom: 8px;">Score</div>
+            <div style="font-size: 28px; font-weight: 800; color: ${data.score >= 7 ? '#10b981' : data.score >= 5 ? '#f59e0b' : '#ef4444'};">${data.score}/10</div>
+          </div>
+          
+          <div style="background: white; padding: 16px; border-radius: 8px;">
+            <div style="font-size: 11px; color: var(--gray-600); font-weight: 600; text-transform: uppercase; margin-bottom: 8px;">Clarity</div>
+            <div style="font-size: 24px; font-weight: 700;">${data.clarity || 'N/A'}</div>
+          </div>
+          
+          <div style="background: white; padding: 16px; border-radius: 8px;">
+            <div style="font-size: 11px; color: var(--gray-600); font-weight: 600; text-transform: uppercase; margin-bottom: 8px;">Relevance</div>
+            <div style="font-size: 24px; font-weight: 700;">${data.relevance || 'N/A'}</div>
+          </div>
+        </div>
+        
+        <div style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 16px;">
+          <div style="font-weight: 600; margin-bottom: 12px; color: var(--primary);">💡 Feedback</div>
+          <div style="line-height: 1.8; color: var(--gray-700);">${escapeHtml(data.feedback || 'No feedback available')}</div>
+        </div>
+        
+        ${data.strengths ? `
+          <div style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 16px;">
+            <div style="font-weight: 600; margin-bottom: 12px; color: #10b981;">✅ Strengths</div>
+            <ul style="margin: 0; padding-left: 20px; line-height: 1.8;">
+              ${data.strengths.map(s => `<li>${escapeHtml(s)}</li>`).join('')}
+            </ul>
+          </div>
+        ` : ''}
+        
+        ${data.improvements ? `
+          <div style="background: white; padding: 20px; border-radius: 8px;">
+            <div style="font-weight: 600; margin-bottom: 12px; color: #f59e0b;">⚡ Areas for Improvement</div>
+            <ul style="margin: 0; padding-left: 20px; line-height: 1.8;">
+              ${data.improvements.map(i => `<li>${escapeHtml(i)}</li>`).join('')}
+            </ul>
+          </div>
+        ` : ''}
+      </div>
+    `;
+    
+    generateBtn.textContent = 'Regenerate Evaluation';
+    generateBtn.disabled = false;
+    showNotification('Evaluation completed successfully');
+    
+  } catch (error) {
+    console.error('Evaluation error:', error);
+    resultDiv.innerHTML = `
+      <div style="background: #fee2e2; border: 2px solid #ef4444; border-radius: 12px; padding: 24px; text-align: center;">
+        <div style="font-size: 48px; margin-bottom: 12px;">❌</div>
+        <div style="font-weight: 600; color: #ef4444; margin-bottom: 8px;">Evaluation Failed</div>
+        <div style="color: var(--gray-600); font-size: 14px;">${error.message}</div>
+      </div>
+    `;
+    generateBtn.textContent = 'Retry Evaluation';
+    generateBtn.disabled = false;
+    showNotification('Failed to generate evaluation', 'error');
+  }
+}
+
+
+    
 
     function openEmailForInterview(token) {
   const interview = window.currentLoadedInterviews.find(i => i.token === token);
@@ -2583,7 +2896,7 @@
 
     function applyFilters() {
 
-      //TODO: Fix rating and grading filters not working
+      
   const statusFilter = document.getElementById('filter-status').value.trim();
   const roleFilter = document.getElementById('filter-role').value.toLowerCase();
   const searchTerm = document.getElementById('search-box').value.toLowerCase();
@@ -2645,6 +2958,17 @@ function checkRating(interview, ratingFilter) {
   return rating >= parseInt(ratingFilter);
 }
 
+function copyToClipboard(text) {
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  document.execCommand('copy');
+  document.body.removeChild(textarea);
+  showNotification('Copied to clipboard');
+}
 
    
 

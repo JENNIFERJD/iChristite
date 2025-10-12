@@ -5,7 +5,7 @@ import axios from 'axios';
 import FormData from 'form-data';
 
 async function uploadVideo() {
-  const token = 'k5uH_RC0iYxeQ7p6KCFCewlHkbxhAoc8';
+  const token = 'L3hygIytAYppZGWu1CRPoPWk8negzh9T';
   const url = `http://localhost:8080/api/recordings/upload/${token}`;
 
   const videoPath = path.resolve("C:/Users/Manveen/Downloads/new/data/Q1 ans good less bg.mp4");
