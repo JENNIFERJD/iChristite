@@ -5,6 +5,12 @@ import bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 
 async function main() {
+
+  if (process.env.RUN_SEED !== 'true') {
+  console.log('Skipping seed (set RUN_SEED=true to enable).');
+  process.exit(0);
+}
+
   // Create admin user
   const hashedPassword = await bcrypt.hash('admin123', 12);
   
