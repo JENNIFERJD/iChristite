@@ -9,7 +9,7 @@ import setupRoutes from './routes/setup.js';
 import interviewRoutes from './routes/interviews.js';
 import uploadRouter from "./routes/upload.js";
 import emailRoutes from './routes/email.js';
-import jobroutes from './routes/jobs.js';
+import jobroutes from './routes/Jobs.js';
 import transcribeRouter from './routes/transcribe.js';
 
 
