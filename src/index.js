@@ -59,15 +59,15 @@ app.use(express.urlencoded({ extended: true }));
 // Serve uploaded files
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
-async function connectDB() {
-  try {
-    await mongoose.connect(process.env.MONGODB_URI);
-    console.log('Connected to MongoDB');
-  } catch (error) {
-    console.error('MongoDB connection error:', error);
-    process.exit(1);
-  }
-}
+// async function connectDB() {
+//   try {
+//     await mongoose.connect(process.env.MONGODB_URI);
+//     console.log('Connected to MongoDB');
+//   } catch (error) {
+//     console.error('MongoDB connection error:', error);
+//     process.exit(1);
+//   }
+// }
 
 app.get('/api/health', (req, res) => {
   res.json({
@@ -100,11 +100,10 @@ const PORT = process.env.PORT || 8080;
 
 async function startServer() {
   try {
-    await connectDB();
-    app.listen(PORT, () => {
-      console.log(`Server running on http://localhost:${PORT}`);
-      console.log(`Health check: http://localhost:${PORT}/api/health`);
-    });
+    // await connectDB();
+    app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Server on :${PORT}`);
+});
   } catch (error) {
     console.error('Failed to start server:', error);
     process.exit(1);

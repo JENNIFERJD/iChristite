@@ -943,7 +943,7 @@
         formData.append('questionText', qUrl);
         const headers = {};
         const auth = localStorage.getItem('auth_token');
-        if(auth) headers['Authorization'] = `Bearer ${auth}`;
+        // if(auth) headers['Authorization'] = `Bearer ${auth}`;
         const response = await fetch(`/api/recordings/upload/${interviewToken}`, {
           method: 'POST',
           headers,

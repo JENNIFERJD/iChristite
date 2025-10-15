@@ -4,8 +4,11 @@
   "main": "server.js",
   "type": "module",
   "scripts": {
-    "start": "node server/ server.js",
-    "dev": "nodemon server/server.js"
+    "start": "node src/index.js",
+    "dev": "node src/index.js",
+    "seed": "node prisma/seed.js",
+    "postinstall": "npx prisma generate",
+    "render-predeploy:sql": "npx prisma migrate deploy && node prisma/seed.js || true"
   },
   "dependencies": {
     "@clerk/clerk-react": "^5.49.1",

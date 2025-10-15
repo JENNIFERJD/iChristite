@@ -632,6 +632,151 @@ router.get("/resume/:token", authenticate, async (req, res) => {
   }
 });
 
+
+// Add this constant at the top with other constants
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "AIzaSyDNuM1qmIxojPPi_SLgOMmgawakeDuIjzk";
+
+// Add this function before your routes
+async function evaluateWithGemini(question, transcription, api_key) {
+  if (!transcription) {
+    console.log("Cannot evaluate because transcription is empty.");
+    return null;
+  }
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=${api_key}`;
+  const prompt = `You are an expert interview evaluator for technical roles.
+Evaluate the candidate's answer to the given question based on relevance, completeness, clarity, depth, and structure.
+Score out of 100 (e.g., 85 for good but incomplete).
+
+Question: ${question}
+
+Candidate's Answer: ${transcription}
+
+Respond ONLY in valid JSON format with no additional text:
+{
+    "score": <integer between 0 and 100>,
+    "pros": "<Brief pros section (40-60 words): Highlight strengths like clear explanation, relevant examples, depth of knowledge.>",
+    "cons": "<Brief cons section (40-60 words): Highlight weaknesses like missing key points, lack of clarity, superficial coverage.>"
+}`;
+
+  const data = {
+    contents: [{
+      parts: [{
+        text: prompt
+      }]
+    }],
+    generationConfig: {
+      temperature: 0.3,
+      maxOutputTokens: 2048
+    }
+  };
+
+  const headers = {
+    "Content-Type": "application/json"
+  };
+
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: headers,
+      body: JSON.stringify(data)
+    });
+    const responseText = await response.text();
+    console.log('Full Gemini Response:', responseText);
+    
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${responseText}`);
+    }
+    
+    const result = JSON.parse(responseText);
+    if (!result.candidates || !result.candidates[0]) {
+      throw new Error('No candidates in response');
+    }
+    
+    const candidate = result.candidates[0];
+    if (!candidate.content || !candidate.content.parts || !candidate.content.parts[0]) {
+      throw new Error('No text in response parts');
+    }
+    
+    let content = candidate.content.parts[0].text.trim();
+    
+    // Remove markdown code fences if present
+    if (content.startsWith('```')) {
+      content = content.replace(/^```json\n?/, '').replace(/\n?```$/, '');
+    }
+    
+    if (!content) {
+      throw new Error('Empty content in response');
+    }
+    
+    const evaluation = JSON.parse(content);
+    return evaluation;
+  } catch (e) {
+    console.log(`API request failed: ${e}`);
+    return null;
+  }
+}
+
+// Add this route after your existing routes, before export default router
+router.post('/evaluate', authenticate, async (req, res) => {
+  const { transcript, question, recordingId } = req.body;
+
+  // Validation
+  if (!GEMINI_API_KEY) {
+    return res.status(500).json({ detail: "Gemini API key not configured." });
+  }
+  if (!transcript || !question) {
+    return res.status(400).json({ detail: "Transcript and question are required." });
+  }
+  if (!recordingId) {
+    return res.status(400).json({ detail: "Recording ID is required." });
+  }
+
+  try {
+    // Verify recording exists
+    const recording = await prisma.recording.findUnique({
+      where: { id: parseInt(recordingId) }
+    });
+
+    if (!recording) {
+      return res.status(404).json({ detail: "Recording not found." });
+    }
+
+    // Evaluate
+    console.log(`Evaluating answer to question: '${question}'`);
+    const evaluation = await evaluateWithGemini(question, transcript, GEMINI_API_KEY);
+    
+    if (!evaluation) {
+      return res.status(500).json({ detail: "Evaluation failed. Check API key and network." });
+    }
+
+    // Save evaluation to database
+    const updatedRecording = await prisma.recording.update({
+      where: { id: parseInt(recordingId) },
+      data: {
+        aiScore: evaluation.score,
+        strength: evaluation.pros,
+        weakness: evaluation.cons
+      }
+    });
+
+    console.log(`Evaluation saved for recording ${recordingId}`);
+
+    res.json({
+      score: evaluation.score,
+      pros: evaluation.pros,
+      cons: evaluation.cons,
+      saved: true,
+      recordingId: updatedRecording.id
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ detail: "Internal server error." });
+  }
+});
+
+
+
 export default router;
 
 

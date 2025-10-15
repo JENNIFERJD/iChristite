@@ -678,14 +678,30 @@
     }
 
     .preview-video {
-      width: 100%;
-      max-width: 700px;
-      height: 350px;
-      border-radius: 12px;
-      margin-bottom: 20px;
-      border: 2px solid white;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-    }
+    width: 100%;
+    max-width: 700px;
+    height: 350px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    border: 2px solid white;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    display: block; /* Ensure it's visible when src is set */
+}
+
+      .preview-loading {
+      text-align: center;
+      padding: 40px;
+      color: var(--gray-600);
+  }
+
+  .preview-loading::after {
+      content: '⏳';
+      font-size: 48px;
+      display: block;
+      margin-bottom: 12px;
+}
+
+
 
     .preview-questions-list {
       display: flex;
@@ -1404,15 +1420,35 @@
     }
 
     function convertToEmbedUrl(url) {
-      if (!url) return null;
-      const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|v\/))([A-Za-z0-9_-]{11})/);
-      if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}`;
-      
-      const driveMatch = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
-      if (driveMatch) return `https://drive.google.com/file/d/${driveMatch[1]}/preview`;
-      
-      return url;
+    if (!url) return null;
+    
+    try {
+        // YouTube patterns
+        const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|v\/))([a-zA-Z0-9_-]{11})/);
+        if (ytMatch) {
+            return `https://www.youtube.com/embed/${ytMatch[1]}`;
+        }
+        
+        // Google Drive patterns
+        const driveMatch = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+        if (driveMatch) {
+            return `https://drive.google.com/file/d/${driveMatch[1]}/preview`;
+        }
+        
+        // Vimeo patterns
+        const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
+        if (vimeoMatch) {
+            return `https://player.vimeo.com/video/${vimeoMatch[1]}`;
+        }
+        
+        // If already an embed URL or unknown format, return as-is
+        return url;
+    } catch (error) {
+        console.error('Error converting URL:', error);
+        return url;
     }
+}
+
 
     function escapeHtml(text) {
       if (text == null) return '';
@@ -1464,7 +1500,7 @@
       return `
         <div style="font-family: 'Inter', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
           <div style="background: #000000; padding: 48px 32px; text-align: center;">
-            <img src="https://www.capraecapital.com/wp-content/uploads/2024/01/caprae_logo_white-1024x329.png" alt="Caprae Capital" style="max-width: 250px; height: auto; margin: 0 auto;">
+            <img src='https://i.postimg.cc/yNJDsbkX/Screenshot-2025-09-12-172843.png' alt="Caprae Capital" style="max-width: 250px; height: auto; margin: 0 auto;">
             <p style="color: #fbbf24; margin: 16px 0 0 0; font-size: 16px; font-weight: 600; letter-spacing: 0.5px;">INTERVIEWPRO</p>
           </div>
           <div style="padding: 48px 40px; background: #ffffff;">
@@ -1655,10 +1691,8 @@
         const star = document.createElement('span');
         star.className = `rating-star ${i <= currentRating ? 'active ' + colorClass : ''}`;
         star.innerHTML = '★';
-        if (i > currentRating) {
-          // Pass interviewId along with token and rating
-          star.addEventListener('click', () => saveRating(token, i, interviewId));
-        }
+        star.addEventListener('click', () => saveRating(token, i, interviewId));
+        
         stars.push(star);
       }
       
@@ -2134,7 +2168,7 @@
   
   modal.classList.remove('hidden');
 
-// ✅ Setup close button (use replaceWith to avoid duplicate listeners)
+
 const closeBtn = document.getElementById('close-files-modal');
 if (closeBtn) {
   const newCloseBtn = closeBtn.cloneNode(true);
@@ -2240,14 +2274,18 @@ async function evaluateTranscription(recordingId, fileName, transcription, quest
       </div>
       <div class="email-preview-actions">
         <button class="btn btn-secondary" onclick="this.closest('.email-preview-modal').remove()">Close</button>
-        <button class="btn btn-primary" id="generate-eval-btn" onclick="generateEvaluation('${recordingId}', '${questionText.replace(/'/g, "\\'")}', '${transcription.replace(/'/g, "\\'")}')">
-          Generate Evaluation
-        </button>
+        <button class="btn btn-primary" id="generate-eval-btn">Generate Evaluation</button>
+      </div>
       </div>
     </div>
   `;
   
   document.body.appendChild(modal);
+
+  const generateBtn = document.getElementById('generate-eval-btn');
+  generateBtn.addEventListener('click', () => {
+    generateEvaluation(recordingId, questionText || '', transcription);
+  });
   
   // Close on background click
   modal.addEventListener('click', (e) => {
@@ -2264,31 +2302,34 @@ async function generateEvaluation(recordingId, questionText, transcription) {
   // Show loading state
   resultDiv.innerHTML = `
     <div style="text-align: center; padding: 40px;">
-      <div style="font-size: 32px; margin-bottom: 12px; animation: spin 2s linear infinite;">⚙️</div>
+      <div style="font-size: 32px; margin-bottom: 12px; animation: spin 2s linear infinite;">⏳</div>
       <div style="color: var(--gray-600); font-weight: 600;">Analyzing response...</div>
     </div>
   `;
+  
   generateBtn.disabled = true;
   generateBtn.textContent = 'Analyzing...';
   
   try {
-    const authToken = localStorage.getItem('authtoken');
+    const authToken = localStorage.getItem('auth_token');
     
-    // Call your evaluation API endpoint
-    const response = await fetch(`/api/recordings/evaluate/${recordingId}`, {
+    // Call your evaluation API endpoint with recordingId
+    const response = await fetch(`/api/recordings/evaluate`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${authToken}`
       },
       body: JSON.stringify({
-        transcription: transcription,
-        questionText: questionText
+        transcript: transcription,
+        question: questionText,
+        recordingId: recordingId  // Add recordingId here
       })
     });
     
     if (!response.ok) {
-      throw new Error('Evaluation failed');
+      const errorData = await response.json();
+      throw new Error(errorData.detail || 'Evaluation failed');
     }
     
     const data = await response.json();
@@ -2296,56 +2337,36 @@ async function generateEvaluation(recordingId, questionText, transcription) {
     // Display evaluation results
     resultDiv.innerHTML = `
       <div style="background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); border: 2px solid #10b981; border-radius: 12px; padding: 24px;">
-        <div style="font-weight: 700; font-size: 16px; margin-bottom: 16px; color: var(--primary);">📊 Evaluation Results</div>
-        
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-bottom: 20px;">
-          <div style="background: white; padding: 16px; border-radius: 8px;">
-            <div style="font-size: 11px; color: var(--gray-600); font-weight: 600; text-transform: uppercase; margin-bottom: 8px;">Score</div>
-            <div style="font-size: 28px; font-weight: 800; color: ${data.score >= 7 ? '#10b981' : data.score >= 5 ? '#f59e0b' : '#ef4444'};">${data.score}/10</div>
-          </div>
-          
-          <div style="background: white; padding: 16px; border-radius: 8px;">
-            <div style="font-size: 11px; color: var(--gray-600); font-weight: 600; text-transform: uppercase; margin-bottom: 8px;">Clarity</div>
-            <div style="font-size: 24px; font-weight: 700;">${data.clarity || 'N/A'}</div>
-          </div>
-          
-          <div style="background: white; padding: 16px; border-radius: 8px;">
-            <div style="font-size: 11px; color: var(--gray-600); font-weight: 600; text-transform: uppercase; margin-bottom: 8px;">Relevance</div>
-            <div style="font-size: 24px; font-weight: 700;">${data.relevance || 'N/A'}</div>
-          </div>
-        </div>
+        <div style="font-weight: 700; font-size: 16px; margin-bottom: 16px; color: var(--primary);">✅ Evaluation Results ${data.saved ? '<span style="font-size: 12px; color: #10b981;">(Saved)</span>' : ''}</div>
         
         <div style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 16px;">
-          <div style="font-weight: 600; margin-bottom: 12px; color: var(--primary);">💡 Feedback</div>
-          <div style="line-height: 1.8; color: var(--gray-700);">${escapeHtml(data.feedback || 'No feedback available')}</div>
+          <div style="font-size: 11px; color: var(--gray-600); font-weight: 600; text-transform: uppercase; margin-bottom: 8px;">Score</div>
+          <div style="font-size: 36px; font-weight: 800; color: ${data.score >= 70 ? '#10b981' : data.score >= 50 ? '#f59e0b' : '#ef4444'};">${data.score}/100</div>
         </div>
         
-        ${data.strengths ? `
-          <div style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 16px;">
-            <div style="font-weight: 600; margin-bottom: 12px; color: #10b981;">✅ Strengths</div>
-            <ul style="margin: 0; padding-left: 20px; line-height: 1.8;">
-              ${data.strengths.map(s => `<li>${escapeHtml(s)}</li>`).join('')}
-            </ul>
-          </div>
+        ${data.pros ? `
+        <div style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 16px;">
+          <div style="font-weight: 600; margin-bottom: 12px; color: #10b981;">✅ Pros</div>
+          <div style="line-height: 1.8; color: var(--gray-700);">${escapeHtml(data.pros)}</div>
+        </div>
         ` : ''}
         
-        ${data.improvements ? `
-          <div style="background: white; padding: 20px; border-radius: 8px;">
-            <div style="font-weight: 600; margin-bottom: 12px; color: #f59e0b;">⚡ Areas for Improvement</div>
-            <ul style="margin: 0; padding-left: 20px; line-height: 1.8;">
-              ${data.improvements.map(i => `<li>${escapeHtml(i)}</li>`).join('')}
-            </ul>
-          </div>
+        ${data.cons ? `
+        <div style="background: white; padding: 20px; border-radius: 8px;">
+          <div style="font-weight: 600; margin-bottom: 12px; color: #ef4444;">❌ Cons</div>
+          <div style="line-height: 1.8; color: var(--gray-700);">${escapeHtml(data.cons)}</div>
+        </div>
         ` : ''}
       </div>
     `;
     
     generateBtn.textContent = 'Regenerate Evaluation';
     generateBtn.disabled = false;
-    showNotification('Evaluation completed successfully');
+    showNotification('Evaluation saved successfully');
     
   } catch (error) {
     console.error('Evaluation error:', error);
+    
     resultDiv.innerHTML = `
       <div style="background: #fee2e2; border: 2px solid #ef4444; border-radius: 12px; padding: 24px; text-align: center;">
         <div style="font-size: 48px; margin-bottom: 12px;">❌</div>
@@ -2353,14 +2374,13 @@ async function generateEvaluation(recordingId, questionText, transcription) {
         <div style="color: var(--gray-600); font-size: 14px;">${error.message}</div>
       </div>
     `;
+    
     generateBtn.textContent = 'Retry Evaluation';
     generateBtn.disabled = false;
     showNotification('Failed to generate evaluation', 'error');
   }
 }
 
-
-    
 
     function openEmailForInterview(token) {
   const interview = window.currentLoadedInterviews.find(i => i.token === token);
@@ -2547,45 +2567,96 @@ async function generateEvaluation(recordingId, questionText, transcription) {
   }
 });
 
-    
     document.getElementById('interview-job-select').addEventListener('change', function() {
-      if (!this.value) {
+    console.log('🔵 Job selection changed');
+    
+    if (!this.value || this.value === 'Select a job role...') {
+        console.log('❌ No job selected');
         document.getElementById('interview-preview').classList.add('hidden');
         return;
-      }
-
-      const selected = this.options[this.selectedIndex];
-      const job = JSON.parse(selected.dataset.job);
-      currentJobData = job;
-
-      document.getElementById('preview-job-title').textContent = job.title;
-      document.getElementById('interview-preview').classList.remove('hidden');
-
-      const introQuestion = job.questions?.find(q => q.order === 0);
-      if (introQuestion && introQuestion.videoUrl) {
-        const embedUrl = convertToEmbedUrl(introQuestion.videoUrl);
-        document.getElementById('preview-intro-video').src = embedUrl || introQuestion.videoUrl;
-      }
-
-      const questionsList = document.getElementById('preview-questions-list');
-      questionsList.innerHTML = '';
-      
-      const regularQuestions = job.questions?.filter(q => q.order > 0).sort((a, b) => a.order - b.order) || [];
-      
-      regularQuestions.forEach((q, idx) => {
-        const div = document.createElement('div');
-        div.className = 'preview-question-item';
-        div.innerHTML = `
-          <div style="font-weight: 600; color: var(--primary); margin-bottom: 8px;">Question ${idx + 1}</div>
-          <div style="margin-bottom: 8px;">${escapeHtml(q.text)}</div>
-          <div style="font-size: 12px; color: var(--gray-600);">
-            ⏱️ Prep: ${q.prepSeconds}s | Answer: ${q.answerSeconds}s
-            ${q.videoUrl ? ' | 🔹 Video included' : ''}
-          </div>
-        `;
-        questionsList.appendChild(div);
-      });
-    });
+    }
+    
+    const selected = this.options[this.selectedIndex];
+    
+    try {
+        const job = JSON.parse(selected.dataset.job);
+        
+        
+        currentJobData = job;
+        
+        const previewSection = document.getElementById('interview-preview');
+        previewSection.classList.remove('hidden');
+        
+        document.getElementById('preview-job-title').textContent = job.title;
+        
+        // Handle introduction video - USE questionOrder
+        const introQuestion = job.questions?.find(q => q.questionOrder === 0);
+        
+        
+        const videoFrame = document.getElementById('preview-intro-video');
+        
+        if (introQuestion && introQuestion.videoUrl) {
+            const embedUrl = convertToEmbedUrl(introQuestion.videoUrl);
+            videoFrame.src = embedUrl || introQuestion.videoUrl;
+            videoFrame.style.display = 'block';
+           
+        } else {
+            videoFrame.style.display = 'none';
+            videoFrame.src = 'about:blank';
+            
+        }
+        
+        const questionsList = document.getElementById('preview-questions-list');
+        questionsList.innerHTML = '';
+        
+        // Filter and sort by questionOrder - NOT order
+        const regularQuestions = job.questions
+            ?.filter(q => q.questionOrder !== 0)
+            .sort((a, b) => a.questionOrder - b.questionOrder) || [];
+        
+        
+        
+        // Debug logging
+        job.questions?.forEach((q, idx) => {
+            console.log(`Question ${idx}:`, {
+                text: q.text,
+                questionOrder: q.questionOrder,
+                videoUrl: q.videoUrl ? 'Yes' : 'No',
+                prepSeconds: q.prepSeconds,
+                answerSeconds: q.answerSeconds
+            });
+        });
+        
+        if (regularQuestions.length === 0) {
+            questionsList.innerHTML = '<div style="color: var(--gray-600); padding: 20px; text-align: center;">No interview questions added yet</div>';
+        } else {
+            let questionNumber = 1;
+            
+            regularQuestions.forEach((q) => {
+                console.log(`➕ Adding question ${questionNumber}:`, q.text);
+                
+                const div = document.createElement('div');
+                div.className = 'preview-question-item';
+                div.innerHTML = `
+                    <div style="font-weight: 600; color: var(--primary); margin-bottom: 8px;">Question ${questionNumber}</div>
+                    <div style="margin-bottom: 8px;">${escapeHtml(q.text)}</div>
+                    <div style="font-size: 12px; color: var(--gray-600);">
+                        ⏱ Prep: ${q.prepSeconds}s | Answer: ${q.answerSeconds}s
+                        ${q.videoUrl ? ' | 🎥 Video included' : ''}
+                    </div>
+                `;
+                questionsList.appendChild(div);
+                questionNumber++;
+            });
+            
+            
+        }
+    } catch (error) {
+        console.error('❌ Error parsing job data:', error);
+        showNotification('Error loading job preview', 'error');
+        document.getElementById('interview-preview').classList.add('hidden');
+    }
+});
 
     
     document.getElementById('generate-link-btn').addEventListener('click', async function() {
@@ -2601,6 +2672,11 @@ async function generateEvaluation(recordingId, questionText, transcription) {
     showNotification('Please enter candidate name and email', 'error');
     return;
   }
+
+  if (!currentJobData.questions || currentJobData.questions.length === 0) {
+    showNotification('Selected job role has no questions', 'error');
+    return;
+}
 
   let link; // Declare link variable here
   let interview; // Declare interview variable here
