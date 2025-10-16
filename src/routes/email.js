@@ -2,6 +2,7 @@ import express from 'express';
 import nodemailer from 'nodemailer';
 import { body, validationResult } from 'express-validator';
 import { authenticate } from '../middleware/auth.js';
+import net from 'net';
 
 const router = express.Router();
 
@@ -68,61 +69,9 @@ const createTransporter = () => {
 
 
 
-// Role-specific email templates with logo
-// const getEmailTemplate = (candidateName, role, type, interviewLink, questionsCount) => {
-//   const positionType = type === 'intern' ? 'Internship' : 'Position';
-//   const subject = `Interview invitation for ${role} ${positionType} at Caprae Capital`;
-//   const duration = questionsCount * 2; // Assuming 2 minutes per question
-  
-//   // --- LOGO URL ADDED HERE ---
-//   const logoUrl = 'https://i.postimg.cc/yNJDsbkX/Screenshot-2025-09-12-172843.png';
 
-//   const emailHtml = `
-//   <!DOCTYPE html>
-//   <html>
-//   <head>
-//     <meta charset="utf-8">
-//     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-//     <title>${subject}</title>
-//   </head>
-//   <body style="font-family: Arial, sans-serif; line-height: 1.6; margin: 0; padding: 20px; background-color: #f5f5f5;">
-//     <div style="max-width: 600px; margin: 0 auto; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-      
-//       <!-- Header with logo/branding -->
-//       <div style="background: #2c5aa0; color: #fff; padding: 20px; text-align: center;">
-        
-//         <!-- MODIFICATION: Added logo image and company name -->
-//         <div style="display: flex; align-items: center; justify-content: center; gap: 12px;">
-//           <img src="${logoUrl}" alt="Caprae Capital Logo" style="height: 40px; border-radius: 4px;">
-//           <span style="font-size: 24px; font-weight: bold;">Caprae Capital</span>
-//         </div>
 
-//       </div>
-      
-//       <!-- Content -->
-//       <div style="padding: 40px 30px;">
-//         <h1 style="color: #2c5aa0; font-size: 28px; margin: 0 0 30px 0; text-align: center;">Interview Invitation</h1>
-//         <h2 style="color: #333; font-size: 24px; margin: 0 0 20px 0;">Hello, ${candidateName}!</h2>
-//         <p style="font-size: 16px; color: #333; margin-bottom: 15px;">Kevin Hong from Caprae Capital has invited you to take an on-demand interview for the <strong>${role} ${positionType}</strong>. You have <strong>2 days</strong> to take this interview.</p>
-//         <p style="font-size: 16px; color: #333; margin-bottom: 20px;">The duration of the interview will be approximately <strong>${duration} minutes</strong> from the time you start.</p>
-//         <div style="background: #f8f9fa; border-left: 4px solid #ffc107; padding: 15px; margin: 20px 0;">
-//           <p style="margin: 0; color: #856404;"><strong>⚠️ Once you start the interview, it cannot be paused.</strong><br>Please ensure you have sufficient time to answer all questions as there is only <strong>one attempt</strong>.</p>
-//         </div>
-//         <div style="text-align: center; margin: 40px 0;">
-//           <a href="${interviewLink}" style="display: inline-block; background: #28a745; color: #fff; padding: 15px 40px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 16px;">TAKE INTERVIEW</a>
-//         </div>
-//       </div>
-      
-//       <!-- Footer -->
-//       <div style="background: #f8f9fa; padding: 20px; text-align: center; color: #666; font-size: 12px; border-top: 1px solid #eee;">
-//         <p style="margin: 0;">This is an automated email from Caprae Capital</p>
-//       </div>
-//     </div>
-//   </body>
-//   </html>`;
-  
-//   return { subject, emailHtml };
-// };
+
 
 
 
@@ -253,6 +202,43 @@ router.post('/send-email-open',  validateEmail, async (req, res) => {
     res.status(502).json({ error: 'Failed to send email', details: error.message });
   }
 });
+
+
+// quick TCP check endpoint
+router.get('/debug/smtp-check', async (req, res) => {
+  const host = process.env.SMTP_HOST || 'smtp.gmail.com';
+  const port = Number(process.env.SMTP_PORT || 587);
+  const timeoutMs = 8000;
+
+  const socket = new net.Socket();
+  let finished = false;
+
+  socket.setTimeout(timeoutMs);
+
+  socket.on('connect', () => {
+    if (finished) return;
+    finished = true;
+    socket.destroy();
+    return res.json({ ok: true, host, port, message: 'TCP CONNECT OK' });
+  });
+
+  socket.on('timeout', () => {
+    if (finished) return;
+    finished = true;
+    socket.destroy();
+    return res.status(504).json({ ok: false, host, port, error: 'timeout' });
+  });
+
+  socket.on('error', (err) => {
+    if (finished) return;
+    finished = true;
+    socket.destroy();
+    return res.status(502).json({ ok: false, host, port, error: err.message, code: err.code });
+  });
+
+  socket.connect(port, host);
+});
+
 
 export default router;
 
