@@ -10,17 +10,18 @@ const createTransporter = () => {
   
   if (process.env.EMAIL_SERVICE === 'gmail' || !process.env.EMAIL_SERVICE) {
     return nodemailer.createTransport({
-      host: "smtp.gmail.com",
-      port: 587,
-      secure: false, // Use `false` for STARTTLS on port 587
-      requireTLS: true, // Force TLS upgrade
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS, // IMPORTANT: Must be a Gmail App Password
-      },
-      connectionTimeout: 15000,
-      greetingTimeout: 10000,
-    });
+    host: "smtp.gmail.com",
+    port: 587,
+    secure: false, // `false` for STARTTLS on port 587
+    requireTLS: true, // Enforce TLS connection
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS, // MUST be a 16-character Gmail App Password
+    },
+    connectionTimeout: 15000,
+    greetingTimeout: 10000,
+  });
+
   }
 
 

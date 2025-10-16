@@ -1041,7 +1041,7 @@
           `
         };
         const token = localStorage.getItem('auth_token');
-        const response = await fetch("/api/email//send-email-open", {
+        const response = await fetch("/api/email/send-email-open", {
           method: "POST",
           headers: {
             "Authorization": `Bearer ${token}`,
