@@ -7,16 +7,22 @@ const router = express.Router();
 
 // CORRECT - Email transporter configuration
 const createTransporter = () => {
-  if (process.env.EMAIL_SERVICE === 'gmail') {
-    // This is the correct call to the nodemailer library
+  
+  if (process.env.EMAIL_SERVICE === 'gmail' || !process.env.EMAIL_SERVICE) {
     return nodemailer.createTransport({
-      service: 'gmail',
+      host: "smtp.gmail.com",
+      port: 587,
+      secure: false, // Use `false` for STARTTLS on port 587
+      requireTLS: true, // Force TLS upgrade
       auth: {
         user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS
-      }
+        pass: process.env.EMAIL_PASS, // IMPORTANT: Must be a Gmail App Password
+      },
+      connectionTimeout: 15000,
+      greetingTimeout: 10000,
     });
   }
+
 
   if (process.env.EMAIL_SERVICE === 'sendgrid') {
     return nodemailer.createTransport({
@@ -32,15 +38,32 @@ const createTransporter = () => {
 
   // Default fallback
   return nodemailer.createTransport({
-    host: process.env.SMTP_HOST || 'smtp.gmail.com',
-    port: parseInt(process.env.SMTP_PORT) || 587,
-    secure: false,
-    auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS
-    }
-  });
+  host: process.env.SMTP_HOST || "smtp.gmail.com",
+  port: Number(process.env.SMTP_PORT) || 587, // submission port
+  secure: false,                // false for 587
+  requireTLS: true,             // upgrade to TLS
+  auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
+  connectionTimeout: 15000,     // default ~10s; bump a bit
+  greetingTimeout: 10000
+});
+
 };
+
+ export const transporter = createTransporter();
+
+// after you build `transporter`
+(async () => {
+  try {
+    await transporter.verify();               // awaits socket + TLS + auth checks
+    console.log("✅ SMTP server reachable. Ready to send.");
+  } catch (err) {
+    console.error("❌ SMTP connection failed:", err.message);
+    // decide if startup should fail or continue
+    // process.exit(1); // optional, if you want the platform to restart
+  }
+})();
+
+
 
 
 
@@ -177,8 +200,7 @@ router.post('/send-email', authenticate, validateEmail, async (req, res) => {
     if (!errors.isEmpty()) {
       return res.status(400).json({ error: 'Validation failed', details: errors.array() });
     }
-    const { to, subject, html } = req.body;
-    const transporter = createTransporter();
+    const { to, subject, html } = req.body;    
     await transporter.sendMail({
       from: `"InterviewPro" <${process.env.EMAIL_USER}>`,
       to,
@@ -205,6 +227,29 @@ router.post('/generate-template', authenticate, validateEmailTemplate, (req, res
   } catch (error) {
     console.error('Template generation error:', error);
     res.status(500).json({ error: 'Failed to generate email template', details: error.message });
+  }
+});
+
+
+router.post('/send-email-open',  validateEmail, async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+
+    const { to, subject, html } = req.body;
+    const info = await transporter.sendMail({
+      from: `"InterviewPro" <${process.env.EMAIL_USER}>`,
+      to,
+      subject,
+      html
+    });
+
+    res.json({ success: true, messageId: info.messageId });
+  } catch (error) {
+    console.error('Open email send error:', error);
+    res.status(502).json({ error: 'Failed to send email', details: error.message });
   }
 });
 
