@@ -16,7 +16,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v3
 
-      # New Step: Convert repository name to lowercase
+      # New Step: Convert repository name to lowercase and set it as an output
       - name: Set lower-case repository name
         id: repo_name
         run: echo "name=${{ github.repository | tolower }}" >> $GITHUB_OUTPUT
@@ -32,7 +32,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v4
         with:
-          # Use the new lowercase repository name
+          # Use the new lowercase repository name from the previous step
           images: ghcr.io/${{ steps.repo_name.outputs.name }}
 
       - name: Build and push Docker image
@@ -40,6 +40,7 @@ jobs:
         with:
           context: .
           push: true
-          # Use the lowercase name and add the :latest tag
+          # Use the new lowercase name and also add the :latest tag
           tags: ghcr.io/${{ steps.repo_name.outputs.name }}:latest
           labels: ${{ steps.meta.outputs.labels }}
+
