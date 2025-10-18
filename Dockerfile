@@ -11,7 +11,7 @@ COPY package*.json ./
 # ---- Dependencies Stage ----
 # Install production dependencies only
 FROM base AS dependencies
-RUN npm ci --only=production
+RUN npm ci --omit=dev
 
 # ---- Build Stage ----
 # If you have a build step (e.g., for a frontend), you would do it here.
