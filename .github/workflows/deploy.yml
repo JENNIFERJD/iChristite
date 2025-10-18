@@ -1,0 +1,47 @@
+name: Deploy to Server
+
+on:
+  workflow_run:
+    # This triggers ONLY after the 'Build and Push Docker Image' workflow completes successfully
+    workflows: ["Build and Push Docker Image"]
+    types:
+      - completed
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy to Server via SSH
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          password: ${{ secrets.SERVER_PASSWORD }}
+          script: |
+            # Ensure Docker is installed (this command is safe to run multiple times)
+            if ! [ -x "$(command -v docker)" ]; then
+              echo 'Docker is not installed. Installing...'
+              sudo apt-get update
+              sudo apt-get install -y docker.io
+            fi
+            
+            # Log in to the GitHub Container Registry
+            echo ${{ secrets.GHCR_PAT }} | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            
+            # Stop and remove the old container if it exists, ignoring errors if it doesn't
+            docker stop caprae-app || true
+            docker rm caprae-app || true
+            
+            # Pull the latest version of your Docker image
+            docker pull ghcr.io/manveen07/caprae-capital-interview-pro:latest
+            
+            # Run the new container with environment variables
+            docker run -d --name caprae-app --restart always -p 3000:3000 \
+              -e DATABASE_URL='your_database_url_here' \
+              -e EMAIL_SERVICE='sendgrid' \
+              -e SENDGRID_API_KEY='your_sendgrid_key_here' \
+              ghcr.io/manveen07/caprae-capital-interview-pro:latest
+              
+            # Clean up old, unused Docker images to save space
+            docker image prune -f

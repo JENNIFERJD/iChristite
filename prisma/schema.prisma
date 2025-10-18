@@ -93,6 +93,9 @@ model Recording {
   updatedAt     DateTime        @updatedAt @map("updated_at")
 
   transcription String?         @db.Text
+  aiScore       Int?            @map("ai_score")      // Changed to nullable
+  strength      String?         @db.Text              // Fixed typo: strength
+  weakness      String?         @db.Text              // Added cons field
   interview     Interview       @relation(fields: [interviewId], references: [id], onDelete: Cascade)
 
   @@map("recordings")

@@ -678,14 +678,30 @@
     }
 
     .preview-video {
-      width: 100%;
-      max-width: 700px;
-      height: 350px;
-      border-radius: 12px;
-      margin-bottom: 20px;
-      border: 2px solid white;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-    }
+    width: 100%;
+    max-width: 700px;
+    height: 350px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    border: 2px solid white;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    display: block; /* Ensure it's visible when src is set */
+}
+
+      .preview-loading {
+      text-align: center;
+      padding: 40px;
+      color: var(--gray-600);
+  }
+
+  .preview-loading::after {
+      content: '⏳';
+      font-size: 48px;
+      display: block;
+      margin-bottom: 12px;
+}
+
+
 
     .preview-questions-list {
       display: flex;
@@ -951,6 +967,36 @@
       font-size: 12px;
       color: var(--gray-600);
     }
+
+    /* In index.html, inside the <style> tag */
+
+      .bulk-item {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 12px 16px;
+          background: #f8fafc;
+          border: 1px solid #e5e7eb;
+          border-radius: 8px;
+          margin-bottom: 8px;
+          animation: fadeIn 0.3s ease-in-out;
+      }
+
+      .bulk-item-info strong {
+          color: #1a2332;
+      }
+
+      .bulk-item-info span {
+          color: #6b7280;
+          font-size: 13px;
+          margin-left: 12px;
+      }
+
+      @keyframes fadeIn {
+          from { opacity: 0; transform: translateY(-10px); }
+          to { opacity: 1; transform: translateY(0); }
+      }
+
   </style>
 </head>
 <body>
@@ -1226,6 +1272,41 @@
               <button id="generate-link-btn" class="btn btn-primary">Generate Interview Link</button>
             </div>
 
+
+            <!-- In index.html, inside <div id="create-interview-page"> -->
+
+            <!-- This is the new card for Bulk Invites -->
+            <div class="card" style="margin-top: 32px;">
+              <div class="card-title">Bulk Invite Candidates</div>
+              <div class="card-subtitle">Add multiple candidates to create interviews and send personalized invites in one go.</div>
+
+              <!-- Form to add a single candidate to the list -->
+              <div class="form-grid" style="align-items: flex-end;">
+                <div class="form-group" style="flex-grow: 1;">
+                  <label class="form-label" for="bulk-candidate-name">Candidate Name</label>
+                  <input type="text" id="bulk-candidate-name" class="form-input" placeholder="Jane Doe">
+                </div>
+                <div class="form-group" style="flex-grow: 1;">
+                  <label class="form-label" for="bulk-candidate-email">Candidate Email</label>
+                  <input type="email" id="bulk-candidate-email" class="form-input" placeholder="jane.doe@example.com">
+                </div>
+                <div class="form-group">
+                  <button id="add-to-bulk-list-btn" class="btn btn-secondary">Add to List</button>
+                </div>
+              </div>
+
+              <!-- The list of candidates to be invited -->
+              <div id="bulk-candidates-container" style="margin-top: 24px;">
+                <!-- Candidates will be dynamically added here by JavaScript -->
+              </div>
+
+              <!-- The final action button -->
+              <div style="margin-top: 24px; text-align: right; border-top: 1px solid #e5e7eb; padding-top: 24px;">
+                <button id="send-bulk-invites-btn" class="btn btn-primary">Create & Invite All</button>
+              </div>
+            </div>
+
+
             <div id="generated-link-section" class="link-box hidden">
               <div style="font-weight: 700; font-size: 16px; margin-bottom: 16px; color: var(--success);">✓ Interview Link Generated Successfully</div>
               <div class="link-input-group">
@@ -1235,11 +1316,13 @@
               </div>
               <div class="email-actions">
                 <button id="send-email-btn" class="btn btn-accent">Send Email to Candidate</button>
-                <button id="bulk-email-btn" class="btn btn-secondary">Send Bulk Emails</button>
+                <!-- <button id="bulk-email-btn" class="btn btn-secondary">Send Bulk Emails</button> -->
               </div>
             </div>
           </div>
+          
         </div>
+
 
         <div id="email-page" class="hidden">
           <div class="card">
@@ -1268,26 +1351,7 @@
             </div>
           </div>
 
-          <div id="bulk-email-section" class="bulk-section hidden">
-            <div style="font-weight: 700; font-size: 16px; margin-bottom: 12px;">Bulk Email Sending</div>
-            <div style="color: var(--gray-600); margin-bottom: 20px;">Add multiple candidates to send emails in bulk</div>
-            
-            <div class="form-grid">
-              <div class="form-group">
-                <input id="bulk-name" type="text" class="form-input" placeholder="Name">
-              </div>
-              <div class="form-group">
-                <input id="bulk-email" type="email" class="form-input" placeholder="Email">
-              </div>
-              <div class="form-group">
-                <button id="add-to-bulk-btn" class="btn btn-secondary">Add to List</button>
-              </div>
-            </div>
-
-            <div id="bulk-list" class="bulk-list"></div>
-
-            <button id="send-bulk-btn" class="btn btn-success">Send All Emails</button>
-          </div>
+          
         </div>
 
         <div id="generic-email-page" class="hidden">
@@ -1328,6 +1392,7 @@
 
   <div id="notification" class="notification">
     <span id="notification-text"></span>
+    <span class="close-btn" onclick="this.parentElement.classList.remove('show')">&times;</span>
   </div>
 
   <div id="email-preview-modal" class="email-preview-modal hidden">
@@ -1373,13 +1438,30 @@
     let questionCounter = 0;
     window.currentLoadedInterviews = [];
 
-    function showNotification(msg, type = 'success') {
-      const notif = document.getElementById('notification');
-      const text = document.getElementById('notification-text');
-      text.textContent = msg;
-      notif.className = `notification show ${type === 'error' ? 'error' : ''}`;
-      setTimeout(() => notif.classList.remove('show'), 3000);
-    }
+    // Add this line at the top of your main <script> tag
+let notificationTimeout = null;
+
+function showNotification(msg, type = 'success') {
+  const notif = document.getElementById('notification');
+  const text = document.getElementById('notification-text');
+  
+  if (!notif || !text) return; // Defensive check
+
+  // Clear any existing timer to prevent conflicts
+  if (notificationTimeout) {
+    clearTimeout(notificationTimeout);
+  }
+
+  text.textContent = msg;
+  // Apply the correct classes to show the notification
+  notif.className = `notification ${type === 'error' ? 'error' : ''} show`;
+
+  // Set a new timer to automatically hide the notification
+  notificationTimeout = setTimeout(() => {
+    notif.classList.remove('show');
+  }, 4000); // Increased to 4 seconds for better readability
+}
+
 
     function showSection(sectionName) {
       ['dashboard-page', 'create-job-page', 'create-interview-page', 'email-page', 'generic-email-page'].forEach(s => {
@@ -1404,15 +1486,35 @@
     }
 
     function convertToEmbedUrl(url) {
-      if (!url) return null;
-      const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|v\/))([A-Za-z0-9_-]{11})/);
-      if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}`;
-      
-      const driveMatch = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
-      if (driveMatch) return `https://drive.google.com/file/d/${driveMatch[1]}/preview`;
-      
-      return url;
+    if (!url) return null;
+    
+    try {
+        // YouTube patterns
+        const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|v\/))([a-zA-Z0-9_-]{11})/);
+        if (ytMatch) {
+            return `https://www.youtube.com/embed/${ytMatch[1]}`;
+        }
+        
+        // Google Drive patterns
+        const driveMatch = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+        if (driveMatch) {
+            return `https://drive.google.com/file/d/${driveMatch[1]}/preview`;
+        }
+        
+        // Vimeo patterns
+        const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
+        if (vimeoMatch) {
+            return `https://player.vimeo.com/video/${vimeoMatch[1]}`;
+        }
+        
+        // If already an embed URL or unknown format, return as-is
+        return url;
+    } catch (error) {
+        console.error('Error converting URL:', error);
+        return url;
     }
+}
+
 
     function escapeHtml(text) {
       if (text == null) return '';
@@ -1464,7 +1566,7 @@
       return `
         <div style="font-family: 'Inter', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
           <div style="background: #000000; padding: 48px 32px; text-align: center;">
-            <img src="https://www.capraecapital.com/wp-content/uploads/2024/01/caprae_logo_white-1024x329.png" alt="Caprae Capital" style="max-width: 250px; height: auto; margin: 0 auto;">
+            <img src='https://i.postimg.cc/yNJDsbkX/Screenshot-2025-09-12-172843.png' alt="Caprae Capital" style="max-width: 250px; height: auto; margin: 0 auto;">
             <p style="color: #fbbf24; margin: 16px 0 0 0; font-size: 16px; font-weight: 600; letter-spacing: 0.5px;">INTERVIEWPRO</p>
           </div>
           <div style="padding: 48px 40px; background: #ffffff;">
@@ -1655,10 +1757,8 @@
         const star = document.createElement('span');
         star.className = `rating-star ${i <= currentRating ? 'active ' + colorClass : ''}`;
         star.innerHTML = '★';
-        if (i > currentRating) {
-          // Pass interviewId along with token and rating
-          star.addEventListener('click', () => saveRating(token, i, interviewId));
-        }
+        star.addEventListener('click', () => saveRating(token, i, interviewId));
+        
         stars.push(star);
       }
       
@@ -2134,7 +2234,7 @@
   
   modal.classList.remove('hidden');
 
-// ✅ Setup close button (use replaceWith to avoid duplicate listeners)
+
 const closeBtn = document.getElementById('close-files-modal');
 if (closeBtn) {
   const newCloseBtn = closeBtn.cloneNode(true);
@@ -2240,14 +2340,18 @@ async function evaluateTranscription(recordingId, fileName, transcription, quest
       </div>
       <div class="email-preview-actions">
         <button class="btn btn-secondary" onclick="this.closest('.email-preview-modal').remove()">Close</button>
-        <button class="btn btn-primary" id="generate-eval-btn" onclick="generateEvaluation('${recordingId}', '${questionText.replace(/'/g, "\\'")}', '${transcription.replace(/'/g, "\\'")}')">
-          Generate Evaluation
-        </button>
+        <button class="btn btn-primary" id="generate-eval-btn">Generate Evaluation</button>
+      </div>
       </div>
     </div>
   `;
   
   document.body.appendChild(modal);
+
+  const generateBtn = document.getElementById('generate-eval-btn');
+  generateBtn.addEventListener('click', () => {
+    generateEvaluation(recordingId, questionText || '', transcription);
+  });
   
   // Close on background click
   modal.addEventListener('click', (e) => {
@@ -2264,31 +2368,34 @@ async function generateEvaluation(recordingId, questionText, transcription) {
   // Show loading state
   resultDiv.innerHTML = `
     <div style="text-align: center; padding: 40px;">
-      <div style="font-size: 32px; margin-bottom: 12px; animation: spin 2s linear infinite;">⚙️</div>
+      <div style="font-size: 32px; margin-bottom: 12px; animation: spin 2s linear infinite;">⏳</div>
       <div style="color: var(--gray-600); font-weight: 600;">Analyzing response...</div>
     </div>
   `;
+  
   generateBtn.disabled = true;
   generateBtn.textContent = 'Analyzing...';
   
   try {
-    const authToken = localStorage.getItem('authtoken');
+    const authToken = localStorage.getItem('auth_token');
     
-    // Call your evaluation API endpoint
-    const response = await fetch(`/api/recordings/evaluate/${recordingId}`, {
+    // Call your evaluation API endpoint with recordingId
+    const response = await fetch(`/api/recordings/evaluate`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${authToken}`
       },
       body: JSON.stringify({
-        transcription: transcription,
-        questionText: questionText
+        transcript: transcription,
+        question: questionText,
+        recordingId: recordingId  // Add recordingId here
       })
     });
     
     if (!response.ok) {
-      throw new Error('Evaluation failed');
+      const errorData = await response.json();
+      throw new Error(errorData.detail || 'Evaluation failed');
     }
     
     const data = await response.json();
@@ -2296,56 +2403,36 @@ async function generateEvaluation(recordingId, questionText, transcription) {
     // Display evaluation results
     resultDiv.innerHTML = `
       <div style="background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); border: 2px solid #10b981; border-radius: 12px; padding: 24px;">
-        <div style="font-weight: 700; font-size: 16px; margin-bottom: 16px; color: var(--primary);">📊 Evaluation Results</div>
-        
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-bottom: 20px;">
-          <div style="background: white; padding: 16px; border-radius: 8px;">
-            <div style="font-size: 11px; color: var(--gray-600); font-weight: 600; text-transform: uppercase; margin-bottom: 8px;">Score</div>
-            <div style="font-size: 28px; font-weight: 800; color: ${data.score >= 7 ? '#10b981' : data.score >= 5 ? '#f59e0b' : '#ef4444'};">${data.score}/10</div>
-          </div>
-          
-          <div style="background: white; padding: 16px; border-radius: 8px;">
-            <div style="font-size: 11px; color: var(--gray-600); font-weight: 600; text-transform: uppercase; margin-bottom: 8px;">Clarity</div>
-            <div style="font-size: 24px; font-weight: 700;">${data.clarity || 'N/A'}</div>
-          </div>
-          
-          <div style="background: white; padding: 16px; border-radius: 8px;">
-            <div style="font-size: 11px; color: var(--gray-600); font-weight: 600; text-transform: uppercase; margin-bottom: 8px;">Relevance</div>
-            <div style="font-size: 24px; font-weight: 700;">${data.relevance || 'N/A'}</div>
-          </div>
-        </div>
+        <div style="font-weight: 700; font-size: 16px; margin-bottom: 16px; color: var(--primary);">✅ Evaluation Results ${data.saved ? '<span style="font-size: 12px; color: #10b981;">(Saved)</span>' : ''}</div>
         
         <div style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 16px;">
-          <div style="font-weight: 600; margin-bottom: 12px; color: var(--primary);">💡 Feedback</div>
-          <div style="line-height: 1.8; color: var(--gray-700);">${escapeHtml(data.feedback || 'No feedback available')}</div>
+          <div style="font-size: 11px; color: var(--gray-600); font-weight: 600; text-transform: uppercase; margin-bottom: 8px;">Score</div>
+          <div style="font-size: 36px; font-weight: 800; color: ${data.score >= 70 ? '#10b981' : data.score >= 50 ? '#f59e0b' : '#ef4444'};">${data.score}/100</div>
         </div>
         
-        ${data.strengths ? `
-          <div style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 16px;">
-            <div style="font-weight: 600; margin-bottom: 12px; color: #10b981;">✅ Strengths</div>
-            <ul style="margin: 0; padding-left: 20px; line-height: 1.8;">
-              ${data.strengths.map(s => `<li>${escapeHtml(s)}</li>`).join('')}
-            </ul>
-          </div>
+        ${data.pros ? `
+        <div style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 16px;">
+          <div style="font-weight: 600; margin-bottom: 12px; color: #10b981;">✅ Pros</div>
+          <div style="line-height: 1.8; color: var(--gray-700);">${escapeHtml(data.pros)}</div>
+        </div>
         ` : ''}
         
-        ${data.improvements ? `
-          <div style="background: white; padding: 20px; border-radius: 8px;">
-            <div style="font-weight: 600; margin-bottom: 12px; color: #f59e0b;">⚡ Areas for Improvement</div>
-            <ul style="margin: 0; padding-left: 20px; line-height: 1.8;">
-              ${data.improvements.map(i => `<li>${escapeHtml(i)}</li>`).join('')}
-            </ul>
-          </div>
+        ${data.cons ? `
+        <div style="background: white; padding: 20px; border-radius: 8px;">
+          <div style="font-weight: 600; margin-bottom: 12px; color: #ef4444;">❌ Cons</div>
+          <div style="line-height: 1.8; color: var(--gray-700);">${escapeHtml(data.cons)}</div>
+        </div>
         ` : ''}
       </div>
     `;
     
     generateBtn.textContent = 'Regenerate Evaluation';
     generateBtn.disabled = false;
-    showNotification('Evaluation completed successfully');
+    showNotification('Evaluation saved successfully');
     
   } catch (error) {
     console.error('Evaluation error:', error);
+    
     resultDiv.innerHTML = `
       <div style="background: #fee2e2; border: 2px solid #ef4444; border-radius: 12px; padding: 24px; text-align: center;">
         <div style="font-size: 48px; margin-bottom: 12px;">❌</div>
@@ -2353,14 +2440,13 @@ async function generateEvaluation(recordingId, questionText, transcription) {
         <div style="color: var(--gray-600); font-size: 14px;">${error.message}</div>
       </div>
     `;
+    
     generateBtn.textContent = 'Retry Evaluation';
     generateBtn.disabled = false;
     showNotification('Failed to generate evaluation', 'error');
   }
 }
 
-
-    
 
     function openEmailForInterview(token) {
   const interview = window.currentLoadedInterviews.find(i => i.token === token);
@@ -2547,45 +2633,96 @@ async function generateEvaluation(recordingId, questionText, transcription) {
   }
 });
 
-    
     document.getElementById('interview-job-select').addEventListener('change', function() {
-      if (!this.value) {
+    console.log('🔵 Job selection changed');
+    
+    if (!this.value || this.value === 'Select a job role...') {
+        console.log('❌ No job selected');
         document.getElementById('interview-preview').classList.add('hidden');
         return;
-      }
-
-      const selected = this.options[this.selectedIndex];
-      const job = JSON.parse(selected.dataset.job);
-      currentJobData = job;
-
-      document.getElementById('preview-job-title').textContent = job.title;
-      document.getElementById('interview-preview').classList.remove('hidden');
-
-      const introQuestion = job.questions?.find(q => q.order === 0);
-      if (introQuestion && introQuestion.videoUrl) {
-        const embedUrl = convertToEmbedUrl(introQuestion.videoUrl);
-        document.getElementById('preview-intro-video').src = embedUrl || introQuestion.videoUrl;
-      }
-
-      const questionsList = document.getElementById('preview-questions-list');
-      questionsList.innerHTML = '';
-      
-      const regularQuestions = job.questions?.filter(q => q.order > 0).sort((a, b) => a.order - b.order) || [];
-      
-      regularQuestions.forEach((q, idx) => {
-        const div = document.createElement('div');
-        div.className = 'preview-question-item';
-        div.innerHTML = `
-          <div style="font-weight: 600; color: var(--primary); margin-bottom: 8px;">Question ${idx + 1}</div>
-          <div style="margin-bottom: 8px;">${escapeHtml(q.text)}</div>
-          <div style="font-size: 12px; color: var(--gray-600);">
-            ⏱️ Prep: ${q.prepSeconds}s | Answer: ${q.answerSeconds}s
-            ${q.videoUrl ? ' | 🔹 Video included' : ''}
-          </div>
-        `;
-        questionsList.appendChild(div);
-      });
-    });
+    }
+    
+    const selected = this.options[this.selectedIndex];
+    
+    try {
+        const job = JSON.parse(selected.dataset.job);
+        
+        
+        currentJobData = job;
+        
+        const previewSection = document.getElementById('interview-preview');
+        previewSection.classList.remove('hidden');
+        
+        document.getElementById('preview-job-title').textContent = job.title;
+        
+        // Handle introduction video - USE questionOrder
+        const introQuestion = job.questions?.find(q => q.questionOrder === 0);
+        
+        
+        const videoFrame = document.getElementById('preview-intro-video');
+        
+        if (introQuestion && introQuestion.videoUrl) {
+            const embedUrl = convertToEmbedUrl(introQuestion.videoUrl);
+            videoFrame.src = embedUrl || introQuestion.videoUrl;
+            videoFrame.style.display = 'block';
+           
+        } else {
+            videoFrame.style.display = 'none';
+            videoFrame.src = 'about:blank';
+            
+        }
+        
+        const questionsList = document.getElementById('preview-questions-list');
+        questionsList.innerHTML = '';
+        
+        // Filter and sort by questionOrder - NOT order
+        const regularQuestions = job.questions
+            ?.filter(q => q.questionOrder !== 0)
+            .sort((a, b) => a.questionOrder - b.questionOrder) || [];
+        
+        
+        
+        // Debug logging
+        job.questions?.forEach((q, idx) => {
+            console.log(`Question ${idx}:`, {
+                text: q.text,
+                questionOrder: q.questionOrder,
+                videoUrl: q.videoUrl ? 'Yes' : 'No',
+                prepSeconds: q.prepSeconds,
+                answerSeconds: q.answerSeconds
+            });
+        });
+        
+        if (regularQuestions.length === 0) {
+            questionsList.innerHTML = '<div style="color: var(--gray-600); padding: 20px; text-align: center;">No interview questions added yet</div>';
+        } else {
+            let questionNumber = 1;
+            
+            regularQuestions.forEach((q) => {
+                console.log(`➕ Adding question ${questionNumber}:`, q.text);
+                
+                const div = document.createElement('div');
+                div.className = 'preview-question-item';
+                div.innerHTML = `
+                    <div style="font-weight: 600; color: var(--primary); margin-bottom: 8px;">Question ${questionNumber}</div>
+                    <div style="margin-bottom: 8px;">${escapeHtml(q.text)}</div>
+                    <div style="font-size: 12px; color: var(--gray-600);">
+                        ⏱ Prep: ${q.prepSeconds}s | Answer: ${q.answerSeconds}s
+                        ${q.videoUrl ? ' | 🎥 Video included' : ''}
+                    </div>
+                `;
+                questionsList.appendChild(div);
+                questionNumber++;
+            });
+            
+            
+        }
+    } catch (error) {
+        console.error('❌ Error parsing job data:', error);
+        showNotification('Error loading job preview', 'error');
+        document.getElementById('interview-preview').classList.add('hidden');
+    }
+});
 
     
     document.getElementById('generate-link-btn').addEventListener('click', async function() {
@@ -2601,6 +2738,11 @@ async function generateEvaluation(recordingId, questionText, transcription) {
     showNotification('Please enter candidate name and email', 'error');
     return;
   }
+
+  if (!currentJobData.questions || currentJobData.questions.length === 0) {
+    showNotification('Selected job role has no questions', 'error');
+    return;
+}
 
   let link; // Declare link variable here
   let interview; // Declare interview variable here
@@ -2638,6 +2780,8 @@ async function generateEvaluation(recordingId, questionText, transcription) {
           recordings: [],
           resume: null
         };
+        showNotification('Interview created successfully');
+
       } else {
         throw new Error('API request failed');
       }
@@ -2647,6 +2791,7 @@ async function generateEvaluation(recordingId, questionText, transcription) {
     }
   } catch (error) {
     console.log('Using demo link (API not available)');
+    showNotification('Failed to create an Interview An active interview already exists for this candidate.', 'error');
     
     // Demo fallback
     const token = 'demo_' + Math.random().toString(36).substr(2, 9);
@@ -2675,7 +2820,7 @@ async function generateEvaluation(recordingId, questionText, transcription) {
 
   document.getElementById('generated-link').value = link;
   document.getElementById('generated-link-section').classList.remove('hidden');
-  showNotification('Interview created successfully');
+  // showNotification('Interview created successfully');
 
   // Add to current loaded interviews
   if (interview) {
@@ -2698,17 +2843,24 @@ async function generateEvaluation(recordingId, questionText, transcription) {
     });
 
     document.getElementById('send-email-btn').addEventListener('click', function() {
-      document.getElementById('email-link').value = currentInterviewLink;
-      showSection('email-page');
-      document.getElementById('nav-email').classList.add('active');
+        // Get the candidate's details from the Create Interview form
+        const candidateName = document.getElementById('interview-candidate-name').value;
+        const candidateEmail = document.getElementById('interview-candidate-email').value;
+
+        // Populate the fields on the Send Email page
+        document.getElementById('email-name').value = candidateName;
+        document.getElementById('email-email').value = candidateEmail;
+        document.getElementById('email-link').value = currentInterviewLink;
+
+        // Switch to the Send Email page
+        showSection('email-page');
+        
+        // Optional: Also highlight the 'Send Email' item in the navigation
+        document.getElementById('nav-email').classList.add('active');
     });
 
-    document.getElementById('bulk-email-btn').addEventListener('click', function() {
-      document.getElementById('email-link').value = currentInterviewLink;
-      document.getElementById('bulk-email-section').classList.remove('hidden');
-      showSection('email-page');
-      document.getElementById('nav-email').classList.add('active');
-    });
+
+  
 
     document.getElementById('send-single-email-btn').addEventListener('click', function() {
       const name = document.getElementById('email-name').value.trim();
@@ -2756,22 +2908,22 @@ async function generateEvaluation(recordingId, questionText, transcription) {
       document.getElementById('email-email').value = '';
     });
 
-    document.getElementById('add-to-bulk-btn').addEventListener('click', function() {
-      const name = document.getElementById('bulk-name').value.trim();
-      const email = document.getElementById('bulk-email').value.trim();
+    // document.getElementById('add-to-bulk-btn').addEventListener('click', function() {
+    //   const name = document.getElementById('bulk-name').value.trim();
+    //   const email = document.getElementById('bulk-email').value.trim();
 
-      if (!name || !email) {
-        showNotification('Enter both name and email', 'error');
-        return;
-      }
+    //   if (!name || !email) {
+    //     showNotification('Enter both name and email', 'error');
+    //     return;
+    //   }
 
-      bulkEmailList.push({ name, email });
-      renderBulkList();
+    //   bulkEmailList.push({ name, email });
+    //   renderBulkList();
       
-      document.getElementById('bulk-name').value = '';
-      document.getElementById('bulk-email').value = '';
-      showNotification('Added to bulk list');
-    });
+    //   document.getElementById('bulk-name').value = '';
+    //   document.getElementById('bulk-email').value = '';
+    //   showNotification('Added to bulk list');
+    // });
 
     function renderBulkList() {
       const container = document.getElementById('bulk-list');
@@ -2792,53 +2944,6 @@ async function generateEvaluation(recordingId, questionText, transcription) {
       bulkEmailList.splice(index, 1);
       renderBulkList();
     }
-
-    document.getElementById('send-bulk-btn').addEventListener('click', function() {
-      if (bulkEmailList.length === 0) {
-        showNotification('Add candidates to the list first', 'error');
-        return;
-      }
-
-      const link = document.getElementById('email-link').value.trim();
-      if (!link) {
-        showNotification('Interview link is required', 'error');
-        return;
-      }
-
-      const sampleEmail = generateEmailTemplate(bulkEmailList[0].name, link);
-      
-      showEmailPreview(sampleEmail, async () => {
-        showNotification(`Sending ${bulkEmailList.length} emails...`);
-        
-        let successCount = 0;
-        for (const item of bulkEmailList) {
-          try {
-            const emailHtml = generateEmailTemplate(item.name, link);
-            const token = localStorage.getItem('auth_token');
-            const response = await fetch('/api/email/send-email', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-              },
-              body: JSON.stringify({
-                to: item.email,
-                subject: `Interview Invitation - ${item.name}`,
-                html: emailHtml
-              })
-            });
-
-            if (response.ok) successCount++;
-          } catch (error) {
-            console.error(`Failed to send to ${item.email}:`, error);
-          }
-        }
-
-        showNotification(`Successfully sent ${successCount}/${bulkEmailList.length} emails`);
-        bulkEmailList = [];
-        renderBulkList();
-      });
-    });
 
     document.getElementById('send-generic-btn').addEventListener('click', function() {
       const name = document.getElementById('generic-name').value.trim();
@@ -3026,6 +3131,133 @@ function debounce(fn, wait) {
     t = setTimeout(() => fn.apply(this, args), wait);
   };
 }
+
+
+// This array will hold the candidates you add to the list.
+let bulkCandidatesList = [];
+
+// --- CORE FUNCTIONS ---
+
+/**
+ * Renders the list of candidates in the UI.
+ */
+function renderBulkList() {
+    const container = document.getElementById('bulk-candidates-container');
+    if (!container) return;
+    
+    container.innerHTML = ''; // Clear the current list
+
+    if (bulkCandidatesList.length === 0) {
+        container.innerHTML = '<p style="text-align: center; color: #6b7280; padding: 20px 0;">No candidates have been added yet.</p>';
+        return;
+    }
+
+    bulkCandidatesList.forEach((candidate, index) => {
+        const item = document.createElement('div');
+        item.className = 'bulk-item';
+        item.innerHTML = `
+            <div class="bulk-item-info">
+                <strong>${escapeHtml(candidate.name)}</strong>
+                <span>${escapeHtml(candidate.email)}</span>
+            </div>
+            <button class="btn btn-remove btn-sm" onclick="removeCandidateFromList(${index})">Remove</button>
+        `;
+        container.appendChild(item);
+    });
+}
+
+/**
+ * Adds a new candidate to the bulk list.
+ */
+function addCandidateToList() {
+    const nameInput = document.getElementById('bulk-candidate-name');
+    const emailInput = document.getElementById('bulk-candidate-email');
+    const name = nameInput.value.trim();
+    const email = emailInput.value.trim().toLowerCase();
+
+    if (!name || !email) {
+        showNotification('Please enter both name and email.', 'error');
+        return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showNotification('Please enter a valid email address.', 'error');
+        return;
+    }
+
+    bulkCandidatesList.push({ name, email });
+    nameInput.value = '';
+    emailInput.value = '';
+    nameInput.focus(); // Set focus back to the name field for quick entry
+    renderBulkList();
+}
+
+/**
+ * Removes a candidate from the list by their index.
+ * This needs to be a global function so the 'onclick' can find it.
+ */
+window.removeCandidateFromList = function(index) {
+    bulkCandidatesList.splice(index, 1);
+    renderBulkList();
+}
+
+/**
+ * Sends the bulk create and invite request to the API.
+ */
+async function handleBulkCreateAndInvite() {
+    const jobId = document.getElementById('interview-job-select').value;
+    if (!jobId) {
+        showNotification('Please select a job role first.', 'error');
+        return;
+    }
+    if (bulkCandidatesList.length === 0) {
+        showNotification('Please add at least one candidate to the list.', 'error');
+        return;
+    }
+
+    const authToken = localStorage.getItem('auth_token');
+    showNotification(`Processing ${bulkCandidatesList.length} invitations... This may take a moment.`, 'success');
+
+    try {
+        const payload = {
+            action: 'bulkCreateAndSend',
+            data: {
+                jobId: parseInt(jobId),
+                interviews: bulkCandidatesList.map(c => ({ candidateName: c.name, candidateEmail: c.email }))
+            }
+        };
+
+        const response = await fetch('/api/interviews/bulk', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+            body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Failed to process the bulk request.');
+        
+        showNotification(`${result.createdCount} interviews were created and invites sent!`, 'success');
+        
+        // Clear the list and re-render
+        bulkCandidatesList = [];
+        renderBulkList();
+
+    } catch (error) {
+        console.error('Bulk create error:', error);
+        showNotification(`Error: ${error.message}`, 'error');
+    }
+}
+
+
+// --- EVENT LISTENERS ---
+// Make sure to add these listeners after the DOM is fully loaded.
+window.addEventListener('DOMContentLoaded', (event) => {
+    document.getElementById('add-to-bulk-list-btn').addEventListener('click', addCandidateToList);
+    document.getElementById('send-bulk-invites-btn').addEventListener('click', handleBulkCreateAndInvite);
+    
+    // Initial render to show the "empty" message.
+    renderBulkList();
+});
+
 
     // Set up filter event listeners after page load
     // idempotent initializer: safe to run multiple times

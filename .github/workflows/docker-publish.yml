@@ -1,0 +1,52 @@
+name: Build and Push Docker Image
+
+on:
+  push:
+    # This workflow now triggers on pushes to the 'deploy-setup' branch
+    branches: [ "deploy-setup" ]
+
+env:
+  # The name of the Docker image you're building
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  build-and-push:
+    # Use the latest version of Ubuntu as the runner
+    runs-on: ubuntu-latest
+    # Grant permissions for the workflow to write to the container registry
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      # Step 1: Check out the code from your repository
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      # Step 2: Log in to the GitHub Container Registry (GHCR)
+      - name: Log in to GHCR
+        uses: docker/login-action@v2
+        with:
+          registry: ghcr.io
+          # GITHUB_TOKEN is a special secret automatically provided by GitHub
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Step 3: Extract metadata (like tags) for the Docker image
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v4
+        with:
+          images: ghcr.io/${{ env.IMAGE_NAME }}
+
+      # Step 4: Build the Docker image and push it to GHCR
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v4
+        with:
+          context: .
+          # Push the image to the registry
+          push: true
+          # Use the tags generated in the metadata step
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
