@@ -37,7 +37,7 @@ jobs:
             sudo docker pull ghcr.io/manveen07/caprae-capital-interview-pro:latest
             
             # Run the new container using sudo and pass your environment variables
-            # IMPORTANT: Replace these placeholders with your actual secrets
+            # IMPORTANT: Ensure you have created secrets in GitHub for all your app's variables
             sudo docker run -d --name caprae-app --restart always -p 3000:3000 \
               -e DATABASE_URL='${{ secrets.DATABASE_URL }}' \
               -e JWT_SECRET='${{ secrets.JWT_SECRET }}' \
