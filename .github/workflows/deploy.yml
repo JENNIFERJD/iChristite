@@ -1,13 +1,78 @@
-- name: Check required secrets
-  run: |
-    set -e
-    test -n "${{ secrets.SERVER_HOST }}" || { echo "SERVER_HOST missing"; exit 1; }
-    test -n "${{ secrets.SERVER_USER }}" || { echo "SERVER_USER missing"; exit 1; }
-    test -n "${{ secrets.SERVER_PASSWORD }}" || { echo "SERVER_PASSWORD missing"; exit 1; }
-    test -n "${{ secrets.GHCR_PAT }}" || echo "WARNING: GHCR_PAT not set (if image is private, pull will fail)"
+name: Deploy to Server
 
-    # App envs - warn (app may crash if not set)
-    test -n "${{ secrets.DATABASE_URL }}" || echo "WARNING: DATABASE_URL not set (app may crash)"
-    test -n "${{ secrets.JWT_SECRET }}" || echo "WARNING: JWT_SECRET not set (app may crash)"
-    test -n "${{ secrets.SENDGRID_API_KEY }}" || echo "WARNING: SENDGRID_API_KEY not set (app may crash)"
+on:
+  workflow_run:
+    # This workflow runs only after the "Build and Push Docker Image" workflow succeeds
+    workflows: ["Build and Push Docker Image"]
+    types: [completed]
 
+jobs:
+  deploy:
+    # This condition ensures the deployment only happens on a successful build
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check for required deployment secrets
+        run: |
+          set -e
+          test -n "${{ secrets.SERVER_HOST }}" || { echo "SERVER_HOST secret is missing"; exit 1; }
+          test -n "${{ secrets.SERVER_USER }}" || { echo "SERVER_USER secret is missing"; exit 1; }
+          test -n "${{ secrets.SERVER_PASSWORD }}" || { echo "SERVER_PASSWORD secret is missing"; exit 1; }
+          test -n "${{ secrets.GHCR_PAT }}" || { echo "GHCR_PAT secret is missing"; exit 1; }
+
+      - name: Deploy to server via SSH
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          password: ${{ secrets.SERVER_PASSWORD }}
+          port: ${{ secrets.SERVER_PORT || 22 }} # Defaults to port 22 if not set
+          script: |
+            set -euo pipefail # This makes the script safer and exits on any error
+
+            # --- 1. Define Variables ---
+            APP_DIR="/home/${{ secrets.SERVER_USER }}/caprae-app"
+            ENV_FILE="${APP_DIR}/.env"
+
+            # --- 2. Prepare Server Directory ---
+            mkdir -p "$APP_DIR"
+
+            # --- 3. Create the .env File on the Server ---
+            # This securely writes all your GitHub secrets into a .env file on the server.
+            cat > "$ENV_FILE" <<EOF
+NODE_ENV=production
+PORT=3000
+DATABASE_URL=${{ secrets.DATABASE_URL }}
+JWT_SECRET=${{ secrets.JWT_SECRET }}
+CORS_ORIGIN=${{ secrets.CORS_ORIGIN }}
+FRONTEND_URL=${{ secrets.FRONTEND_URL }}
+EMAIL_SERVICE=${{ secrets.EMAIL_SERVICE }}
+EMAIL_USER=${{ secrets.EMAIL_USER }}
+EMAIL_PASS=${{ secrets.EMAIL_PASS }}
+SENDGRID_API_KEY=${{ secrets.SENDGRID_API_KEY }}
+CLIENT_ID=${{ secrets.CLIENT_ID }}
+CLIENT_SECRET=${{ secrets.CLIENT_SECRET }}
+REFRESH_TOKEN=${{ secrets.REFRESH_TOKEN }}
+EOF
+
+            # --- 4. Log in to GitHub Container Registry ---
+            echo "${{ secrets.GHCR_PAT }}" | sudo docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+            # --- 5. Pull the Latest Docker Image ---
+            sudo docker pull ghcr.io/${{ github.repository }}:latest
+
+            # --- 6. Stop and Remove the Old Container ---
+            sudo docker stop caprae-app || true
+            sudo docker rm caprae-app || true
+
+            # --- 7. Run the New Container ---
+            # The --env-file flag tells Docker to load all variables from our new .env file.
+            sudo docker run -d --name caprae-app --restart always -p 3000:3000 \
+              --env-file "$ENV_FILE" \
+              ghcr.io/${{ github.repository }}:latest
+
+            # --- 8. Clean Up Old Images ---
+            sudo docker image prune -f
+
+            echo "Deployment to $(hostname) finished successfully."
