@@ -2945,53 +2945,6 @@ async function generateEvaluation(recordingId, questionText, transcription) {
       renderBulkList();
     }
 
-    // document.getElementById('send-bulk-btn').addEventListener('click', function() {
-    //   if (bulkEmailList.length === 0) {
-    //     showNotification('Add candidates to the list first', 'error');
-    //     return;
-    //   }
-
-    //   const link = document.getElementById('email-link').value.trim();
-    //   if (!link) {
-    //     showNotification('Interview link is required', 'error');
-    //     return;
-    //   }
-
-    //   const sampleEmail = generateEmailTemplate(bulkEmailList[0].name, link);
-      
-    //   showEmailPreview(sampleEmail, async () => {
-    //     showNotification(`Sending ${bulkEmailList.length} emails...`);
-        
-    //     let successCount = 0;
-    //     for (const item of bulkEmailList) {
-    //       try {
-    //         const emailHtml = generateEmailTemplate(item.name, link);
-    //         const token = localStorage.getItem('auth_token');
-    //         const response = await fetch('/api/email/send-email', {
-    //           method: 'POST',
-    //           headers: {
-    //             'Content-Type': 'application/json',
-    //             'Authorization': `Bearer ${token}`
-    //           },
-    //           body: JSON.stringify({
-    //             to: item.email,
-    //             subject: `Interview Invitation - ${item.name}`,
-    //             html: emailHtml
-    //           })
-    //         });
-
-    //         if (response.ok) successCount++;
-    //       } catch (error) {
-    //         console.error(`Failed to send to ${item.email}:`, error);
-    //       }
-    //     }
-
-    //     showNotification(`Successfully sent ${successCount}/${bulkEmailList.length} emails`);
-    //     bulkEmailList = [];
-    //     renderBulkList();
-    //   });
-    // });
-
     document.getElementById('send-generic-btn').addEventListener('click', function() {
       const name = document.getElementById('generic-name').value.trim();
       const email = document.getElementById('generic-email').value.trim();

@@ -7,7 +7,6 @@
     "start": "node src/index.js",
     "dev": "node src/index.js",
     "seed": "node prisma/seed.js",
-    "postinstall": "npx prisma generate",
     "render-predeploy:sql": "npx prisma migrate deploy && node prisma/seed.js || true"
   },
   "dependencies": {

@@ -1,42 +1,28 @@
-# ---- Base Stage ----
-# Use a specific Node.js version for reproducibility
-FROM node:18-alpine AS base
+# Use a specific, stable version of Node.js on a lean OS
+FROM node:18-alpine
 
-# Set the working directory
+# Set the working directory inside the container
 WORKDIR /usr/src/app
 
-# Copy package.json and package-lock.json
+# Copy the package manifests
 COPY package*.json ./
 
-# ---- Dependencies Stage ----
-# Install production dependencies only
-FROM base AS dependencies
-RUN npm ci --omit=dev
-
-# ---- Build Stage ----
-# If you have a build step (e.g., for a frontend), you would do it here.
-# For a simple Node.js backend, you might not need this.
-
-# ---- Production Stage ----
-# Use a lean, secure base image for the final image
-FROM node:18-alpine AS production
-
-WORKDIR /usr/src/app
-
-# Copy the production dependencies from the 'dependencies' stage
-COPY --from=dependencies /usr/src/app/node_modules ./node_modules
+# 1. Install ALL dependencies (including dev) to make the Prisma CLI available
+RUN npm ci
 
 # Copy the rest of your application code
 COPY . .
 
-# Set a non-root user for better security
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
-USER appuser
+# 2. Now that Prisma is installed, run the generate command
+# This reads your schema.prisma file and creates the client
+RUN npx prisma generate
+
+# 3. Clean up by removing the development dependencies
+RUN npm prune --production
 
 # Expose the port your application will run on
-# Make sure your app listens on this port OR process.env.PORT
 EXPOSE 8080
 
-# Define the command to run your application
-# IMPORTANT: Update "server.js" to your actual entry file (e.g., "src/index.js")
+# Define the command to start your application
+# Ensure 'src/index.js' is your correct entry point file
 CMD [ "node", "src/index.js" ]
