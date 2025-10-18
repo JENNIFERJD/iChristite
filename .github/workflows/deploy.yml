@@ -1,59 +1,13 @@
-name: Deploy to Server
+- name: Check required secrets
+  run: |
+    set -e
+    test -n "${{ secrets.SERVER_HOST }}" || { echo "SERVER_HOST missing"; exit 1; }
+    test -n "${{ secrets.SERVER_USER }}" || { echo "SERVER_USER missing"; exit 1; }
+    test -n "${{ secrets.SERVER_PASSWORD }}" || { echo "SERVER_PASSWORD missing"; exit 1; }
+    test -n "${{ secrets.GHCR_PAT }}" || echo "WARNING: GHCR_PAT not set (if image is private, pull will fail)"
 
-on:
-  workflow_run:
-    workflows: ["Build and Push Docker Image"]
-    types: [completed]
+    # App envs - warn (app may crash if not set)
+    test -n "${{ secrets.DATABASE_URL }}" || echo "WARNING: DATABASE_URL not set (app may crash)"
+    test -n "${{ secrets.JWT_SECRET }}" || echo "WARNING: JWT_SECRET not set (app may crash)"
+    test -n "${{ secrets.SENDGRID_API_KEY }}" || echo "WARNING: SENDGRID_API_KEY not set (app may crash)"
 
-jobs:
-  deploy:
-    # only run when the previous workflow finished successfully
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Deploy to server via SSH (pull from GHCR)
-        uses: appleboy/ssh-action@master
-        with:
-          host: ${{ secrets.SERVER_HOST }}
-          username: ${{ secrets.SERVER_USER }}
-          # Use either password OR key. Comment out the unused one.
-          password: ${{ secrets.SERVER_PASSWORD }}
-          # key: ${{ secrets.SSH_PRIVATE_KEY }}   # alternative: store private key in this secret
-          port: ${{ secrets.SERVER_PORT }}       # optional; leave empty for 22
-          script: |
-            set -e
-
-            # Ensure docker is installed & running
-            if ! command -v docker >/dev/null 2>&1; then
-              echo "Installing docker..."
-              sudo apt-get update
-              sudo apt-get install -y docker.io
-              sudo systemctl enable --now docker
-            else
-              sudo systemctl enable --now docker || true
-            fi
-
-            # Login to GHCR using the PAT stored in secrets (expanded on the runner)
-            echo "${{ secrets.GHCR_PAT }}" | sudo docker login ghcr.io -u ${{ github.actor }} --password-stdin
-
-            # Pull the image (change tag if you tag differently)
-            sudo docker pull ghcr.io/${{ github.repository }}:latest
-
-            # Stop & remove existing container (if exists)
-            sudo docker stop caprae-app || true
-            sudo docker rm caprae-app || true
-
-            # Run new container (adjust envs/ports as needed)
-            sudo docker run -d --name caprae-app --restart always -p 3000:3000 \
-              -e DATABASE_URL="${{ secrets.DATABASE_URL }}" \
-              -e JWT_SECRET="${{ secrets.JWT_SECRET }}" \
-              -e SENDGRID_API_KEY="${{ secrets.SENDGRID_API_KEY }}" \
-              -e EMAIL_SERVICE="sendgrid" \
-              -e CORS_ORIGIN="*" \
-              ghcr.io/${{ github.repository }}:latest
-
-            # Cleanup dangling images
-            sudo docker image prune -f || true
-
-            echo "Deployment finished on $(hostname)"
