@@ -37,9 +37,13 @@ jobs:
             sudo docker pull ghcr.io/manveen07/caprae-capital-interview-pro:latest
             
             # Run the new container using sudo and pass your environment variables
-            sudo docker run -d --name caprae-app --restart always -p 8080:8080 \
-              -e DATABASE_URL= ${{ secrets.PROD_DATABASE_URL }} \
-              -e EMAIL_SERVICE='gmail' \
+            # IMPORTANT: Replace these placeholders with your actual secrets
+            sudo docker run -d --name caprae-app --restart always -p 3000:3000 \
+              -e DATABASE_URL='${{ secrets.DATABASE_URL }}' \
+              -e JWT_SECRET='${{ secrets.JWT_SECRET }}' \
+              -e SENDGRID_API_KEY='${{ secrets.SENDGRID_API_KEY }}' \
+              -e EMAIL_SERVICE='sendgrid' \
+              -e CORS_ORIGIN='*' \
               ghcr.io/manveen07/caprae-capital-interview-pro:latest
               
             # Clean up old, unused Docker images using sudo
