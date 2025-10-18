@@ -62,6 +62,6 @@ Based on your provided image, the project is organized as follows:
 
 2.  **Open the application in your browser**
     *   To access the **Admin Portal**, open the `index.html` file in your browser.
-    *   To access the **Candidate Portal**, open the `temp.html` file. Note that this page typically requires a unique interview token in the URL to function correctly (e.g., `file:///path/to/project/temp.html?token=your_generated_token`).
+    *   To access the **Candidate Portal**, open the `candidate.html` file. Note that this page typically requires a unique interview token in the URL to function correctly (e.g., `file:///path/to/project/candidate.html?token=your_generated_token`).
 
 ---
