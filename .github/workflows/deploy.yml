@@ -19,29 +19,29 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           password: ${{ secrets.SERVER_PASSWORD }}
           script: |
-            # Ensure Docker is installed (this command is safe to run multiple times)
+            # Ensure Docker is installed (this is safe to run multiple times)
             if ! [ -x "$(command -v docker)" ]; then
               echo 'Docker is not installed. Installing...'
               sudo apt-get update
               sudo apt-get install -y docker.io
             fi
             
-            # Log in to the GitHub Container Registry
-            echo ${{ secrets.GHCR_PAT }} | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            # Log in to the GitHub Container Registry using sudo
+            echo ${{ secrets.GHCR_PAT }} | sudo docker login ghcr.io -u ${{ github.actor }} --password-stdin
             
-            # Stop and remove the old container if it exists, ignoring errors if it doesn't
-            docker stop caprae-app || true
-            docker rm caprae-app || true
+            # Stop and remove the old container if it exists, using sudo
+            sudo docker stop caprae-app || true
+            sudo docker rm caprae-app || true
             
-            # Pull the latest version of your Docker image
-            docker pull ghcr.io/manveen07/caprae-capital-interview-pro:latest
+            # Pull the latest version of your Docker image using sudo
+            sudo docker pull ghcr.io/manveen07/caprae-capital-interview-pro:latest
             
-            # Run the new container with environment variables
-            docker run -d --name caprae-app --restart always -p 3000:3000 \
-              -e DATABASE_URL='your_database_url_here' \
-              -e EMAIL_SERVICE='sendgrid' \
-              -e SENDGRID_API_KEY='your_sendgrid_key_here' \
+            # Run the new container using sudo and pass your environment variables
+            sudo docker run -d --name caprae-app --restart always -p 8080:8080 \
+              -e DATABASE_URL= ${{ secrets.PROD_DATABASE_URL }} \
+              -e EMAIL_SERVICE='gmail' \
               ghcr.io/manveen07/caprae-capital-interview-pro:latest
               
-            # Clean up old, unused Docker images to save space
-            docker image prune -f
+            # Clean up old, unused Docker images using sudo
+            sudo docker image prune -f
+
