@@ -21,7 +21,7 @@ RUN npx prisma generate
 RUN npm prune --production
 
 # Expose the port your application will run on
-EXPOSE 8080
+EXPOSE 3000
 
 # Define the command to start your application
 # Ensure 'src/index.js' is your correct entry point file
