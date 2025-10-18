@@ -2,50 +2,58 @@ name: Deploy to Server
 
 on:
   workflow_run:
-    # This triggers ONLY after the 'Build and Push Docker Image' workflow completes successfully
     workflows: ["Build and Push Docker Image"]
-    types:
-      - completed
+    types: [completed]
 
 jobs:
   deploy:
+    # only run when the previous workflow finished successfully
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
 
     steps:
-      - name: Deploy to Server via SSH
+      - name: Deploy to server via SSH (pull from GHCR)
         uses: appleboy/ssh-action@master
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
+          # Use either password OR key. Comment out the unused one.
           password: ${{ secrets.SERVER_PASSWORD }}
+          # key: ${{ secrets.SSH_PRIVATE_KEY }}   # alternative: store private key in this secret
+          port: ${{ secrets.SERVER_PORT }}       # optional; leave empty for 22
           script: |
-            # Ensure Docker is installed (this is safe to run multiple times)
-            if ! [ -x "$(command -v docker)" ]; then
-              echo 'Docker is not installed. Installing...'
+            set -e
+
+            # Ensure docker is installed & running
+            if ! command -v docker >/dev/null 2>&1; then
+              echo "Installing docker..."
               sudo apt-get update
               sudo apt-get install -y docker.io
+              sudo systemctl enable --now docker
+            else
+              sudo systemctl enable --now docker || true
             fi
-            
-            # Log in to the GitHub Container Registry using sudo
-            echo ${{ secrets.GHCR_PAT }} | sudo docker login ghcr.io -u ${{ github.actor }} --password-stdin
-            
-            # Stop and remove the old container if it exists, using sudo
+
+            # Login to GHCR using the PAT stored in secrets (expanded on the runner)
+            echo "${{ secrets.GHCR_PAT }}" | sudo docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+            # Pull the image (change tag if you tag differently)
+            sudo docker pull ghcr.io/${{ github.repository }}:latest
+
+            # Stop & remove existing container (if exists)
             sudo docker stop caprae-app || true
             sudo docker rm caprae-app || true
-            
-            # Pull the latest version of your Docker image using sudo
-            sudo docker pull ghcr.io/manveen07/caprae-capital-interview-pro:latest
-            
-            # Run the new container using sudo and pass your environment variables
-            # IMPORTANT: Ensure you have created secrets in GitHub for all your app's variables
-            sudo docker run -d --name caprae-app --restart always -p 3000:3000 \
-              -e DATABASE_URL='${{ secrets.DATABASE_URL }}' \
-              -e JWT_SECRET='${{ secrets.JWT_SECRET }}' \
-              -e SENDGRID_API_KEY='${{ secrets.SENDGRID_API_KEY }}' \
-              -e EMAIL_SERVICE='sendgrid' \
-              -e CORS_ORIGIN='*' \
-              ghcr.io/manveen07/caprae-capital-interview-pro:latest
-              
-            # Clean up old, unused Docker images using sudo
-            sudo docker image prune -f
 
+            # Run new container (adjust envs/ports as needed)
+            sudo docker run -d --name caprae-app --restart always -p 3000:3000 \
+              -e DATABASE_URL="${{ secrets.DATABASE_URL }}" \
+              -e JWT_SECRET="${{ secrets.JWT_SECRET }}" \
+              -e SENDGRID_API_KEY="${{ secrets.SENDGRID_API_KEY }}" \
+              -e EMAIL_SERVICE="sendgrid" \
+              -e CORS_ORIGIN="*" \
+              ghcr.io/${{ github.repository }}:latest
+
+            # Cleanup dangling images
+            sudo docker image prune -f || true
+
+            echo "Deployment finished on $(hostname)"
