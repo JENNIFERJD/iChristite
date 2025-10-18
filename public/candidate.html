@@ -647,6 +647,23 @@
       else alert(message);
     }
 
+    const handleBeforeUnload = (event) => {
+  // Recommended practice to trigger the confirmation prompt
+  event.preventDefault();
+  
+  // Required for legacy browser support
+  event.returnValue = true;
+
+  // Perform cleanup actions
+  stopCurrentStream();
+  stopCameraAudioCheck();
+  
+  // The browser will show its own generic message.
+  // Returning a string is a legacy practice.
+  return true;
+};
+
+
     async function loadInterviewData(token) {
       if (!token) return null;
       try {
@@ -1006,6 +1023,7 @@
         showSection('question');
         updateQuestionDisplay();
       } else {
+        window.removeEventListener('beforeunload', handleBeforeUnload);
         markInterviewCompleted();
         showSection('thankyou');
       }
@@ -1098,7 +1116,10 @@
       document.getElementById('start-btn').addEventListener('click', () => {
         showSection('question');
         updateQuestionDisplay();
+        // Add the warning when the interview begins
+        window.addEventListener('beforeunload', handleBeforeUnload);
       });
+
       document.getElementById('record-answer-btn').addEventListener('click', () => showSection('recording'));
       document.getElementById('start-recording-btn').addEventListener('click', startRecording);
       document.getElementById('stop-recording-btn').addEventListener('click', stopRecording);
@@ -1106,10 +1127,7 @@
       document.getElementById('submit-recording-btn').addEventListener('click', submitRecording);
     });
 
-    window.addEventListener('beforeunload', () => {
-      stopCurrentStream();
-      stopCameraAudioCheck();
-    });
+    
 
     initializeInterview();
   </script>
