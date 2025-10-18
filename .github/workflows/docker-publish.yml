@@ -2,12 +2,8 @@ name: Build and Push Docker Image
 
 on:
   push:
-    # This workflow now correctly triggers on pushes to the 'main' branch
+    # This workflow correctly triggers on pushes to the 'main' branch
     branches: [ "main" ]
-
-env:
-  # The name of the Docker image you're building
-  IMAGE_NAME: ${{ github.repository }}
 
 jobs:
   build-and-push:
@@ -20,6 +16,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v3
 
+      # New Step: Convert repository name to lowercase
+      - name: Set lower-case repository name
+        id: repo_name
+        run: echo "name=${{ github.repository | tolower }}" >> $GITHUB_OUTPUT
+
       - name: Log in to GHCR
         uses: docker/login-action@v2
         with:
@@ -31,13 +32,14 @@ jobs:
         id: meta
         uses: docker/metadata-action@v4
         with:
-          images: ghcr.io/${{ env.IMAGE_NAME }}
+          # Use the new lowercase repository name
+          images: ghcr.io/${{ steps.repo_name.outputs.name }}
 
       - name: Build and push Docker image
         uses: docker/build-push-action@v4
         with:
           context: .
           push: true
-          # This now correctly adds the ':latest' tag every time
-          tags: ${{ steps.meta.outputs.tags }},ghcr.io/${{ env.IMAGE_NAME }}:latest
+          # Use the lowercase name and add the :latest tag
+          tags: ghcr.io/${{ steps.repo_name.outputs.name }}:latest
           labels: ${{ steps.meta.outputs.labels }}
