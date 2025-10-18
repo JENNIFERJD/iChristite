@@ -29,17 +29,12 @@ jobs:
           password: ${{ secrets.SERVER_PASSWORD }}
           port: ${{ secrets.SERVER_PORT || 22 }}
           script: |
-            set -euo pipefail # This makes the script safer and exits on any error
+            set -euo pipefail
 
-            # --- 1. Define Variables ---
             APP_DIR="/home/${{ secrets.SERVER_USER }}/caprae-app"
             ENV_FILE="${APP_DIR}/.env"
-
-            # --- 2. Prepare Server Directory ---
             mkdir -p "$APP_DIR"
 
-            # --- 3. Create the .env File on the Server ---
-            # This securely writes all your GitHub secrets into a .env file on the server.
             cat > "$ENV_FILE" <<EOF
 NODE_ENV=production
 PORT=3000
@@ -59,23 +54,19 @@ GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
 DRIVE_FOLDER_ID=${{ secrets.DRIVE_FOLDER_ID }}
 EOF
 
-            # --- 4. Log in to GitHub Container Registry ---
-            echo "${{ secrets.GHCR_PAT }}" | sudo docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            # Docker commands no longer need sudo
+            echo "${{ secrets.GHCR_PAT }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            docker pull ghcr.io/${{ github.repository }}:latest
 
-            # --- 5. Pull the Latest Docker Image ---
-            sudo docker pull ghcr.io/${{ github.repository }}:latest
+            docker stop caprae-app || true
+            docker rm caprae-app || true
 
-            # --- 6. Stop and Remove the Old Container ---
-            sudo docker stop caprae-app || true
-            sudo docker rm caprae-app || true
-
-            # --- 7. Run the New Container ---
-            # The --env-file flag tells Docker to load all variables from our new .env file.
-            sudo docker run -d --name caprae-app --restart always -p 3000:3000 \
+            docker run -d --name caprae-app --restart always -p 3000:3000 \
               --env-file "$ENV_FILE" \
               ghcr.io/${{ github.repository }}:latest
-
-            # --- 8. Clean Up Old Images ---
-            sudo docker image prune -f
+              
+            docker image prune -f
 
             echo "Deployment to $(hostname) finished successfully."
+
+
