@@ -27,7 +27,7 @@ jobs:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           password: ${{ secrets.SERVER_PASSWORD }}
-          port: ${{ secrets.SERVER_PORT || 22 }} # Defaults to port 22 if not set
+          port: ${{ secrets.SERVER_PORT || 22 }}
           script: |
             set -euo pipefail # This makes the script safer and exits on any error
 
@@ -54,6 +54,9 @@ SENDGRID_API_KEY=${{ secrets.SENDGRID_API_KEY }}
 CLIENT_ID=${{ secrets.CLIENT_ID }}
 CLIENT_SECRET=${{ secrets.CLIENT_SECRET }}
 REFRESH_TOKEN=${{ secrets.REFRESH_TOKEN }}
+DEEPGRAM_API_KEY=${{ secrets.DEEPGRAM_API_KEY }}
+GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
+DRIVE_FOLDER_ID=${{ secrets.DRIVE_FOLDER_ID }}
 EOF
 
             # --- 4. Log in to GitHub Container Registry ---
