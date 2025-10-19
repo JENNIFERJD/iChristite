@@ -2,7 +2,6 @@ name: Build and Push Docker Image
 
 on:
   push:
-    # This workflow correctly triggers on pushes to the 'main' branch
     branches: [ "main" ]
 
 jobs:
@@ -16,10 +15,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v3
 
-      # New Step: Convert repository name to lowercase and set it as an output
+      # Convert repository name to lowercase and set it as an output
       - name: Set lower-case repository name
         id: repo_name
-        run: echo "name=${{ github.repository | tolower }}" >> $GITHUB_OUTPUT
+        run: |
+          # Get the repo name (owner/repo is in GITHUB_REPOSITORY)
+          repo="${GITHUB_REPOSITORY##*/}"
+          # convert to lowercase (POSIX-safe)
+          repo_lower=$(printf "%s" "$repo" | tr '[:upper:]' '[:lower:]')
+          echo "name=$repo_lower" >> "$GITHUB_OUTPUT"
 
       - name: Log in to GHCR
         uses: docker/login-action@v2
@@ -32,7 +36,6 @@ jobs:
         id: meta
         uses: docker/metadata-action@v4
         with:
-          # Use the new lowercase repository name from the previous step
           images: ghcr.io/${{ steps.repo_name.outputs.name }}
 
       - name: Build and push Docker image
@@ -40,7 +43,7 @@ jobs:
         with:
           context: .
           push: true
-          # Use the new lowercase name and also add the :latest tag
           tags: ghcr.io/${{ steps.repo_name.outputs.name }}:latest
           labels: ${{ steps.meta.outputs.labels }}
+
 
