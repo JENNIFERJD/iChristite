@@ -11,20 +11,17 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Check for required deployment secrets
+      - name: Check required secrets
         run: |
           set -e
           test -n "${{ secrets.SERVER_HOST }}" || { echo "SERVER_HOST secret is missing"; exit 1; }
           test -n "${{ secrets.SERVER_USER }}" || { echo "SERVER_USER secret is missing"; exit 1; }
           test -n "${{ secrets.SERVER_PASSWORD }}" || { echo "SERVER_PASSWORD secret is missing"; exit 1; }
           test -n "${{ secrets.GHCR_PAT }}" || { echo "GHCR_PAT secret is missing"; exit 1; }
-          # optional but recommended
-          if [ -z "${{ secrets.DATABASE_URL }}" ]; then echo "WARNING: DATABASE_URL is empty"; fi
 
-      - name: Set lower-case image name
+      - name: Compute lower-case image name
         id: image_name
         run: |
-          # owner/repo
           repo_full="${GITHUB_REPOSITORY}"
           owner="${repo_full%%/*}"
           repo="${repo_full##*/}"
@@ -43,11 +40,14 @@ jobs:
           # port: ${{ secrets.SERVER_PORT }}   # optional
           script: |
             set -euo pipefail
+            IMAGE="${{ steps.image_name.outputs.image }}:latest"
             APP_DIR="/home/${{ secrets.SERVER_USER }}/caprae-app"
             ENV_FILE="${APP_DIR}/.env"
+
+            echo "Deploying image: $IMAGE"
             mkdir -p "$APP_DIR"
 
-            # write .env on remote server (make sure secrets are present in workflow)
+            # create .env on remote (GitHub secrets already expanded by runner)
             cat > "$ENV_FILE" <<'EOF'
 NODE_ENV=production
 PORT=3000
@@ -62,24 +62,48 @@ SENDGRID_API_KEY=${{ secrets.SENDGRID_API_KEY }}
 CLIENT_ID=${{ secrets.CLIENT_ID }}
 CLIENT_SECRET=${{ secrets.CLIENT_SECRET }}
 REFRESH_TOKEN=${{ secrets.REFRESH_TOKEN }}
-DEEPGRAM_API_KEY=${{ secrets.DEEPGRAM_API_KEY }}
+DEEPGRAM_API_KEY=${{ secrets.DEEPGARAM_API_KEY }}
 GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
 DRIVE_FOLDER_ID=${{ secrets.DRIVE_FOLDER_ID }}
 EOF
 
-            # Login to GHCR and pull the image
-            echo "${{ secrets.GHCR_PAT }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-            docker pull ${{ steps.image_name.outputs.image }}:latest
+            # Install docker if not present
+            if ! command -v docker >/dev/null 2>&1; then
+              echo "Docker not found — installing docker.io (deb-based)..."
+              sudo apt-get update
+              sudo apt-get install -y docker.io
+              sudo systemctl enable --now docker
+            fi
 
-            # stop / remove old container if exists
+            # Login to GHCR (must be a PAT with read:packages permission if package is private)
+            echo "${{ secrets.GHCR_PAT }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+            # Try to pull the image
+            echo "Pulling $IMAGE ..."
+            if ! docker pull "$IMAGE"; then
+              echo "ERROR: docker pull failed for $IMAGE"
+              echo "Possible reasons:"
+              echo "  * Build did not push the image (check the Build workflow logs)."
+              echo "  * Image name mismatch (owner/repo must match and be lower-cased)."
+              echo "  * GHCR permissions - GHCR_PAT must have read:packages for private images."
+              # show registry 404 check using curl (helpful diagnostic)
+              echo "Checking manifest endpoint (diagnostic):"
+              if command -v curl >/dev/null 2>&1; then
+                http_code=$(curl -s -o /dev/null -w "%{http_code}" -u "${{ github.actor }}:${{ secrets.GHCR_PAT }}" "https://ghcr.io/v2/${{ github.repository_owner | toLower }}/${{ github.repository ##*/ | toLower }}/manifests/latest" || true)
+                echo "  manifest HTTP status: $http_code (200 means exists)"
+              fi
+              exit 1
+            fi
+
+            # stop and remove old container
             docker stop caprae-app || true
             docker rm caprae-app || true
 
             # run new container
             docker run -d --name caprae-app --restart always -p 3000:3000 \
               --env-file "$ENV_FILE" \
-              ${{ steps.image_name.outputs.image }}:latest
+              "$IMAGE"
 
             docker image prune -f
-            echo "Deployment to $(hostname) finished successfully."
+            echo "Deployment finished on $(hostname)."
 
