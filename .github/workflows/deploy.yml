@@ -67,7 +67,7 @@ GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
 DRIVE_FOLDER_ID=${{ secrets.DRIVE_FOLDER_ID }}
 EOF
 
-            # Login to GHCR and pull the image (image substituted by runner)
+            # Login to GHCR and pull the image
             echo "${{ secrets.GHCR_PAT }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
             docker pull ${{ steps.image_name.outputs.image }}:latest
 
@@ -82,3 +82,4 @@ EOF
 
             docker image prune -f
             echo "Deployment to $(hostname) finished successfully."
+
