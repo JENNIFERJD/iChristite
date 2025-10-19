@@ -31,7 +31,6 @@ jobs:
           echo "image=$image" >> "$GITHUB_OUTPUT"
           echo "Computed image: $image:latest"
 
-
       - name: Deploy to server via SSH
         uses: appleboy/ssh-action@master
         with:
