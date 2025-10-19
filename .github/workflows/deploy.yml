@@ -8,7 +8,6 @@ on:
 
 jobs:
   deploy:
-    # only run when the build workflow finished successfully
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
 
@@ -25,7 +24,7 @@ jobs:
       - name: Compute lower-case image name
         id: image_name
         run: |
-          repo_full="${GITHUB_REPOSITORY}"
+          repo_full="${GITHUB_REPOSITORY}"    # owner/repo
           owner="${repo_full%%/*}"
           repo="${repo_full##*/}"
           owner_lower=$(printf "%s" "$owner" | tr '[:upper:]' '[:lower:]')
@@ -41,20 +40,17 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           known_hosts: ${{ secrets.KNOWN_HOSTS }}
-        # note: the 'script' block must be indented exactly here
-        # and the here-doc below uses a single-quoted delimiter to avoid accidental expansion
-        # of ${...} on the remote side
-        script: |
-          set -euo pipefail
-          IMAGE="${{ steps.image_name.outputs.image }}:latest"
-          APP_DIR="/home/${{ secrets.SERVER_USER }}/caprae-app"
-          ENV_FILE="${APP_DIR}/.env"
+          script: |
+            set -euo pipefail
+            IMAGE="${{ steps.image_name.outputs.image }}:latest"
+            APP_DIR="/home/${{ secrets.SERVER_USER }}/caprae-app"
+            ENV_FILE="${APP_DIR}/.env"
 
-          echo "Deploying image: $IMAGE"
-          mkdir -p "$APP_DIR"
+            echo "Deploying image: $IMAGE"
+            mkdir -p "$APP_DIR"
 
-          # write .env on remote (values expanded by the workflow runner before SSH)
-          cat > "$ENV_FILE" <<'EOF'
+            # write .env on remote (values expanded by the runner)
+            cat > "$ENV_FILE" <<'EOF'
 NODE_ENV=production
 PORT=3000
 DATABASE_URL=${{ secrets.DATABASE_URL }}
@@ -68,41 +64,41 @@ SENDGRID_API_KEY=${{ secrets.SENDGRID_API_KEY }}
 CLIENT_ID=${{ secrets.CLIENT_ID }}
 CLIENT_SECRET=${{ secrets.CLIENT_SECRET }}
 REFRESH_TOKEN=${{ secrets.REFRESH_TOKEN }}
-DEEPGRAM_API_KEY=${{ secrets.DEEPGARAM_API_KEY }}
+DEEPGRAM_API_KEY=${{ secrets.DEEPGRAM_API_KEY }}
 GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
 DRIVE_FOLDER_ID=${{ secrets.DRIVE_FOLDER_ID }}
 EOF
 
-          # ensure docker exists
-          if ! command -v docker >/dev/null 2>&1; then
-            echo "Docker not found — installing docker.io (deb-based)..."
-            sudo apt-get update
-            sudo apt-get install -y docker.io
-            sudo systemctl enable --now docker
-          fi
+            # ensure docker exists
+            if ! command -v docker >/dev/null 2>&1; then
+              echo "Docker not found — installing docker.io (deb-based)..."
+              sudo apt-get update
+              sudo apt-get install -y docker.io
+              sudo systemctl enable --now docker
+            fi
 
-          # login to ghcr (needs read:packages for private images)
-          echo "${{ secrets.GHCR_PAT }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            # login to ghcr (needs read:packages for private images)
+            echo "${{ secrets.GHCR_PAT }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
 
-          # pull the image
-          echo "Pulling $IMAGE ..."
-          if ! docker pull "$IMAGE"; then
-            echo "ERROR: docker pull failed for $IMAGE"
-            echo "Check: build workflow pushed the image, image name matches, GHCR_PAT has read:packages if private."
-            exit 1
-          fi
+            # pull the image
+            echo "Pulling $IMAGE ..."
+            if ! docker pull "$IMAGE"; then
+              echo "ERROR: docker pull failed for $IMAGE"
+              echo "Check: build workflow pushed the image, image name matches, GHCR_PAT has read:packages if private."
+              exit 1
+            fi
 
-          # stop and remove old container (ignore errors)
-          docker stop caprae-app || true
-          docker rm caprae-app || true
+            # stop and remove old container (ignore errors)
+            docker stop caprae-app || true
+            docker rm caprae-app || true
 
-          # run new container
-          docker run -d --name caprae-app --restart always -p 3000:3000 \
-            --env-file "$ENV_FILE" \
-            "$IMAGE"
+            # run new container
+            docker run -d --name caprae-app --restart always -p 3000:3000 \
+              --env-file "$ENV_FILE" \
+              "$IMAGE"
 
-          docker image prune -f
-          echo "Deployment finished on $(hostname)."
+            docker image prune -f
+            echo "Deployment finished on $(hostname)."
 
 
 
