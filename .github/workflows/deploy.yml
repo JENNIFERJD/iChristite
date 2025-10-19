@@ -3,11 +3,11 @@ name: Deploy to Server
 on:
   workflow_run:
     workflows: ["Build and Push Docker Image"]
-    types: [completed]
+    types:
+      - completed
 
 jobs:
   deploy:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
 
     steps:
@@ -49,8 +49,6 @@ jobs:
 
             # create .env on remote (GitHub secrets already expanded by runner)
             cat > "$ENV_FILE" <<'EOF'
-NODE_ENV=production
-PORT=3000
 DATABASE_URL=${{ secrets.DATABASE_URL }}
 JWT_SECRET=${{ secrets.JWT_SECRET }}
 CORS_ORIGIN=${{ secrets.CORS_ORIGIN }}
