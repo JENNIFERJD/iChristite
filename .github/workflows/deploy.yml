@@ -31,6 +31,7 @@ jobs:
           echo "image=$image" >> "$GITHUB_OUTPUT"
           echo "Computed image: $image:latest"
 
+
       - name: Deploy to server via SSH
         uses: appleboy/ssh-action@master
         with:
@@ -43,12 +44,10 @@ jobs:
             IMAGE="${{ steps.image_name.outputs.image }}:latest"
             APP_DIR="/home/${{ secrets.SERVER_USER }}/caprae-app"
             ENV_FILE="${APP_DIR}/.env"
-
             echo "Deploying image: $IMAGE"
             mkdir -p "$APP_DIR"
-
             # create .env on remote (GitHub secrets already expanded by runner)
-            cat > "$ENV_FILE" <<'EOF'
+            cat > "$ENV_FILE" <<EOF
 DATABASE_URL=${{ secrets.DATABASE_URL }}
 JWT_SECRET=${{ secrets.JWT_SECRET }}
 CORS_ORIGIN=${{ secrets.CORS_ORIGIN }}
@@ -60,7 +59,7 @@ SENDGRID_API_KEY=${{ secrets.SENDGRID_API_KEY }}
 CLIENT_ID=${{ secrets.CLIENT_ID }}
 CLIENT_SECRET=${{ secrets.CLIENT_SECRET }}
 REFRESH_TOKEN=${{ secrets.REFRESH_TOKEN }}
-DEEPGRAM_API_KEY=${{ secrets.DEEPGARAM_API_KEY }}
+DEEPGRAM_API_KEY=${{ secrets.DEEPGRAM_API_KEY }}
 GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
 DRIVE_FOLDER_ID=${{ secrets.DRIVE_FOLDER_ID }}
 EOF
@@ -73,35 +72,24 @@ EOF
               sudo systemctl enable --now docker
             fi
 
-            # Login to GHCR (must be a PAT with read:packages permission if package is private)
+            # Login to GHCR
             echo "${{ secrets.GHCR_PAT }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
 
-            # Try to pull the image
+            # Pull the image
             echo "Pulling $IMAGE ..."
             if ! docker pull "$IMAGE"; then
               echo "ERROR: docker pull failed for $IMAGE"
-              echo "Possible reasons:"
-              echo "  * Build did not push the image (check the Build workflow logs)."
-              echo "  * Image name mismatch (owner/repo must match and be lower-cased)."
-              echo "  * GHCR permissions - GHCR_PAT must have read:packages for private images."
-              # show registry 404 check using curl (helpful diagnostic)
-              echo "Checking manifest endpoint (diagnostic):"
-              if command -v curl >/dev/null 2>&1; then
-                http_code=$(curl -s -o /dev/null -w "%{http_code}" -u "${{ github.actor }}:${{ secrets.GHCR_PAT }}" "https://ghcr.io/v2/${{ github.repository_owner | toLower }}/${{ github.repository ##*/ | toLower }}/manifests/latest" || true)
-                echo "  manifest HTTP status: $http_code (200 means exists)"
-              fi
               exit 1
             fi
 
-            # stop and remove old container
+            # Stop and remove old container
             docker stop caprae-app || true
             docker rm caprae-app || true
 
-            # run new container
+            # Run new container
             docker run -d --name caprae-app --restart always -p 3000:3000 \
               --env-file "$ENV_FILE" \
               "$IMAGE"
 
             docker image prune -f
             echo "Deployment finished on $(hostname)."
-
