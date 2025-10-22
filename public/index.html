@@ -1061,12 +1061,13 @@
               <div class="filter-group">
                 <label class="filter-label">Status</label>
                 <select id="filter-status" class="filter-select">
-                  <option value="">All</option>
-                  <option value="pending">Pending</option>
-                  <option value="submitted">Submitted</option>
-                  <option value="in-process">In Process</option>
-                  <option value="rejected">Rejected</option>
-                </select>
+                <option value="">All</option>
+                <option value="pending">Pending</option>
+                <option value="submitted">Submitted</option>
+                <option value="in-process">In Process</option>
+                <option value="rejected">Rejected</option>
+                <option value="expired">Expired</option>
+              </select>
               </div>
               <div class="filter-group">
                 <label class="filter-label">Job Role</label>
@@ -1652,6 +1653,67 @@ function showNotification(msg, type = 'success') {
       };
     }
 
+    // async function loadJobs() {
+    //   try {
+    //     const token = localStorage.getItem('auth_token');
+    //     if (!token) return;
+
+    //     let jobs = [];
+
+    //     try {
+    //       const response = await fetch('/api/jobs', {
+    //         headers: { 'Authorization': `Bearer ${token}` }
+    //       });
+
+    //       if (response.ok) {
+    //         const data = await response.json();
+    //         jobs = data.jobs || [];
+    //       }
+    //     } catch (apiError) {
+    //       console.log('API not available, using localStorage');
+    //     }
+
+        
+
+    //     const filterSelect = document.getElementById('filter-role');
+    //     filterSelect.innerHTML = '<option value="">All Roles</option>';
+    //     jobs.forEach(job => {
+    //       const option = document.createElement('option');
+    //       option.value = job.role || job.title;
+    //       option.textContent = job.title;
+    //       filterSelect.appendChild(option);
+    //     });
+
+    //     const interviewSelect = document.getElementById('interview-job-select');
+    //     interviewSelect.innerHTML = '<option value="">Select a job role...</option>';
+    //     jobs.forEach(job => {
+    //       try {
+    //         const option = document.createElement('option');
+    //         option.value = job.id ?? ''; // fallback to empty if id missing
+
+    //         // safe replace: handle missing/non-string job.type, replace all underscores
+    //         const jobTypeStr = (typeof job.type === 'string' ? job.type : '').replace(/_/g, ' ').trim() || "Unknown";
+
+    //         option.textContent = `${job.title ?? 'Untitled'} (${jobTypeStr})`;
+    //         // save the job object for later preview/use; stringify only if job exists
+    //         option.dataset.job = job ? JSON.stringify(job) : '{}';
+
+    //         interviewSelect.appendChild(option);
+    //       } catch (err) {
+    //         // don't let one bad job object stop the whole dropdown
+    //         console.error('Failed to add job option', job, err);
+    //       }
+    //     });
+
+
+    //     return jobs;
+    //   } catch (error) {
+    //     console.error('Failed to load jobs:', error);
+    //     return [];
+    //   }
+    // }
+
+
     async function loadJobs() {
       try {
         const token = localStorage.getItem('auth_token');
@@ -1672,26 +1734,69 @@ function showNotification(msg, type = 'success') {
           console.log('API not available, using localStorage');
         }
 
+        // --- Grouping & Sorting Logic ---
         
+        // 1. Group jobs by type
+        const groupedJobs = jobs.reduce((acc, job) => {
+            // Normalize the type (e.g., "FULL_TIME" -> "Full time")
+            const jobType = (typeof job.type === 'string' ? job.type : 'UNKNOWN')
+                .replace(/_/g, ' ')
+                .trim() || "Unknown";
+            const capitalizedType = jobType.charAt(0).toUpperCase() + jobType.slice(1).toLowerCase();
+            
+            if (!acc[capitalizedType]) {
+                acc[capitalizedType] = [];
+            }
+            acc[capitalizedType].push(job);
+            return acc;
+        }, {});
 
+        // 2. Sort jobs within each group alphabetically by title
+        for (const type in groupedJobs) {
+            groupedJobs[type].sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+        }
+
+        // 3. Get sorted group names (e.g., "Contract", "Full time", "Internship")
+        const sortedGroups = Object.keys(groupedJobs).sort();
+
+        // --- Populate #filter-role (Dashboard Filter) ---
         const filterSelect = document.getElementById('filter-role');
-        filterSelect.innerHTML = '<option value="">All Roles</option>';
-        jobs.forEach(job => {
-          const option = document.createElement('option');
-          option.value = job.role || job.title;
-          option.textContent = job.title;
-          filterSelect.appendChild(option);
+        filterSelect.innerHTML = '<option value="">All Roles</option>'; // Reset
+        
+        sortedGroups.forEach(groupName => {
+            const optgroup = document.createElement('optgroup');
+            optgroup.label = groupName; // e.g., "Full time"
+            
+            groupedJobs[groupName].forEach(job => {
+                const option = document.createElement('option');
+                option.value = job.role || job.title; // Value is the title for filtering
+                option.textContent = job.title;
+                optgroup.appendChild(option);
+            });
+            filterSelect.appendChild(optgroup);
         });
 
+        // --- Populate #interview-job-select (Create Interview) ---
         const interviewSelect = document.getElementById('interview-job-select');
-        interviewSelect.innerHTML = '<option value="">Select a job role...</option>';
-        jobs.forEach(job => {
-          const option = document.createElement('option');
-          option.value = job.id;
-          const jobTypeStr = job.type.replace("_", " ") || "Unknown";
-          option.textContent = job.title + " (" + jobTypeStr + ")";
-          option.dataset.job = JSON.stringify(job);
-          interviewSelect.appendChild(option);
+        interviewSelect.innerHTML = '<option value="">Select a job role...</option>'; // Reset
+
+        sortedGroups.forEach(groupName => {
+            const optgroup = document.createElement('optgroup');
+            optgroup.label = groupName; // e.g., "Internship"
+
+            groupedJobs[groupName].forEach(job => {
+                try {
+                    const option = document.createElement('option');
+                    option.value = job.id ?? ''; // Value is the ID
+                    // The text is just the title, as the group already shows the type
+                    option.textContent = job.title ?? 'Untitled'; 
+                    option.dataset.job = job ? JSON.stringify(job) : '{}';
+                    optgroup.appendChild(option);
+                } catch (err) {
+                    console.error('Failed to add job option', job, err);
+                }
+            });
+            interviewSelect.appendChild(optgroup);
         });
 
         return jobs;
@@ -1700,7 +1805,6 @@ function showNotification(msg, type = 'success') {
         return [];
       }
     }
-
     
     async function saveRating(token, rating, interviewId) {
       const authToken = localStorage.getItem('auth_token');
@@ -1719,6 +1823,9 @@ function showNotification(msg, type = 'success') {
         if (response.ok) {
           showNotification(`Rated ${rating} stars`);
           console.log('Interview score updated successfully');
+          console.log('Updated score for interview ID:', interviewId, 'to', rating);
+          console.log(response)
+          
           
           // Update the interview object in currentLoadedInterviews
           const interview = window.currentLoadedInterviews?.find(i => i.token === token);
@@ -1746,9 +1853,7 @@ function showNotification(msg, type = 'success') {
       }
     }
 
-    function getRating(token) {
-      return parseInt(localStorage.getItem('rating_' + token)) || 0;
-    }
+    
 
     
     function renderStars(currentRating, token, interviewId) {
@@ -1843,7 +1948,7 @@ function showNotification(msg, type = 'success') {
         // });
 
         window.currentLoadedInterviews = interviews;
-        console.log('API response: after ', interviews);
+        // console.log('API response: after ', interviews);
 
         // If any filter/search input is active, call applyFilters() so we don't overwrite filtered view.
         const filterIds = [
@@ -1873,22 +1978,26 @@ function showNotification(msg, type = 'success') {
     }
 
     function updateStats(interviews) {
-      const total = interviews.length;
-      const submitted = interviews.filter(i => {
-        const status = i.customStatus || (i.status === 'COMPLETED' ? 'submitted' : 'pending');
-        return status === 'submitted';
-      }).length;
-      const pending = interviews.filter(i => {
-        const status = i.customStatus || (i.status === 'COMPLETED' ? 'submitted' : 'pending');
-        return status === 'pending';
-      }).length;
-      const uniqueCandidates = new Set(interviews.map(i => i.candidateEmail)).size;
+  const total = interviews.length;
 
-      document.getElementById('total-interviews').textContent = total;
-      document.getElementById('completed-interviews').textContent = submitted;
-      document.getElementById('pending-interviews').textContent = pending;
-      document.getElementById('total-candidates').textContent = uniqueCandidates;
-    }
+  const submitted = interviews.filter(i => {
+    const status = i.customStatus || ((i.status === 'COMPLETED' || i.status === 'REJECTED') ? 'submitted' : null);
+    return status === 'submitted';
+  }).length;
+
+  const pending = interviews.filter(i => {
+    return i.customStatus 
+      ? i.customStatus === 'pending' 
+      : (i.status === 'PENDING' || i.status === 'IN_PROGRESS');
+  }).length;
+
+  const uniqueCandidates = new Set(interviews.map(i => i.candidateEmail)).size;
+
+  document.getElementById('total-interviews').textContent = total;
+  document.getElementById('completed-interviews').textContent = submitted;
+  document.getElementById('pending-interviews').textContent = pending;
+  document.getElementById('total-candidates').textContent = uniqueCandidates;
+}
 
     // function renderInterviews(interviews) {
     //   const container = document.getElementById('interviews-list');
@@ -1990,7 +2099,12 @@ function showNotification(msg, type = 'success') {
   const link = `${BASE_URL || window.location.origin}/candidate.html?token=${encodeURIComponent(token)}`;
   const hasResume = interview.hasResume || !!interview.resumeFileId || !!interview.resume;
   
-  const cardStatus = isSubmitted ? 'completed' : 'pending'; 
+  let cardStatus = 'pending';
+  if (interview.status === "COMPLETED") cardStatus = "submitted";
+else if (interview.status === "REJECTED") cardStatus = "rejected";
+else if (interview.status === "IN_PROGRESS") cardStatus = "in-process";
+else if (interview.status === "EXPIRED") cardStatus = "expired";
+
   const apiStatus = interview.status === 'COMPLETED' ? 'submitted' : 'pending';
   const customStatus = interview.customStatus || apiStatus;
   const currentRating = interview.interviewScore||0;
@@ -2001,9 +2115,11 @@ function showNotification(msg, type = 'success') {
     'pending': '#f59e0b',
     'submitted': '#10b981',
     'in-process': '#3b82f6',
-    'rejected': '#ef4444'
+    'rejected': '#ef4444',
+    'expired': "#6b7280"
   };
-  const statusColor = statusColors[customStatus] || '#6b7280';
+  
+  const statusColor = statusColors[cardStatus] || '#6b7280';
 
   const card = document.createElement('div');
   card.className = 'interview-card';
@@ -2127,39 +2243,7 @@ function showNotification(msg, type = 'success') {
 }
 
 
-    // function showFilesModal(title, files, type) {
-    //   const modal = document.getElementById('files-modal');
-    //   const modalTitle = document.getElementById('files-modal-title');
-    //   const modalSubtitle = document.getElementById('files-modal-subtitle');
-    //   const filesList = document.getElementById('files-list');
 
-    //   modalTitle.textContent = title;
-    //   modalSubtitle.textContent = `View ${type === 'video' ? 'video recordings' : 'uploaded documents'}`;
-      
-    //   filesList.innerHTML = '';
-      
-    //   files.forEach((file, index) => {
-    //     const fileItem = document.createElement('div');
-    //     fileItem.className = 'file-item';
-        
-    //     const icon = type === 'video' ? '🎥' : '📄';
-    //     const fileName = file.filename || file.name || `${type === 'video' ? 'Recording' : 'Resume'} ${index + 1}`;
-    //     const fileUrl = file.url || file.link || file.fileUrl;
-        
-    //     fileItem.innerHTML = `
-    //       <div class="file-icon">${icon}</div>
-    //       <div class="file-info">
-    //         <div class="file-name">${escapeHtml(fileName)}</div>
-    //         <div class="file-meta">Uploaded: ${file.uploadedAt ? new Date(file.uploadedAt).toLocaleString() : 'Unknown'}</div>
-    //       </div>
-    //       <button class="btn btn-sm btn-secondary" onclick="window.open('${fileUrl}', '_blank')">View</button>
-    //     `;
-        
-    //     filesList.appendChild(fileItem);
-    //   });
-
-    //   modal.classList.remove('hidden');
-    // }
 
 
 
@@ -2567,7 +2651,7 @@ async function generateEvaluation(recordingId, questionText, transcription) {
     videoUrl: introUrl,
     prepSeconds: introPrepTime,
     answerSeconds: introAnswerTime,
-    order: 0
+    questionOrder: 0
   }];
 
   const questionItems = document.querySelectorAll('.question-item');
@@ -2583,7 +2667,7 @@ async function generateEvaluation(recordingId, questionText, transcription) {
         videoUrl: videoUrl || null,
         prepSeconds,
         answerSeconds,
-        order: idx + 1
+        questionOrder: idx + 1
       });
     }
   });
@@ -2669,8 +2753,8 @@ async function generateEvaluation(recordingId, questionText, transcription) {
         
         document.getElementById('preview-job-title').textContent = job.title;
         
-        // Handle introduction video - USE questionOrder
-        const introQuestion = job.questions?.find(q => q.questionOrder === 0);
+        // Handle introduction video - FIX: Use 'questionOrder'
+        const introQuestion = job.questions?.find(q => q.questionOrder === 0); // <-- CHANGED BACK
         
         
         const videoFrame = document.getElementById('preview-intro-video');
@@ -2679,7 +2763,7 @@ async function generateEvaluation(recordingId, questionText, transcription) {
             const embedUrl = convertToEmbedUrl(introQuestion.videoUrl);
             videoFrame.src = embedUrl || introQuestion.videoUrl;
             videoFrame.style.display = 'block';
-           
+            
         } else {
             videoFrame.style.display = 'none';
             videoFrame.src = 'about:blank';
@@ -2689,18 +2773,18 @@ async function generateEvaluation(recordingId, questionText, transcription) {
         const questionsList = document.getElementById('preview-questions-list');
         questionsList.innerHTML = '';
         
-        // Filter and sort by questionOrder - NOT order
+        // FIX: Filter and sort by 'questionOrder'
         const regularQuestions = job.questions
-            ?.filter(q => q.questionOrder !== 0)
-            .sort((a, b) => a.questionOrder - b.questionOrder) || [];
+            ?.filter(q => q.questionOrder !== 0) // <-- CHANGED BACK
+            .sort((a, b) => a.questionOrder - b.questionOrder) || []; // <-- CHANGED BACK
         
         
         
-        // Debug logging
+        // Debug logging - FIX: Log 'questionOrder'
         job.questions?.forEach((q, idx) => {
             console.log(`Question ${idx}:`, {
                 text: q.text,
-                questionOrder: q.questionOrder,
+                questionOrder: q.questionOrder, // <-- CHANGED BACK
                 videoUrl: q.videoUrl ? 'Yes' : 'No',
                 prepSeconds: q.prepSeconds,
                 answerSeconds: q.answerSeconds
@@ -2737,7 +2821,6 @@ async function generateEvaluation(recordingId, questionText, transcription) {
         document.getElementById('interview-preview').classList.add('hidden');
     }
 });
-
     
     document.getElementById('generate-link-btn').addEventListener('click', async function() {
   if (!currentJobData) {
@@ -3022,6 +3105,28 @@ bulkBtn.addEventListener('click', function() {
       document.getElementById('generic-message').value = '';
     });
 
+
+    const getInterviewFilterStatus = (interview) => {
+  if (interview.customStatus) return interview.customStatus;
+
+  switch (interview.status) {
+    case "COMPLETED":
+      return "submitted";
+    case "REJECTED":
+      return "rejected";
+    case "IN_PROGRESS":
+      return "in-process";
+    case "PENDING":
+      return "pending";
+    case "EXPIRED":
+      return "expired";
+    default:
+      return "pending";
+  }
+};
+
+
+
     
 
 
@@ -3038,7 +3143,7 @@ bulkBtn.addEventListener('click', function() {
 
   const allInterviews = window.currentLoadedInterviews || [];
   
-  console.log('Applying filters on interviews:', allInterviews);
+  // console.log('Applying filters on interviews:', allInterviews);
   
   if (allInterviews.length === 0) {
     console.warn('No interviews loaded yet');
@@ -3049,7 +3154,8 @@ bulkBtn.addEventListener('click', function() {
     const candidateName = (interview.candidate?.name || interview.candidateName || '').toLowerCase();
     const candidateEmail = (interview.candidate?.email || interview.candidateEmail || '').toLowerCase();
     const jobTitle = (interview.job?.title || interview.title || '').toLowerCase();
-    const interviewStatus = interview.customStatus || (interview.status === 'COMPLETED' ? 'submitted' : 'pending');
+    
+    const interviewStatus = getInterviewFilterStatus(interview);
     
     // Apply search filter
     const matchesSearch = !searchTerm || 
@@ -3134,18 +3240,18 @@ function copyToClipboard(text) {
     }
 
     const orig = renderInterviews;
-    window.renderInterviews = function() { console.trace('renderInterviews called'); console.count('renderInterviews'); return orig.apply(this, arguments); }
+    // window.renderInterviews = function() { console.trace('renderInterviews called'); console.count('renderInterviews'); return orig.apply(this, arguments); }
 
     const origLD = loadDashboard;
-    window.loadDashboard = function() { console.trace('loadDashboard called'); return origLD.apply(this, arguments); }
+    // window.loadDashboard = function() { console.trace('loadDashboard called'); return origLD.apply(this, arguments); }
 
     applyFilters = (function(orig){
   return function(){
-    console.log('filter values:',
-      document.getElementById('filter-status').value,
-      document.getElementById('filter-role').value,
-      document.getElementById('search-box').value
-    );
+    // console.log('filter values:',
+    //   document.getElementById('filter-status').value,
+    //   document.getElementById('filter-role').value,
+    //   document.getElementById('search-box').value
+    // );
     return orig.apply(this, arguments);
   }
 })(applyFilters);

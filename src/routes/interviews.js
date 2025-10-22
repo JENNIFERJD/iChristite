@@ -578,8 +578,8 @@ router.patch('/:id/score', authenticate, async (req, res) => {
       return res.status(400).json({ error: 'Invalid interview ID' });
     }
 
-    if (score === undefined || score < 0 || score > 100) {
-      return res.status(400).json({ error: 'Score must be between 0 and 100' });
+    if (score === undefined || score < 0 || score > 5) {
+      return res.status(400).json({ error: 'Score must be between 0 and 5' });
     }
 
     const interview = await prisma.interview.findFirst({
@@ -593,17 +593,32 @@ router.patch('/:id/score', authenticate, async (req, res) => {
       return res.status(404).json({ error: 'Interview not found or access denied' });
     }
 
-    if (interview.status !== 'COMPLETED') {
+    if (interview.status !== 'COMPLETED' && interview.status !== 'REJECTED') {
       return res.status(400).json({ error: 'Can only score completed interviews' });
     }
 
+    let statusUpdate = {};
+    if (parseInt(score) <= 2) {
+      statusUpdate.status = 'REJECTED'; // or 'FAILED'
+    }else {
+      statusUpdate.status = 'COMPLETED';
+    }
+
+    console.log("Updating interview score and status", interviewId, score, statusUpdate);
+
     const updatedInterview = await prisma.interview.update({
       where: { id: interview.id },
-      data: { interviewScore: parseInt(score) }
+      data: { interviewScore: parseInt(score) ,
+        ...statusUpdate
+      }
     });
 
+    console.log("Updated interview:", updatedInterview);
+
     res.json({
-      message: 'Interview score updated successfully',
+      message: parseInt(score) < 2
+      ? 'Interview rejected due to low score.'
+      : 'Interview score updated successfully.',
       interview: {
         id: updatedInterview.id,
         interviewScore: updatedInterview.interviewScore,

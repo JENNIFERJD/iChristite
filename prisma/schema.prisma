@@ -120,7 +120,9 @@ enum InterviewStatus {
   IN_PROGRESS @map("in_progress")
   COMPLETED   @map("completed")
   EXPIRED     @map("expired")
+  REJECTED    @map("rejected")
 }
+
 
 enum RecordingStatus {
   UPLOADING @map("uploading")
