@@ -687,7 +687,7 @@ Respond ONLY in valid JSON format with no additional text:
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}: ${responseText}`);
     }
-    
+    responseText = responseText.replace(/``````/g, "").trim();
     const result = JSON.parse(responseText);
     if (!result.candidates || !result.candidates[0]) {
       throw new Error('No candidates in response');

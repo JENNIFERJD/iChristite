@@ -1195,10 +1195,14 @@
               <div class="form-group">
                 <label class="form-label">Role Type *</label>
                 <select id="job-type" class="form-select">
-                  <option value="">Select type...</option>
-                  <option value="job">Full Time</option>
-                  <option value="intern">Internship</option>
-                </select>
+                <option value="FULL_TIME">Full Time</option>
+                <option value="PART_TIME">Part Time</option>
+                <option value="INTERNSHIP">Internship</option>
+                <option value="CONTRACT">Contract</option>
+                <option value="FREELANCE">Freelance</option>
+              </select>
+
+
               </div>
             </div>
 
@@ -1270,41 +1274,43 @@
 
             <div style="margin-top: 24px;">
               <button id="generate-link-btn" class="btn btn-primary">Generate Interview Link</button>
+              <button id="bulk-invite-btn" class="btn btn-secondary" style="margin-left: 10px;">Bulk Invite Candidates</button>
+
             </div>
 
 
-            <!-- In index.html, inside <div id="create-interview-page"> -->
+            
 
-            <!-- This is the new card for Bulk Invites -->
-            <div class="card" style="margin-top: 32px;">
-              <div class="card-title">Bulk Invite Candidates</div>
-              <div class="card-subtitle">Add multiple candidates to create interviews and send personalized invites in one go.</div>
-
-              <!-- Form to add a single candidate to the list -->
-              <div class="form-grid" style="align-items: flex-end;">
-                <div class="form-group" style="flex-grow: 1;">
-                  <label class="form-label" for="bulk-candidate-name">Candidate Name</label>
-                  <input type="text" id="bulk-candidate-name" class="form-input" placeholder="Jane Doe">
+            <div id="bulk-invite-section" class="hidden">
+              <!-- This is the new card for Bulk Invites -->
+              <div class="card" style="margin-top: 32px;">
+                <div class="card-title">Bulk Invite Candidates</div>
+                <div class="card-subtitle">Add multiple candidates to create interviews and send personalized invites in one go.</div>
+                <!-- Form to add a single candidate to the list -->
+                <div class="form-grid" style="align-items: flex-end;">
+                  <div class="form-group" style="flex-grow: 1;">
+                    <label class="form-label" for="bulk-candidate-name">Candidate Name</label>
+                    <input type="text" id="bulk-candidate-name" class="form-input" placeholder="Jane Doe">
+                  </div>
+                  <div class="form-group" style="flex-grow: 1;">
+                    <label class="form-label" for="bulk-candidate-email">Candidate Email</label>
+                    <input type="email" id="bulk-candidate-email" class="form-input" placeholder="jane.doe@example.com">
+                  </div>
+                  <div class="form-group">
+                    <button id="add-to-bulk-list-btn" class="btn btn-secondary">Add to List</button>
+                  </div>
                 </div>
-                <div class="form-group" style="flex-grow: 1;">
-                  <label class="form-label" for="bulk-candidate-email">Candidate Email</label>
-                  <input type="email" id="bulk-candidate-email" class="form-input" placeholder="jane.doe@example.com">
+                <!-- The list of candidates to be invited -->
+                <div id="bulk-candidates-container" style="margin-top: 24px;">
+                  <!-- Candidates will be dynamically added here by JavaScript -->
                 </div>
-                <div class="form-group">
-                  <button id="add-to-bulk-list-btn" class="btn btn-secondary">Add to List</button>
+                <!-- The final action button -->
+                <div style="margin-top: 24px; text-align: right; border-top: 1px solid #e5e7eb; padding-top: 24px;">
+                  <button id="send-bulk-invites-btn" class="btn btn-primary">Create & Invite All</button>
                 </div>
-              </div>
-
-              <!-- The list of candidates to be invited -->
-              <div id="bulk-candidates-container" style="margin-top: 24px;">
-                <!-- Candidates will be dynamically added here by JavaScript -->
-              </div>
-
-              <!-- The final action button -->
-              <div style="margin-top: 24px; text-align: right; border-top: 1px solid #e5e7eb; padding-top: 24px;">
-                <button id="send-bulk-invites-btn" class="btn btn-primary">Create & Invite All</button>
               </div>
             </div>
+
 
 
             <div id="generated-link-section" class="link-box hidden">
@@ -1500,6 +1506,9 @@ function showNotification(msg, type = 'success') {
         if (driveMatch) {
             return `https://drive.google.com/file/d/${driveMatch[1]}/preview`;
         }
+
+        const loomMatch = url.match(/loom\.com\/share\/([\w-]+)/); 
+        if (loomMatch) return `https://www.loom.com/embed/${loomMatch[1]}`;
         
         // Vimeo patterns
         const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
@@ -1539,7 +1548,7 @@ function showNotification(msg, type = 'success') {
             <textarea class="form-textarea question-text" rows="2"></textarea>
           </div>
           <div class="form-group">
-            <label class="form-label">Video URL (Optional)</label>
+            <label class="form-label">Video URL *</label>
             <input type="url" class="form-input question-video">
           </div>
           <div class="form-grid">
@@ -1679,7 +1688,8 @@ function showNotification(msg, type = 'success') {
         jobs.forEach(job => {
           const option = document.createElement('option');
           option.value = job.id;
-          option.textContent = `${job.title} (${job.type === 'job' ? 'Full Time' : 'Internship'})`;
+          const jobTypeStr = job.type.replace("_", " ") || "Unknown";
+          option.textContent = job.title + " (" + jobTypeStr + ")";
           option.dataset.job = JSON.stringify(job);
           interviewSelect.appendChild(option);
         });
@@ -2581,9 +2591,11 @@ async function generateEvaluation(recordingId, questionText, transcription) {
   const payload = {
     title: title,
     role: title,
+    type: type,
     description: description || null,
     questions: questions
   };
+  console.log('Creating job with payload:', payload);
 
   try {
     const token = localStorage.getItem('auth_token');
@@ -2611,6 +2623,8 @@ async function generateEvaluation(recordingId, questionText, transcription) {
 
     const result = await response.json();
     console.log('Job created successfully:', result);
+  
+
     
     showNotification('Job role created successfully');
     
@@ -2861,6 +2875,18 @@ async function generateEvaluation(recordingId, questionText, transcription) {
 
 
   
+
+    const bulkBtn = document.getElementById('bulk-invite-btn');
+const bulkSection = document.getElementById('bulk-invite-section');
+bulkBtn.addEventListener('click', function() {
+  bulkSection.classList.toggle('hidden');
+  bulkBtn.textContent = bulkSection.classList.contains('hidden')
+    ? 'Bulk Invite Candidates'
+    : 'Hide Bulk Invite';
+  bulkSection.scrollIntoView({ behavior: "smooth" });
+});
+
+
 
     document.getElementById('send-single-email-btn').addEventListener('click', function() {
       const name = document.getElementById('email-name').value.trim();

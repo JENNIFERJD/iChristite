@@ -1,0 +1,5 @@
+-- CreateEnum
+CREATE TYPE "JobType" AS ENUM ('FULL_TIME', 'PART_TIME', 'INTERNSHIP', 'CONTRACT', 'FREELANCE');
+
+-- AlterTable
+ALTER TABLE "jobs" ADD COLUMN     "type" "JobType" NOT NULL DEFAULT 'FULL_TIME';

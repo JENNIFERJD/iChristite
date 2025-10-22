@@ -104,7 +104,7 @@ router.post('/', authenticate, validateInterviewInput, async (req, res) => {
       return res.status(404).json({ error: 'Job not found or you don\'t have permission' });
     }
 
-    if (!job.questions.length) {
+    if (!job || !Array.isArray(job.questions) || job.questions.length === 0) {
       return res.status(400).json({ error: 'Cannot create interview for job without questions' });
     }
 

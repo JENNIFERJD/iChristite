@@ -8,28 +8,47 @@ const prisma = new PrismaClient();
 const router = express.Router();
 
 // Input validation middleware
+function isSupportedVideoFormat(url) {
+  return (
+    url.includes('youtube.com/') ||
+    url.includes('youtu.be/') ||
+    url.includes('vimeo.com/') ||
+    url.includes('loom.com/') ||
+    url.includes('drive.google.com/')
+  );
+}
+
 const validateJobInput = (req, res, next) => {
-  const { title, role, questions } = req.body;
-  
+  const { title, type, role, questions } = req.body;
+
   const errors = [];
-  
+  const validTypes = ["FULL_TIME", "PART_TIME", "INTERNSHIP", "CONTRACT", "FREELANCE"];
+
+  // Basic validations
   if (!title || title.trim().length === 0) {
     errors.push('Title is required and cannot be empty');
   }
-  
   if (!role || role.trim().length === 0) {
     errors.push('Role is required and cannot be empty');
   }
-  
-  if (!questions || !Array.isArray(questions) || questions.length === 0) {
-    errors.push('At least one question is required');
+  if (!type || !validTypes.includes(type)) {
+    errors.push("A valid job type is required.");
   }
-  
-  // Validate each question
-  if (questions && Array.isArray(questions)) {
+  if (!questions || !Array.isArray(questions) || questions.length < 2) {
+    errors.push('Include at least an introduction AND one interview question.');
+  }
+
+  // Question validations
+  if (Array.isArray(questions)) {
     questions.forEach((q, index) => {
       if (!q.text || q.text.trim().length === 0) {
         errors.push(`Question ${index + 1} text is required`);
+      }
+      // Video URL required and must be supported provider
+      if (!q.videoUrl || q.videoUrl.trim().length === 0) {
+        errors.push(`Question ${index + 1} requires a video URL (not optional)`);
+      } else if (!isSupportedVideoFormat(q.videoUrl.trim())) {
+        errors.push(`Question ${index + 1}: video URL is not supported. Use Loom, YouTube, Vimeo, or Drive.`);
       }
       if (q.prepSeconds && (q.prepSeconds < 5 || q.prepSeconds > 300)) {
         errors.push(`Question ${index + 1} prep seconds must be between 5 and 300`);
@@ -39,13 +58,15 @@ const validateJobInput = (req, res, next) => {
       }
     });
   }
-  
+
   if (errors.length > 0) {
     return res.status(400).json({ error: 'Validation failed', details: errors });
   }
-  
+
   next();
 };
+
+
 
 // Create job with questions
 router.post('/', authenticate, validateJobInput, async (req, res) => {
@@ -56,6 +77,7 @@ router.post('/', authenticate, validateJobInput, async (req, res) => {
       data: {
         title: title.trim(),
         role: role.trim(),
+        type: req.body.type,
         description: description?.trim() || null,
         createdBy: req.user.userId,
         questions: {
