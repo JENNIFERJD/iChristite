@@ -482,6 +482,19 @@
       border-top: 1px solid var(--gray-200);
     }
 
+        .btn-remove {
+      background: transparent;
+      border: 1px solid var(--danger);
+      color: var(--danger);
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+    .btn-remove:hover {
+      background: var(--danger);
+      color: white;
+    }
+
+
     .storage-box {
       background: #f9fafb;
       border: 2px dashed var(--gray-300);
@@ -629,17 +642,16 @@
     }
 
     .btn-remove {
-      background: transparent;
-      border: 1px solid var(--danger);
-      color: var(--danger);
-      padding: 6px 12px;
-      font-size: 12px;
+        background: transparent;
+        border: 1px solid var(--danger);
+        color: var(--danger);
     }
 
     .btn-remove:hover {
-      background: var(--danger);
-      color: white;
+        background: var(--danger);
+        color: white;
     }
+
 
     .question-item {
       background: #f9fafb;
@@ -1127,6 +1139,12 @@
             <div style="display: flex; gap: 12px;">
               <button id="reset-filters" class="btn btn-secondary">Reset Filters</button>
               <button id="new-job-btn" class="btn btn-primary">Create New Job</button>
+              <button id="edit-job-btn" class="btn btn-secondary">Edit Job</button>
+
+              <!-- Hidden dropdown to pick job -->
+              <select id="edit-job-select" class="form-select hidden" style="min-width: 250px;">
+                <option value="">Select a job to edit...</option>
+              </select>
             </div>
           </div>
 
@@ -1240,6 +1258,7 @@
           <div class="card">
             <button id="create-job-btn" class="btn btn-primary">Save Job Role</button>
             <button id="back-dash-1" class="btn btn-secondary">Cancel</button>
+            <button id="delete-job-btn" class="btn btn-remove hidden">Delete Job</button>
           </div>
         </div>
 
@@ -1536,6 +1555,75 @@ function showNotification(msg, type = 'success') {
         .replace(/'/g, '&#039;');
     }
 
+
+
+    // --- populateJobSelects: builds groupedJobs & sortedGroups and fills both selects ---
+function populateJobSelects(jobs) {
+  if (!Array.isArray(jobs)) {
+    console.error('populateJobSelects: expected jobs array, got:', jobs);
+    return;
+  }
+
+  const filterSelect = document.getElementById('filter-role');
+  const interviewSelect = document.getElementById('interview-job-select');
+  const editSelect = document.getElementById('edit-job-select');
+
+  // Build groupedJobs and sortedGroups from jobs
+  const grouped = {};
+  jobs.forEach(job => {
+    const groupName = job.type ? String(job.type).replace(/_/g,' ').trim() : (job.team || job.department || 'Other');
+    const capitalized = groupName.charAt(0).toUpperCase() + groupName.slice(1).toLowerCase();
+    if (!grouped[capitalized]) grouped[capitalized] = [];
+    grouped[capitalized].push(job);
+  });
+
+  // Sort groups and jobs
+  const sorted = Object.keys(grouped).sort((a,b) => a.localeCompare(b));
+  sorted.forEach(g => grouped[g].sort((a,b) => (a.title||'').localeCompare(b.title||'')));
+
+  // Reset filter select
+  if (filterSelect) {
+    filterSelect.innerHTML = '<option value="">All Roles</option>';
+    sorted.forEach(groupName => {
+      const optgroup = document.createElement('optgroup');
+      optgroup.label = groupName;
+      grouped[groupName].forEach(job => {
+        const option = document.createElement('option');
+        option.value = job.role || job.title || '';
+        option.textContent = job.title || 'Untitled';
+        optgroup.appendChild(option);
+      });
+      filterSelect.appendChild(optgroup);
+    });
+  }
+
+  // Reset interview & edit selects
+  if (interviewSelect) interviewSelect.innerHTML = '<option value="">Select a job role.</option>';
+  if (editSelect) editSelect.innerHTML = '<option value="">Select a job to edit.</option>';
+
+  // Populate both selects using optgroups; clone nodes for editSelect
+  sorted.forEach(groupName => {
+    const optgroup = document.createElement('optgroup');
+    optgroup.label = groupName;
+    grouped[groupName].forEach(job => {
+      const option = document.createElement('option');
+      option.value = job.id ?? job._id ?? '';
+      option.textContent = job.title ?? job.name ?? 'Untitled';
+      option.dataset.job = JSON.stringify(job);
+      optgroup.appendChild(option);
+    });
+    if (interviewSelect) interviewSelect.appendChild(optgroup);
+    if (editSelect) editSelect.appendChild(optgroup.cloneNode(true));
+  });
+
+  // Expose for legacy code that expects them
+  window.groupedJobs = grouped;
+  window.sortedGroups = sorted;
+
+  console.info('populateJobSelects: populated selects with groups:', sorted);
+}
+
+
     function addQuestion() {
       questionCounter++;
       const html = `
@@ -1653,6 +1741,9 @@ function showNotification(msg, type = 'success') {
       };
     }
 
+    
+
+
     // async function loadJobs() {
     //   try {
     //     const token = localStorage.getItem('auth_token');
@@ -1673,38 +1764,70 @@ function showNotification(msg, type = 'success') {
     //       console.log('API not available, using localStorage');
     //     }
 
+    //     // --- Grouping & Sorting Logic ---
         
+    //     // 1. Group jobs by type
+    //     const groupedJobs = jobs.reduce((acc, job) => {
+    //         // Normalize the type (e.g., "FULL_TIME" -> "Full time")
+    //         const jobType = (typeof job.type === 'string' ? job.type : 'UNKNOWN')
+    //             .replace(/_/g, ' ')
+    //             .trim() || "Unknown";
+    //         const capitalizedType = jobType.charAt(0).toUpperCase() + jobType.slice(1).toLowerCase();
+            
+    //         if (!acc[capitalizedType]) {
+    //             acc[capitalizedType] = [];
+    //         }
+    //         acc[capitalizedType].push(job);
+    //         return acc;
+    //     }, {});
 
+    //     // 2. Sort jobs within each group alphabetically by title
+    //     for (const type in groupedJobs) {
+    //         groupedJobs[type].sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+    //     }
+
+    //     // 3. Get sorted group names (e.g., "Contract", "Full time", "Internship")
+    //     const sortedGroups = Object.keys(groupedJobs).sort();
+
+    //     // --- Populate #filter-role (Dashboard Filter) ---
     //     const filterSelect = document.getElementById('filter-role');
-    //     filterSelect.innerHTML = '<option value="">All Roles</option>';
-    //     jobs.forEach(job => {
-    //       const option = document.createElement('option');
-    //       option.value = job.role || job.title;
-    //       option.textContent = job.title;
-    //       filterSelect.appendChild(option);
+    //     filterSelect.innerHTML = '<option value="">All Roles</option>'; // Reset
+        
+    //     sortedGroups.forEach(groupName => {
+    //         const optgroup = document.createElement('optgroup');
+    //         optgroup.label = groupName; // e.g., "Full time"
+            
+    //         groupedJobs[groupName].forEach(job => {
+    //             const option = document.createElement('option');
+    //             option.value = job.role || job.title; // Value is the title for filtering
+    //             option.textContent = job.title;
+    //             optgroup.appendChild(option);
+    //         });
+    //         filterSelect.appendChild(optgroup);
     //     });
 
+    //     // --- Populate #interview-job-select (Create Interview) ---
     //     const interviewSelect = document.getElementById('interview-job-select');
-    //     interviewSelect.innerHTML = '<option value="">Select a job role...</option>';
-    //     jobs.forEach(job => {
-    //       try {
-    //         const option = document.createElement('option');
-    //         option.value = job.id ?? ''; // fallback to empty if id missing
+    //     interviewSelect.innerHTML = '<option value="">Select a job role...</option>'; // Reset
 
-    //         // safe replace: handle missing/non-string job.type, replace all underscores
-    //         const jobTypeStr = (typeof job.type === 'string' ? job.type : '').replace(/_/g, ' ').trim() || "Unknown";
+    //     sortedGroups.forEach(groupName => {
+    //         const optgroup = document.createElement('optgroup');
+    //         optgroup.label = groupName; // e.g., "Internship"
 
-    //         option.textContent = `${job.title ?? 'Untitled'} (${jobTypeStr})`;
-    //         // save the job object for later preview/use; stringify only if job exists
-    //         option.dataset.job = job ? JSON.stringify(job) : '{}';
-
-    //         interviewSelect.appendChild(option);
-    //       } catch (err) {
-    //         // don't let one bad job object stop the whole dropdown
-    //         console.error('Failed to add job option', job, err);
-    //       }
+    //         groupedJobs[groupName].forEach(job => {
+    //             try {
+    //                 const option = document.createElement('option');
+    //                 option.value = job.id ?? ''; // Value is the ID
+    //                 // The text is just the title, as the group already shows the type
+    //                 option.textContent = job.title ?? 'Untitled'; 
+    //                 option.dataset.job = job ? JSON.stringify(job) : '{}';
+    //                 optgroup.appendChild(option);
+    //             } catch (err) {
+    //                 console.error('Failed to add job option', job, err);
+    //             }
+    //         });
+    //         interviewSelect.appendChild(optgroup);
     //     });
-
 
     //     return jobs;
     //   } catch (error) {
@@ -1712,100 +1835,40 @@ function showNotification(msg, type = 'success') {
     //     return [];
     //   }
     // }
-
-
-    async function loadJobs() {
-      try {
-        const token = localStorage.getItem('auth_token');
-        if (!token) return;
-
-        let jobs = [];
-
-        try {
-          const response = await fetch('/api/jobs', {
-            headers: { 'Authorization': `Bearer ${token}` }
-          });
-
-          if (response.ok) {
-            const data = await response.json();
-            jobs = data.jobs || [];
-          }
-        } catch (apiError) {
-          console.log('API not available, using localStorage');
-        }
-
-        // --- Grouping & Sorting Logic ---
-        
-        // 1. Group jobs by type
-        const groupedJobs = jobs.reduce((acc, job) => {
-            // Normalize the type (e.g., "FULL_TIME" -> "Full time")
-            const jobType = (typeof job.type === 'string' ? job.type : 'UNKNOWN')
-                .replace(/_/g, ' ')
-                .trim() || "Unknown";
-            const capitalizedType = jobType.charAt(0).toUpperCase() + jobType.slice(1).toLowerCase();
-            
-            if (!acc[capitalizedType]) {
-                acc[capitalizedType] = [];
-            }
-            acc[capitalizedType].push(job);
-            return acc;
-        }, {});
-
-        // 2. Sort jobs within each group alphabetically by title
-        for (const type in groupedJobs) {
-            groupedJobs[type].sort((a, b) => (a.title || '').localeCompare(b.title || ''));
-        }
-
-        // 3. Get sorted group names (e.g., "Contract", "Full time", "Internship")
-        const sortedGroups = Object.keys(groupedJobs).sort();
-
-        // --- Populate #filter-role (Dashboard Filter) ---
-        const filterSelect = document.getElementById('filter-role');
-        filterSelect.innerHTML = '<option value="">All Roles</option>'; // Reset
-        
-        sortedGroups.forEach(groupName => {
-            const optgroup = document.createElement('optgroup');
-            optgroup.label = groupName; // e.g., "Full time"
-            
-            groupedJobs[groupName].forEach(job => {
-                const option = document.createElement('option');
-                option.value = job.role || job.title; // Value is the title for filtering
-                option.textContent = job.title;
-                optgroup.appendChild(option);
-            });
-            filterSelect.appendChild(optgroup);
-        });
-
-        // --- Populate #interview-job-select (Create Interview) ---
-        const interviewSelect = document.getElementById('interview-job-select');
-        interviewSelect.innerHTML = '<option value="">Select a job role...</option>'; // Reset
-
-        sortedGroups.forEach(groupName => {
-            const optgroup = document.createElement('optgroup');
-            optgroup.label = groupName; // e.g., "Internship"
-
-            groupedJobs[groupName].forEach(job => {
-                try {
-                    const option = document.createElement('option');
-                    option.value = job.id ?? ''; // Value is the ID
-                    // The text is just the title, as the group already shows the type
-                    option.textContent = job.title ?? 'Untitled'; 
-                    option.dataset.job = job ? JSON.stringify(job) : '{}';
-                    optgroup.appendChild(option);
-                } catch (err) {
-                    console.error('Failed to add job option', job, err);
-                }
-            });
-            interviewSelect.appendChild(optgroup);
-        });
-
-        return jobs;
-      } catch (error) {
-        console.error('Failed to load jobs:', error);
-        return [];
-      }
-    }
     
+    
+    async function loadJobs() {
+  try {
+    const token = localStorage.getItem('auth_token');
+    if (!token) return;
+
+    let jobs = [];
+
+    try {
+      const response = await fetch('/api/jobs', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        jobs = data.jobs || [];
+      }
+    } catch (apiError) {
+      console.log('API not available, using localStorage');
+    }
+
+    // Replace manual grouping/population with helper
+    populateJobSelects(jobs);
+
+    return jobs;
+  } catch (error) {
+    console.error('Failed to load jobs:', error);
+    return [];
+  }
+}
+
+
+
     async function saveRating(token, rating, interviewId) {
       const authToken = localStorage.getItem('auth_token');
       
@@ -2689,8 +2752,13 @@ async function generateEvaluation(recordingId, questionText, transcription) {
       return;
     }
 
-    const response = await fetch('/api/jobs', {
-      method: 'POST',
+    const endpoint = window.isEditingJob
+    ? `/api/jobs/${window.editingJobId}`
+    : "/api/jobs";
+    const method = window.isEditingJob ? "PUT" : "POST";
+
+    const response = await fetch(endpoint, {
+      method,
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`
@@ -2706,11 +2774,22 @@ async function generateEvaluation(recordingId, questionText, transcription) {
     }
 
     const result = await response.json();
-    console.log('Job created successfully:', result);
+    // console.log('Job created successfully:', result);
   
 
     
-    showNotification('Job role created successfully');
+    showNotification(window.isEditingJob ? "Job updated successfully" : "Job created successfully", "success");
+
+    // Clear edit flags after save
+    window.isEditingJob = false;
+    window.editingJobId = null;
+
+    if (window.isEditingJob) {
+  document.getElementById("delete-job-btn").classList.remove("hidden");
+} else {
+  document.getElementById("delete-job-btn").classList.add("hidden");
+}
+
     
     // Clear form
     document.getElementById('job-title').value = '';
@@ -3207,6 +3286,121 @@ function copyToClipboard(text) {
   showNotification('Copied to clipboard');
 }
 
+
+
+const editJobSelect = document.getElementById("edit-job-select");
+
+// --- Edit button toggle (paste after editJobBtn / DOM declarations) ---
+const editJobBtn = document.getElementById('edit-job-btn'); // adjust ID if different
+if (editJobBtn) {
+  editJobBtn.addEventListener('click', function () {
+    const editSelect = document.getElementById('edit-job-select'); // adjust ID if different
+    if (!editSelect) return;
+    editSelect.classList.toggle('hidden'); // or toggle whatever class you use to hide/show
+    if (!editSelect.classList.contains('hidden')) {
+      // refresh options in case jobs changed
+      if (typeof loadJobs === 'function') loadJobs();
+      // focus so keyboard users can type to search
+      setTimeout(() => editSelect.focus(), 50);
+    }
+  });
+}
+
+
+
+
+
+
+// When a job is selected, load its data into the form
+editJobSelect.addEventListener("change", async function () {
+  const jobId = this.value;
+  if (!jobId) return;
+
+  const token = localStorage.getItem("auth_token");
+  try {
+    const response = await fetch(`/api/jobs/${jobId}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    
+    if (!response.ok) throw new Error("Failed to fetch job details");
+    
+    const data = await response.json();
+    const job = data.job || data;
+    
+    console.log("Fetched job data:", job);
+
+    // Show the Create Job page in "edit mode"
+    showSection("create-job-page");
+    document.getElementById("nav-create-job").classList.add("active");
+
+    // Fill in form fields with job data
+    document.getElementById("job-title").value = job.title || "";
+    document.getElementById("job-type").value = job.type || "FULLTIME";
+    document.getElementById("job-description").value = job.description || "";
+
+    // IMPORTANT: Reset counter to 0 and clear the list
+    questionCounter = 0;
+    document.getElementById("questions-list").innerHTML = "";
+    
+    if (job.questions && Array.isArray(job.questions) && job.questions.length > 0) {
+      // Separate introduction (questionOrder: 0) from interview questions
+      const introQuestion = job.questions.find(q => q.questionOrder === 0);
+      const interviewQuestions = job.questions
+        .filter(q => q.questionOrder !== 0)
+        .sort((a, b) => a.questionOrder - b.questionOrder);
+
+      // Populate Introduction Video section
+      if (introQuestion) {
+        document.getElementById("intro-video-url").value = introQuestion.videoUrl || "";
+        document.getElementById("intro-prep-time").value = introQuestion.prepSeconds || 30;
+        document.getElementById("intro-answer-time").value = introQuestion.answerSeconds || 120;
+      }
+
+      // Populate Interview Questions section
+      interviewQuestions.forEach((q, index) => {
+        // Use index directly, starting from 1
+        const currentIndex = index + 1;
+        addQuestion(currentIndex);
+        
+        const item = document.querySelector(`[data-index='${currentIndex}']`);
+        if (item) {
+          const textInput = item.querySelector(".question-text");
+          const videoInput = item.querySelector(".question-video");
+          const prepInput = item.querySelector(".question-prep");
+          const answerInput = item.querySelector(".question-answer");
+          
+          if (textInput) textInput.value = q.text || "";
+          if (videoInput) videoInput.value = q.videoUrl || "";
+          if (prepInput) prepInput.value = q.prepSeconds || 30;
+          if (answerInput) answerInput.value = q.answerSeconds || 120;
+        }
+        
+        // Update global counter to match
+        questionCounter = currentIndex;
+      });
+    }
+
+    // Store edit mode info
+    window.isEditingJob = true;
+    window.editingJobId = jobId;
+
+    // Show/hide delete button
+    const deleteBtn = document.getElementById("delete-job-btn");
+    if (deleteBtn) {
+      if (window.isEditingJob) {
+        deleteBtn.classList.remove("hidden");
+      } else {
+        deleteBtn.classList.add("hidden");
+      }
+    }
+
+    showNotification(`Editing job: ${job.title}`, "success");
+  } catch (err) {
+    console.error("Failed to load job for edit:", err);
+    showNotification("Error loading job details.", "error");
+  }
+});
+
    
 
 
@@ -3297,6 +3491,62 @@ function renderBulkList() {
         container.appendChild(item);
     });
 }
+
+
+document.getElementById("delete-job-btn").addEventListener("click", async function () {
+  if (!window.isEditingJob || !window.editingJobId) return;
+
+  const token = localStorage.getItem("auth_token");
+  try {
+    const response = await fetch(`/api/jobs/${window.editingJobId}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    
+    if (response.status === 409) {
+      const errorData = await response.json();
+      showNotification(
+        `Cannot delete: ${errorData.interviewCount} interview(s) exist for this job. Delete interviews first.`, 
+        "error"
+      );
+      return;
+    }
+    
+    if (!response.ok) throw new Error("Delete failed");
+
+    showNotification("Job deleted successfully", "success");
+
+    // Clear the form fields
+    document.getElementById("job-title").value = "";
+    document.getElementById("job-type").value = "FULLTIME";
+    document.getElementById("job-description").value = "";
+    document.getElementById("intro-video-url").value = "";
+    document.getElementById("intro-prep-time").value = 30;
+    document.getElementById("intro-answer-time").value = 120;
+    document.getElementById("questions-list").innerHTML = "";
+    questionCounter = 0;
+
+    // Reset edit mode flags
+    window.isEditingJob = false;
+    window.editingJobId = null;
+
+    // Hide delete button and edit dropdown
+    document.getElementById("delete-job-btn").classList.add("hidden");
+    const editSelect = document.getElementById("edit-job-select");
+    if (editSelect) {
+      editSelect.classList.add("hidden");
+      editSelect.value = ""; // Reset dropdown selection
+    }
+
+    // Reload jobs and return to dashboard
+    await loadJobs();
+    setTimeout(() => showSection("dashboard-page"), 800);
+  } catch (error) {
+    console.error("Error deleting job:", error);
+    showNotification("Error deleting job", "error");
+  }
+});
+
 
 /**
  * Adds a new candidate to the bulk list.

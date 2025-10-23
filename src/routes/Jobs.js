@@ -262,47 +262,72 @@ router.put('/:id', authenticate, validateJobInput, async (req, res) => {
   }
 });
 
-// Delete job
-router.delete('/:id', authenticate, async (req, res) => {
+// // Delete job
+// router.delete('/:id', authenticate, async (req, res) => {
+//   try {
+//     const jobId = parseInt(req.params.id);
+    
+//     if (isNaN(jobId)) {
+//       return res.status(400).json({ error: 'Invalid job ID' });
+//     }
+
+//     // Check if job exists and user owns it
+//     const existingJob = await prisma.job.findFirst({
+//       where: { id: jobId, createdBy: req.user.userId }
+//     });
+
+//     if (!existingJob) {
+//       return res.status(404).json({ error: 'Job not found or access denied' });
+//     }
+
+//     // Check if job has associated interviews
+//     const interviewCount = await prisma.interview.count({
+//       where: { jobId: jobId }
+//     });
+
+//     if (interviewCount > 0) {
+//       return res.status(409).json({ 
+//         error: 'Cannot delete job with associated interviews',
+//         interviewCount
+//       });
+//     }
+
+//     // Delete job (questions will be deleted due to CASCADE)
+//     await prisma.job.delete({
+//       where: { id: jobId }
+//     });
+    
+//     res.json({ message: 'Job deleted successfully' });
+//   } catch (error) {
+//     console.error('Job deletion error:', error);
+//     res.status(500).json({ error: 'Failed to delete job', message: error.message });
+//   }
+// });
+
+router.delete("/:id", authenticate, async (req, res) => {
   try {
     const jobId = parseInt(req.params.id);
-    
-    if (isNaN(jobId)) {
-      return res.status(400).json({ error: 'Invalid job ID' });
-    }
+    if (isNaN(jobId))
+      return res.status(400).json({ error: "Invalid job ID" });
 
-    // Check if job exists and user owns it
     const existingJob = await prisma.job.findFirst({
       where: { id: jobId, createdBy: req.user.userId }
     });
-
-    if (!existingJob) {
-      return res.status(404).json({ error: 'Job not found or access denied' });
-    }
-
-    // Check if job has associated interviews
-    const interviewCount = await prisma.interview.count({
-      where: { jobId: jobId }
-    });
-
-    if (interviewCount > 0) {
-      return res.status(409).json({ 
-        error: 'Cannot delete job with associated interviews',
-        interviewCount
-      });
-    }
-
-    // Delete job (questions will be deleted due to CASCADE)
-    await prisma.job.delete({
-      where: { id: jobId }
-    });
     
-    res.json({ message: 'Job deleted successfully' });
+    if (!existingJob)
+      return res.status(404).json({ error: "Job not found or access denied" });
+
+    // Delete job and cascade to interviews and questions
+    await prisma.interview.deleteMany({ where: { jobId } });
+    await prisma.job.delete({ where: { id: jobId } });
+
+    res.json({ message: "Job deleted successfully" });
   } catch (error) {
-    console.error('Job deletion error:', error);
-    res.status(500).json({ error: 'Failed to delete job', message: error.message });
+    console.error("Job deletion error", error);
+    res.status(500).json({ error: "Failed to delete job", message: error.message });
   }
 });
+
 
 // Duplicate job
 router.post('/:id/duplicate', authenticate, async (req, res) => {
