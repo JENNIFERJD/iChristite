@@ -604,7 +604,7 @@ router.patch('/:id/score', authenticate, async (req, res) => {
       statusUpdate.status = 'COMPLETED';
     }
 
-    console.log("Updating interview score and status", interviewId, score, statusUpdate);
+    // console.log("Updating interview score and status", interviewId, score, statusUpdate);
 
     const updatedInterview = await prisma.interview.update({
       where: { id: interview.id },
@@ -613,7 +613,7 @@ router.patch('/:id/score', authenticate, async (req, res) => {
       }
     });
 
-    console.log("Updated interview:", updatedInterview);
+    // console.log("Updated interview:", updatedInterview);
 
     res.json({
       message: parseInt(score) < 2

@@ -310,15 +310,15 @@ router.post('/upload/:token', upload.single('recording'), async (req, res) => {
     const oAuth2Client = makeOAuthClient();
     const drive = google.drive({ version: 'v3', auth: oAuth2Client });
 
-    const candidateName = interview.candidateName || 'Unknown';
-    const candidateFolderId = await getOrCreateCandidateFolder(drive, candidateName, token);
+    const safeCandidate = sanitizeName(interview.candidateName || 'Unknown');
+    const candidateFolderId = await getOrCreateCandidateFolder(drive, safeCandidate, token);
 
     // Build file name
     const ts = Date.now();
     const ext = path.extname(req.file.originalname) || '.webm';
     const qIndex = parseInt(questionIndex ?? 0, 10);
     const safeQuestionText = (questionText || `question${qIndex}`).replace(/[^a-zA-Z0-9]/g, '_');
-    const fileName = `${interview.id}_q${qIndex}_${safeQuestionText}_${ts}${ext}`;
+    const fileName = `${safeCandidate}_${ts}_q${qIndex}${ext}`;
 
     console.log('📤 Uploading to Google Drive...');
     
@@ -440,11 +440,13 @@ router.post("/resume/:token", upload.single("resume"), async (req, res) => {
 
     // ✅ Use correct Prisma field
     const candidateName = interview.candidateName || "Unknown";
+
+    const safeCandidate = sanitizeName(candidateName);
     const candidateFolderId = await getOrCreateCandidateFolder(drive, candidateName, token);
 
     // ✅ Use interview.id
     const ts = Date.now();
-    const fileName = `${interview.id}_resume_${ts}${ext}`;
+    const fileName = `${safeCandidate}_resume_${ts}${ext}`;
     const fileMetadata = { name: fileName, parents: [candidateFolderId] };
     const media = { mimeType: req.file.mimetype, body: Readable.from(req.file.buffer) };
     const driveResponse = await drive.files.create({

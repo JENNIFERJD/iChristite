@@ -787,48 +787,60 @@
     }
 
     .email-preview-modal {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: rgba(0, 0, 0, 0.7);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 9999;
-      padding: 20px;
-    }
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 20px;
+}
 
-    .email-preview-content {
-      background: white;
-      border-radius: 16px;
-      max-width: 700px;
-      width: 100%;
-      max-height: 90vh;
-      overflow-y: auto;
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-    }
+.email-preview-content {
+  background: white;
+  border-radius: 16px;
+  max-width: 700px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  position: relative;
+}
 
-    .email-preview-header {
-      padding: 24px;
-      border-bottom: 1px solid var(--gray-200);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
+.email-preview-header {
+  padding: 24px;
+  border-bottom: 1px solid var(--gray-200);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 10;
+  border-radius: 16px 16px 0 0;
+}
 
-    .email-preview-body {
-      padding: 24px;
-    }
+.email-preview-body {
+  padding: 24px;
+}
 
-    .email-preview-actions {
+/* Remove the actions section at bottom */
+.email-preview-actions {
+  display: none;
+}
+
+
+    /* .email-preview-actions {
       padding: 24px;
       border-top: 1px solid var(--gray-200);
       display: flex;
       gap: 12px;
       justify-content: flex-end;
-    }
+    } */
 
     .login-container {
       min-height: 100vh;
@@ -1421,24 +1433,24 @@
     <span class="close-btn" onclick="this.parentElement.classList.remove('show')">&times;</span>
   </div>
 
-  <div id="email-preview-modal" class="email-preview-modal hidden">
-    <div class="email-preview-content">
-      <div class="email-preview-header">
-        <div>
-          <div style="font-weight: 700; font-size: 18px; color: var(--primary);">Email Preview</div>
-          <div style="font-size: 13px; color: var(--gray-600); margin-top: 4px;">Review before sending</div>
+      <div id="email-preview-modal" class="email-preview-modal hidden">
+      <div class="email-preview-content">
+        <div class="email-preview-header">
+          <div>
+            <div style="font-weight: 700; font-size: 18px; color: var(--primary)">Email Preview</div>
+            <div style="font-size: 13px; color: var(--gray-600); margin-top: 4px">Review before sending</div>
+          </div>
+          <div style="display: flex; gap: 12px;">
+            <button id="confirm-send" class="btn btn-primary">Send Email</button>
+            <button id="close-preview" class="btn btn-secondary">Close</button>
+          </div>
         </div>
-        <button id="close-preview" class="btn btn-secondary btn-sm">Close</button>
-      </div>
-      <div class="email-preview-body">
-        <div id="preview-email-content"></div>
-      </div>
-      <div class="email-preview-actions">
-        <button id="cancel-send" class="btn btn-secondary">Cancel</button>
-        <button id="confirm-send" class="btn btn-primary">Send Email</button>
+        <div class="email-preview-body">
+          <div id="preview-email-content"></div>
+        </div>
       </div>
     </div>
-  </div>
+
 
   <div id="files-modal" class="files-modal hidden">
     <div class="files-modal-content">
@@ -1664,7 +1676,7 @@ function populateJobSelects(jobs) {
       return `
         <div style="font-family: 'Inter', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
           <div style="background: #000000; padding: 48px 32px; text-align: center;">
-            <img src='https://i.postimg.cc/yNJDsbkX/Screenshot-2025-09-12-172843.png' alt="Caprae Capital" style="max-width: 250px; height: auto; margin: 0 auto;">
+            <img src='https://static.wixstatic.com/media/52c648_733d5bfa02f442768d97cea6dff4809a~mv2.png/v1/fill/w_60,h_61,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/Screenshot_2024-07-06_at_3_50_edited.png' alt="Caprae Capital" style="max-width: 250px; height: auto; margin: 0 auto;">
             <p style="color: #fbbf24; margin: 16px 0 0 0; font-size: 16px; font-weight: 600; letter-spacing: 0.5px;">INTERVIEWPRO</p>
           </div>
           <div style="padding: 48px 40px; background: #ffffff;">
@@ -1726,20 +1738,27 @@ function populateJobSelects(jobs) {
       `;
     }
 
-    function showEmailPreview(emailHtml, onConfirm) {
-      const modal = document.getElementById('email-preview-modal');
-      const content = document.getElementById('preview-email-content');
-      
-      content.innerHTML = emailHtml;
-      modal.classList.remove('hidden');
+    
 
-      document.getElementById('close-preview').onclick = () => modal.classList.add('hidden');
-      document.getElementById('cancel-send').onclick = () => modal.classList.add('hidden');
-      document.getElementById('confirm-send').onclick = () => {
-        modal.classList.add('hidden');
-        onConfirm();
-      };
-    }
+    function showEmailPreview(emailHtml, onConfirm) {
+  const modal = document.getElementById("email-preview-modal");
+  const content = document.getElementById("preview-email-content");
+  
+  content.innerHTML = emailHtml;
+  modal.classList.remove("hidden");
+
+  // Close button
+  document.getElementById("close-preview").onclick = () => {
+    modal.classList.add("hidden");
+  };
+
+  // Confirm send button
+  document.getElementById("confirm-send").onclick = () => {
+    modal.classList.add("hidden");
+    onConfirm();
+  };
+}
+
 
     
 
@@ -2216,10 +2235,10 @@ else if (interview.status === "EXPIRED") cardStatus = "expired";
     </div>
     
     <div class="storage-section">
-      <div class="storage-box ${interview.recordings?.length ? 'has-file' : ''}" onclick="viewRecordings('${token}')">
+      <div class="storage-box ${interview.recordingsCount ? 'has-file' : ''}" onclick="viewRecordings('${token}')">
         <div class="storage-icon">🎥</div>
         <div class="storage-label">Recordings</div>
-        <div class="storage-hint">${interview.recordings?.length || 0} file(s)</div>
+        <div class="storage-hint">${interview.recordingsCount || 0} file(s)</div>
       </div>
       <div class="storage-box ${hasResume ? 'has-file' : ''}" onclick="viewResume('${token}')">
         <div class="storage-icon">${hasResume ? '✅' : '📄'}</div>
@@ -2326,7 +2345,11 @@ else if (interview.status === "EXPIRED") cardStatus = "expired";
     fileItem.className = 'file-item';
     
     const icon = type === 'video' ? '🎥' : '📄';
-    const fileName = file.filename || file.name || (type === 'video' ? `Recording ${index + 1}` : `Resume ${index + 1}`);
+    const fileName = file.filename || file.name || 
+  (type === 'video' 
+    ? (file.questionText || `Recording ${index + 1}`) 
+    : `Resume ${index + 1}`);
+
     const fileUrl = file.url || file.link || file.fileUrl;
     const hasTranscription = file.transcription && file.transcription.trim() !== '';
     
@@ -3082,6 +3105,20 @@ bulkBtn.addEventListener('click', function() {
             showNotification(`Email sent to ${email}`);
             document.getElementById('email-name').value = '';
             document.getElementById('email-email').value = '';
+            document.getElementById("email-link").value = "";
+
+            // Clear the generated link section if it exists
+        const generatedLinkSection = document.getElementById("generated-link-section");
+        if (generatedLinkSection) {
+          generatedLinkSection.classList.add("hidden");
+        }
+
+        // Redirect to dashboard after 800ms
+        setTimeout(() => {
+          showSection("dashboard-page");
+          document.getElementById("nav-dashboard").classList.add("active");
+        }, 800);
+        
           } else {
             showNotification('Failed to send email', 'error');
           }
