@@ -683,7 +683,7 @@ Respond ONLY in valid JSON format with no additional text:
       headers: headers,
       body: JSON.stringify(data)
     });
-    const responseText = await response.text();
+    let responseText = await response.text();
     console.log('Full Gemini Response:', responseText);
     
     if (!response.ok) {

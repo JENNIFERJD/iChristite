@@ -830,8 +830,18 @@
 
 /* Remove the actions section at bottom */
 .email-preview-actions {
-  display: none;
+  position: sticky;       /* keeps it pinned to the bottom of the scrolling modal */
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  background: #fff;
+  padding: 12px 16px;
+  border-top: 1px solid #e5e7eb;
+  z-index: 20;            /* higher than header/content inside modal */
+  /* no !important needed — avoid it unless necessary */
 }
+
 
 
     /* .email-preview-actions {
