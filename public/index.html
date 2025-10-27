@@ -2931,17 +2931,19 @@ async function generateEvaluation(recordingId, questionText, transcription) {
 
 
     function openEmailForInterview(token) {
-  const interview = window.currentLoadedInterviews.find(i => i.token === token);
-  if (!interview) return;
+  // const interview = window.currentLoadedInterviews.find(i => i.token === token);
+  // if (!interview) return;
   
-  // ✅ Fix: Properly construct the link
-  const link = `${BASEURL}/candidate.html?token=${token}`;
+  // // ✅ Fix: Properly construct the link
+  // const link = `${BASEURL}/candidate.html?token=${token}`;
   
-  document.getElementById('email-name').value = interview.candidateName;
-  document.getElementById('email-email').value = interview.candidateEmail;
-  document.getElementById('email-link').value = link;
+  // document.getElementById('email-name').value = interview.candidateName;
+  // document.getElementById('email-email').value = interview.candidateEmail;
+  // document.getElementById('email-link').value = link;
   
-  showSection('email-page');
+  // showSection('email-page');
+  showNotification('Email details loaded. followp needs to be implemented.', 'error');
+  
   // document.getElementById('nav-email').classList.add('active');
 }
 
