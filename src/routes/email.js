@@ -184,6 +184,551 @@ export function generateEmailTemplate(name, link, jobRole) {
   `;
 }
 
+
+
+// Status-aware email generator
+
+export function generateStatusEmail({
+  name,
+  link,
+  role,
+  employmentType,
+  companyName = "Caprae Capital",
+  productName = "INTERVIEWPRO",
+  status,                 // "PENDING" | "IN_PROGRESS" | "COMPLETED" | "EXPIRED" | "REJECTED"
+  followUpType,           // optional override: "invite" | "reminder_48h" | "reminder_24h" | "reminder_dayof" | "nudge_inprogress" | "thankyou" | "expired" | "rejected"
+  expiresAt,
+  startedAt,
+  completedAt,
+  contactEmail,
+  buttonLabelOverride
+}) {
+  const escapeHtml = (s) =>
+    String(s || "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+
+  const chips = (vals=[]) =>
+    vals.filter(Boolean).map(t =>
+      `<span style="display:inline-block;padding:6px 10px;border:1px solid #e5e7eb;border-radius:999px;background:#f9fafb;color:#111827;font-size:12px;font-weight:600;margin-right:8px;">${escapeHtml(t)}</span>`
+    ).join("");
+
+  const fmtDate = (d) => {
+    try {
+      const dd = new Date(d);
+      if (isNaN(dd)) return null;
+      return dd.toLocaleString(undefined, {
+        year:"numeric", month:"short", day:"2-digit",
+        hour:"2-digit", minute:"2-digit"
+      });
+    } catch { return null; }
+  };
+
+  const deadline = expiresAt ? fmtDate(expiresAt) : null;
+
+  const base = {
+    name: escapeHtml(name || "Candidate"),
+    link: link,
+    role: escapeHtml(role || "Candidate"),
+    type: escapeHtml(employmentType || "Full-time"),
+    company: escapeHtml(companyName),
+    product: escapeHtml(productName),
+    deadline
+  };
+
+  const variants = {
+    invite: {
+      subject: `${base.name}, your ${base.role} interview (${base.type}) at ${base.company}`,
+      lead: `You’re invited to complete your interview for the ${base.role} position at ${base.company} (${base.type}).`,
+      cta: buttonLabelOverride || "Start Your Interview",
+      note: deadline ? `Complete by ${deadline}` : null
+    },
+    reminder_48h: {
+      subject: `Reminder: ${base.role} interview closes soon at ${base.company}`,
+      lead: `Friendly reminder to complete your ${base.role} interview within the next 48 hours.`,
+      cta: buttonLabelOverride || "Resume Interview",
+      note: deadline ? `Deadline: ${deadline}` : null
+    },
+    reminder_24h: {
+      subject: `24‑hour reminder: ${base.role} interview at ${base.company}`,
+      lead: `There’s about 24 hours left to complete your ${base.role} interview.`,
+      cta: buttonLabelOverride || "Resume Interview",
+      note: deadline ? `Closes by ${deadline}` : null
+    },
+    reminder_dayof: {
+      subject: `Last call today: ${base.role} interview at ${base.company}`,
+      lead: `This is a quick reminder that your interview window is ending today.`,
+      cta: buttonLabelOverride || "Resume Now",
+      note: deadline ? `Final window until ${deadline}` : null
+    },
+    nudge_inprogress: {
+      subject: `Pick up where you left off: ${base.role} interview`,
+      lead: `Your interview is in progress—resume anytime to finish and submit.`,
+      cta: buttonLabelOverride || "Resume Interview",
+      note: deadline ? `Submission deadline: ${deadline}` : null
+    },
+    thankyou: {
+      subject: `Thanks for completing your ${base.role} interview`,
+      lead: `Thanks for completing your interview for ${base.role} at ${base.company}.`,
+      cta: null,
+      note: `We’ll review your responses and get back to you shortly.`
+    },
+    expired: {
+      subject: `Interview window expired: ${base.role} at ${base.company}`,
+      lead: `Your interview window has expired.`,
+      cta: null,
+      note: `If you need a new link, reply to this email or contact support.`
+    },
+    rejected: {
+      subject: `Update on your ${base.role} application`,
+      lead: `Thank you for your interest in ${base.company}. After review, we won’t be moving forward at this time.`,
+      cta: null,
+      note: `We appreciate the time you invested and wish you the best in your search.`
+    }
+  };
+
+  const chosen = variants[followUpType] || variants.invite;
+
+  const infoNote = chosen.note
+    ? `<div style="margin-top:12px;color:#b45309;background:#fffbeb;border-left:4px solid #f59e0b;padding:10px 12px;border-radius:4px;font-size:13px;">${escapeHtml(chosen.note)}</div>`
+    : "";
+
+  const chipsRow = chips([base.role, base.type]);
+
+  const html = `
+  <div style="font-family: Inter, Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+    <div style="background: #000000; padding: 40px 32px; text-align: center;">
+      <p style="color: #fbbf24; margin: 0; font-size: 16px; font-weight: 800; letter-spacing: 0.5px;">${base.product}</p>
+    </div>
+
+    <div style="padding: 40px 40px;">
+      <h2 style="color:#000;margin:0 0 12px 0;font-size:24px;font-weight:800;">Hello ${base.name},</h2>
+
+      <div style="margin:8px 0 16px 0;">${chipsRow}</div>
+
+      <p style="color:#374151;font-size:16px;line-height:1.8;margin:0 0 16px 0;">${escapeHtml(chosen.lead)}</p>
+
+      ${infoNote}
+
+      ${
+        chosen.cta
+          ? `<div style="text-align:center;margin:28px 0 12px 0;">
+               <a href="${escapeHtml(base.link)}" style="background:#fbbf24;color:#000;padding:14px 36px;text-decoration:none;border-radius:8px;display:inline-block;font-weight:800;font-size:15px;box-shadow:0 4px 12px rgba(251,191,36,0.4);">${escapeHtml(chosen.cta)}</a>
+             </div>
+             <div style="background:#f8fafc;border-left:4px solid #fbbf24;padding:12px;border-radius:4px;">
+               <p style="color:#374151;font-size:13px;line-height:1.6;margin:0;">
+                 <strong style="color:#000;">Note:</strong> If the button doesn’t work, copy and paste this link:
+               </p>
+               <p style="color:#000;font-size:12px;word-break:break-all;margin:6px 0 0 0;font-family:ui-monospace, Menlo, Consolas, 'Courier New', monospace;">${escapeHtml(base.link)}</p>
+             </div>`
+          : ``
+      }
+
+      <p style="color:#6b7280;font-size:14px;line-height:1.6;margin:20px 0 0 0;">
+        Best regards,<br>
+        <strong style="color:#000;">The ${base.company} Team</strong>
+      </p>
+
+      ${
+        contactEmail
+          ? `<p style="color:#6b7280;font-size:12px;line-height:1.6;margin:8px 0 0 0;">Need help? Contact ${escapeHtml(contactEmail)}</p>`
+          : ``
+      }
+    </div>
+
+    <div style="background:#000;padding:24px 40px;text-align:center;">
+      <p style="color:rgba(255,255,255,0.6);font-size:12px;margin:0;">Automated message • Please do not reply</p>
+    </div>
+  </div>`.trim();
+
+  const text = [
+    `Hello ${name || "Candidate"},`,
+    ``,
+    chosen.lead,
+    chosen.note ? `${chosen.note}` : ``,
+    chosen.cta ? `Link: ${link}` : ``,
+    ``,
+    `Best regards,`,
+    `The ${companyName} Team`,
+    contactEmail ? `Support: ${contactEmail}` : ``
+  ].filter(Boolean).join("\n");
+
+  return { subject: chosen.subject, html, text };
+}
+
+
+
+/**
+ * Generate a complete interview email (subject, HTML, text) with role and employment type.
+ *
+ * @param {Object} opts
+ * @param {string} opts.name - Candidate full name (will be HTML-escaped).
+ * @param {string} opts.link - Interview link (will be normalized to https).
+ * @param {string} opts.role - Role title, e.g., "ML Engineer", "Mobile App Developer".
+ * @param {string} opts.employmentType - One of: "full-time" | "part-time" | "internship" (case-insensitive; synonyms allowed).
+ * @param {string} [opts.companyName="Caprae Capital"] - Company name to display.
+ * @param {string} [opts.productName="INTERVIEWPRO"] - Product or program name badge.
+ * @param {string} [opts.logoUrl] - Company logo URL (set your CDN/asset URL).
+ * @param {Date|string} [opts.expiresAt] - Optional deadline (Date or ISO string) to display.
+ * @param {string} [opts.location] - Optional location badge (e.g., "Remote", "Hybrid", "On-site").
+ * @param {string} [opts.contactEmail] - Optional support/contact email.
+ * @param {string} [opts.notes] - Optional additional note to show above the footer.
+ * @param {string} [opts.buttonLabel="Start Your Interview"] - CTA button label.
+ * @param {boolean} [opts.includeYear=true] - Whether to include © year in footer.
+ * @returns {{ subject: string, html: string, text: string }}
+ */
+export function generateInterviewEmail(opts) {
+  const {
+    name,
+    link,
+    role,
+    employmentType,
+    companyName = "Caprae Capital",
+    productName = "INTERVIEWPRO",
+    logoUrl = "https://static.wixstatic.com/media/52c648_733d5bfa02f442768d97cea6dff4809a~mv2.png/v1/fill/w_60,h_61,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/Screenshot_2024-07-06_at_3_50_edited.png",
+    expiresAt,
+    location,
+    contactEmail,
+    notes,
+    buttonLabel = "Start Your Interview",
+    includeYear = true
+  } = opts || {};
+
+  // --- Validation ---
+  if (!name || !link || !role || !employmentType) {
+    throw new Error("Missing required fields: name, link, role, employmentType");
+  }
+
+  // --- Helpers ---
+  const escapeHtml = (s) =>
+    String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+
+  const ensureHttps = (url) => {
+    try {
+      const u = new URL(url);
+      if (u.protocol !== "https:" && u.protocol !== "http:") {
+        u.protocol = "https:";
+      }
+      return u.toString();
+    } catch {
+      // If invalid URL, return as-is for visibility in the fallback text
+      return url;
+    }
+  };
+
+  const titleCase = (s) =>
+    String(s)
+      .toLowerCase()
+      .replace(/\b\w/g, (m) => m.toUpperCase());
+
+  const normalizeEmploymentType = (t) => {
+    const map = {
+      "full time": "Full-time",
+      "full-time": "Full-time",
+      fulltime: "Full-time",
+      "part time": "Part-time",
+      "part-time": "Part-time",
+      parttime: "Part-time",
+      intern: "Internship",
+      internship: "Internship",
+      trainee: "Internship"
+    };
+    const key = String(t).trim().toLowerCase();
+    return map[key] || titleCase(key);
+  };
+
+  const safeName = escapeHtml(name);
+  const safeRole = escapeHtml(titleCase(role));
+  const safeType = escapeHtml(normalizeEmploymentType(employmentType));
+  const safeCompany = escapeHtml(companyName);
+  const safeProduct = escapeHtml(productName);
+  const safeLink = ensureHttps(link);
+  const safeNotes = notes ? escapeHtml(notes) : "";
+  const safeLocation = location ? escapeHtml(location) : "";
+
+  const year = includeYear ? new Date().getFullYear() : "";
+
+  // Deadline formatting
+  let deadlineText = "";
+  if (expiresAt) {
+    try {
+      const d = new Date(expiresAt);
+      if (!isNaN(d.getTime())) {
+        const fmt = d.toLocaleString(undefined, {
+          year: "numeric",
+          month: "short",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+        deadlineText = `Complete by ${fmt}`;
+      }
+    } catch {}
+  }
+
+  // Subject (personalized and concise)
+  const subject = `${safeName}, your ${safeRole} interview (${safeType}) at ${safeCompany}`;
+
+  // Small chips/badges for role, type, location
+  const chip = (text) =>
+    `<span style="display:inline-block;padding:6px 10px;border:1px solid #e5e7eb;border-radius:999px;background:#f9fafb;color:#111827;font-size:12px;font-weight:600;margin-right:8px;">${text}</span>`;
+
+  const roleChip = chip(safeRole);
+  const typeChip = chip(safeType);
+  const locationChip = safeLocation ? chip(safeLocation) : "";
+
+  const deadlineBadge = deadlineText
+    ? `<div style="margin-top:12px;color:#b45309;background:#fffbeb;border-left:4px solid #f59e0b;padding:10px 12px;border-radius:4px;font-size:13px;">${escapeHtml(
+        deadlineText
+      )}</div>`
+    : "";
+
+  // Optional support line
+  const supportLine = contactEmail
+    ? `<p style="color:#6b7280;font-size:13px;line-height:1.6;margin:16px 0 0 0;">Need help? Contact ${escapeHtml(
+        contactEmail
+      )}</p>`
+    : "";
+
+  // Optional notes block
+  const notesBlock = safeNotes
+    ? `<div style="background:#f3f4f6;border-left:4px solid #9ca3af;padding:14px;margin:28px 0;border-radius:4px;">
+         <p style="color:#374151;font-size:14px;line-height:1.6;margin:0;">${safeNotes}</p>
+       </div>`
+    : "";
+
+  // HTML template (inline CSS for compatibility)
+  const html = `
+  <div style="font-family: Inter, Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+    <div style="background: #000000; padding: 48px 32px; text-align: center;">
+      ${
+        logoUrl
+          ? `<img src="${escapeHtml(
+              logoUrl
+            )}" alt="${safeCompany}" style="max-width: 250px; height: auto; margin: 0 auto;">`
+          : ""
+      }
+      <p style="color: #fbbf24; margin: 16px 0 0 0; font-size: 16px; font-weight: 700; letter-spacing: 0.5px;">${safeProduct}</p>
+    </div>
+
+    <div style="padding: 48px 40px; background: #ffffff;">
+      <h2 style="color: #000000; margin: 0 0 12px 0; font-size: 26px; font-weight: 800;">Hello ${safeName},</h2>
+
+      <div style="margin: 8px 0 24px 0;">
+        ${roleChip}${typeChip}${locationChip}
+      </div>
+
+      ${deadlineBadge}
+
+      <p style="color: #374151; font-size: 16px; line-height: 1.8; margin: 20px 0;">
+        You’re invited to complete your interview for the ${safeRole} position at ${safeCompany} (${safeType}).</p>
+      <p style="color: #374151; font-size: 16px; line-height: 1.8; margin: 0 0 28px 0;">
+        This step helps us understand your experience, problem-solving approach, and communication style.</p>
+
+      <div style="text-align: center; margin: 36px 0;">
+        <a href="${safeLink}" style="background: #fbbf24; color: #000000; padding: 16px 44px; text-decoration: none; border-radius: 8px; display: inline-block; font-weight: 800; font-size: 16px; box-shadow: 0 4px 12px rgba(251,191,36,0.4);">
+          ${escapeHtml(buttonLabel)}
+        </a>
+      </div>
+
+      <div style="background: #f8fafc; border-left: 4px solid #fbbf24; padding: 16px; margin: 28px 0; border-radius: 4px;">
+        <p style="color: #374151; font-size: 14px; line-height: 1.6; margin: 0;">
+          <strong style="color: #000000;">Note:</strong> If the button doesn’t work, copy and paste this link into your browser:
+        </p>
+        <p style="color: #000000; font-size: 13px; word-break: break-all; margin: 8px 0 0 0; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;">${escapeHtml(
+          safeLink
+        )}</p>
+      </div>
+
+      ${notesBlock}
+
+      <p style="color: #6b7280; font-size: 14px; line-height: 1.6; margin: 20px 0 0 0;">
+        Best regards,<br>
+        <strong style="color: #000000;">The ${safeCompany} Team</strong>
+      </p>
+
+      ${supportLine}
+    </div>
+
+    <div style="background: #000000; padding: 28px 40px; text-align: center;">
+      <p style="color: rgba(255,255,255,0.7); font-size: 13px; margin: 0;">
+        ${includeYear ? `© ${year} ${safeCompany}. All rights reserved.` : ""}
+      </p>
+      <p style="color: rgba(255,255,255,0.5); font-size: 12px; margin: 12px 0 0 0;">
+        This is an automated message. Please do not reply to this email.
+      </p>
+    </div>
+  </div>
+  `.trim();
+
+  // Plain-text fallback
+  const textLines = [
+    `Hello ${name},`,
+    ``,
+    `You’re invited to complete your interview for the ${role} position at ${companyName} (${normalizeEmploymentType(employmentType)}).`,
+    deadlineText ? `Deadline: ${deadlineText}` : ``,
+    ``,
+    `Start your interview: ${safeLink}`,
+    ``,
+    notes ? `Note: ${notes}` : ``,
+    ``,
+    `Best regards,`,
+    `The ${companyName} Team`,
+    contactEmail ? `Support: ${contactEmail}` : ``,
+    includeYear ? `© ${year} ${companyName}. All rights reserved.` : ``
+  ].filter(Boolean);
+
+  const text = textLines.join("\n");
+
+  return { subject, html, text };
+}
+
+// Example usage
+/*
+const { subject, html, text } = generateInterviewEmail({
+  name: "Aarav Sharma",
+  link: "https://example.com/interview/abc123",
+  role: "ML Engineer",
+  employmentType: "full-time",
+  companyName: "Caprae Capital",
+  productName: "INTERVIEWPRO",
+  location: "Remote",
+  expiresAt: "2025-11-05T17:30:00Z",
+  contactEmail: "careers@caprae.example",
+  notes: "Please complete the interview in one sitting (approx. 20–25 minutes).",
+  buttonLabel: "Begin Interview"
+});
+console.log(subject);
+console.log(html);
+console.log(text);
+*/
+
+
+
+
+
+// Determine which follow-up to send based on status and timing
+function computeFollowUpType(interview) {
+  const now = new Date();
+  const status = String(interview.status || "").toUpperCase();
+  const expiresAt = interview.expiresAt ? new Date(interview.expiresAt) : null;
+  const startedAt = interview.startedAt ? new Date(interview.startedAt) : null;
+  const completedAt = interview.completedAt ? new Date(interview.completedAt) : null;
+
+  if (status === "COMPLETED") return "thankyou";
+  if (status === "REJECTED") return "rejected";
+
+  if (status === "EXPIRED") return "expired";
+
+  if (status === "IN_PROGRESS") {
+    if (startedAt && !completedAt) {
+      const hours = (now - startedAt) / 36e5;
+      if (hours >= 2) return "nudge_inprogress";
+      return null;
+    }
+    return null;
+  }
+
+  if (status === "PENDING") {
+    if (!expiresAt) return "reminder_48h";
+    const ms = expiresAt - now;
+    const hoursLeft = ms / 36e5;
+    if (hoursLeft <= 0) return "expired";
+    if (hoursLeft <= 8) return "reminder_dayof";
+    if (hoursLeft <= 24) return "reminder_24h";
+    if (hoursLeft <= 48) return "reminder_48h";
+    return "invite";
+  }
+
+  return null;
+}
+
+// Bulk follow-up sender
+async function sendFollowUpEmails(interviews, job) {
+  if (!Array.isArray(interviews) || interviews.length === 0) {
+    return { sent: 0, failed: 0, results: [] };
+  }
+
+  const FE_URL = process.env.FRONTEND_URL || "http://localhost:8080";
+
+  const mapJobType = (t) => {
+    switch (String(t || "").toUpperCase()) {
+      case "FULL_TIME": return "Full-time";
+      case "PART_TIME": return "Part-time";
+      case "INTERNSHIP": return "Internship";
+      case "CONTRACT": return "Contract";
+      case "FREELANCE": return "Freelance";
+      default: return "Full-time";
+    }
+  };
+
+  const employmentType = mapJobType(job?.type);
+  const roleForSubject = job?.role || "Candidate";
+
+  const tasks = interviews.map((iv) => {
+    const fup = computeFollowUpType(iv);
+    if (!fup) {
+      return Promise.resolve({ skipped: true, reason: "No follow-up applicable" });
+    }
+
+    const token = iv.token || "";
+    const link = `${FE_URL}/candidate.html?token=${encodeURIComponent(token)}`;
+
+    const { subject, html, text } = generateStatusEmail({
+      name: iv.candidateName || "Candidate",
+      link,
+      role: roleForSubject,
+      employmentType,
+      status: iv.status,
+      followUpType: fup,
+      expiresAt: iv.expiresAt,
+      startedAt: iv.startedAt,
+      completedAt: iv.completedAt,
+      contactEmail: process.env.SUPPORT_EMAIL
+    });
+
+    return transporter.sendMail({
+      from: `"InterviewPro" <${process.env.EMAIL_USER}>`,
+      to: iv.candidateEmail,
+      subject,
+      html,
+      text, // plain-text alternative
+      headers: {
+        "X-Job-Role": String(roleForSubject),
+        "X-Employment-Type": String(employmentType),
+        "X-Interview-Token": String(token),
+        "X-Followup-Type": String(fup)
+      },
+      messageId: `${token}.${fup}@caprae.interviewpro`
+    });
+  });
+
+  const settled = await Promise.allSettled(tasks);
+
+  let sent = 0, failed = 0;
+  const results = settled.map((r, i) => {
+    const email = interviews[i]?.candidateEmail;
+    if (r.status === "fulfilled" && r.value?.skipped) {
+      return { email, status: "skipped", reason: r.value.reason };
+    }
+    if (r.status === "fulfilled") {
+      sent += 1;
+      return { email, status: "sent", info: r.value };
+    }
+    failed += 1;
+    return { email, status: "failed", error: String(r.reason) };
+  });
+
+  return { sent, failed, results };
+}
+
+
 // Validation middleware (No changes needed here)
 const validateEmail = [
   body('to').isEmail().withMessage('Invalid email address'),
@@ -213,25 +758,33 @@ const validateEmailTemplate = [
 // --- Routes ---
 
 // Send email (protected route)
-router.post('/send-email', authenticate, validateEmail, async (req, res) => {
-  try {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({ error: 'Validation failed', details: errors.array() });
-    }
-    const { to, subject, html } = req.body;    
-    await transporter.sendMail({
-      from: `"InterviewPro" <${process.env.EMAIL_USER}>`,
-      to,
-      subject,
-      html
-    });
-    res.json({ success: true, message: 'Email sent successfully' });
-  } catch (error) {
-    console.error('Email send error:', error);
-    res.status(500).json({ error: 'Failed to send email', details: error.message });
+// routes/email.js
+router.post("/send-email", authenticate, validateEmail, async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ error: "Validation failed", details: errors.array() });
   }
+
+  const { to, subject, html, text, interviewToken } = req.body;
+
+  const headers = interviewToken ? { "X-Interview-Token": String(interviewToken) } : undefined;
+  const msgId = interviewToken
+    ? `${interviewToken}@caprae.interviewpro`
+    : `<${Date.now()}.${Math.random().toString(36).slice(2)}@caprae.interviewpro>`;
+
+  const info = await transporter.sendMail({
+    from: `"InterviewPro" <${process.env.EMAIL_USER}>`,
+    to,
+    subject,
+    html,
+    text,
+    headers,
+    messageId: msgId
+  });
+
+  return res.json({ success: true, messageId: info.messageId });
 });
+
 
 // Generate email template (protected route)
 router.post('/generate-template', authenticate, validateEmailTemplate, (req, res) => {

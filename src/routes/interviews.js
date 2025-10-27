@@ -3,7 +3,7 @@ import express from 'express';
 import { PrismaClient } from '@prisma/client';
 import { authenticate } from '../middleware/auth.js';
 import { nanoid } from 'nanoid';
-import { transporter, generateEmailTemplate } from '../routes/email.js'; // Corrected path and function name
+import { transporter, generateEmailTemplate,generateInterviewEmail } from '../routes/email.js'; // Corrected path and function name
 
 const prisma = new PrismaClient();
 const router = express.Router();
@@ -70,22 +70,29 @@ router.post('/', authenticate, validateInterviewInput, async (req, res) => {
     const { jobId, candidateName, candidateEmail, personalInfo } = req.body;
 
     // Check for duplicate interview (same candidate, same job, active status)
-    // const existingInterview = await prisma.interview.findFirst({
-    //   where: {
-    //     jobId: parseInt(jobId),
-    //     candidateEmail: candidateEmail.toLowerCase().trim(),
-    //     status: {
-    //       in: ['PENDING', 'IN_PROGRESS']
-    //     }
-    //   }
-    // });
+    const existingInterview = await prisma.interview.findFirst({
+      where: {
+        candidateEmail: candidateEmail.toLowerCase().trim(), // or use a filter object for case-insensitive match
+        status: {
+          in: ['PENDING', 'IN_PROGRESS']
+        }
+      },
+      select: {
+        id: true,
+        jobId: true,
+        status: true
+      }
+    });
 
-    // if (existingInterview) {
-    //   return res.status(409).json({ 
-    //     error: 'An active interview already exists for this candidate on this job',
-    //     existingInterviewId: existingInterview.id
-    //   });
-    // }
+
+    if (existingInterview) {
+      return res.status(409).json({ 
+        error: 'An active interview already exists for this candidate on this job',
+        existingInterviewId: existingInterview.id,
+        jobId: existingInterview.jobId,
+    status: existingInterview.status
+      });
+    }
 
     // Verify job exists and user owns it
     const job = await prisma.job.findFirst({
@@ -697,69 +704,107 @@ router.patch('/bulk', authenticate, async (req, res) => {
     const userId = req.user.userId;
 
     // --- NEW: Bulk Create and Send Action ---
-    if (action === 'bulkCreateAndSend') {
-      const { jobId, interviews } = data;
+    
+if (action === 'bulkCreateAndSend') {
+  const { jobId, interviews } = data;
 
-      // 1. --- Validate Input ---
-      if (!jobId || !Array.isArray(interviews) || interviews.length === 0) {
-        return res.status(400).json({ 
-          error: 'For bulk creation, data must include a jobId and an array of interviews.' 
-        });
-      }
-      const job = await prisma.job.findFirst({
-        where: { id: parseInt(jobId), createdBy: userId },
-        include: { questions: true }
-      });
-      if (!job) {
-        return res.status(404).json({ error: 'Job not found or access denied.' });
-      }
-      if (job.questions.length === 0) {
-        return res.status(400).json({ error: 'Cannot create interviews for a job without questions.' });
-      }
+  // Basic validation
+  if (!jobId || !Array.isArray(interviews) || interviews.length === 0) {
+    return res.status(400).json({
+      error: 'For bulk creation, data must include a jobId and an array of interviews.'
+    });
+  }
 
-      // 2. --- Prepare Interview Data ---
-      const newInterviewsData = interviews.map(candidate => ({
-        jobId: parseInt(jobId),
-        candidateName: candidate.candidateName,
-        candidateEmail: candidate.candidateEmail,
-        // personalInfo: candidate.personalInfo || undefined,
-        createdBy: userId,
-        token: nanoid(32),
-        status: 'PENDING',
-      }));
+  // Verify job & questions
+  const job = await prisma.job.findFirst({
+    where: { id: parseInt(jobId), createdBy: userId },
+    include: { questions: true }
+  });
+  if (!job) return res.status(404).json({ error: 'Job not found or access denied.' });
+  if (!job.questions || job.questions.length === 0) {
+    return res.status(400).json({ error: 'Cannot create interviews for a job without questions.' });
+  }
 
-      // 3. --- Create Interviews in Bulk  ---
-      const creationResult = await prisma.interview.createMany({
-        data: newInterviewsData,
-        // skipDuplicates: true, // Uncomment if you want to skip duplicates based on unique constraints
-      });
+  // Normalize incoming rows and dedupe by email
+  const normalized = interviews.map(c => ({
+    candidateName: (c.candidateName || '').trim(),
+    candidateEmail: String(c.candidateEmail || '').trim().toLowerCase()
+  })).filter(r => r.candidateEmail && r.candidateName);
 
-      if (creationResult.count === 0) {
-        return res.status(200).json({ 
-            message: 'Process completed. No new interviews were created (they may have been duplicates).',
-            createdCount: 0
-        });
-      }
-      
-      // 4. --- Fetch Created Interviews ---
-      const createdEmails = newInterviewsData.map(d => d.candidateEmail);
-      const interviewsToSend = await prisma.interview.findMany({
-          where: {
-              jobId: parseInt(jobId),
-              createdBy: userId,
-              candidateEmail: { in: createdEmails }
-          },
-          include: { job: { include: { questions: true } } }
-      });
-
-      // 5. --- Send Emails in the Background ---
-      sendBulkEmails(interviewsToSend, job);
-
-      return res.status(201).json({
-        message: `Bulk creation successful. ${creationResult.count} interviews created and invites are being sent.`,
-        createdCount: creationResult.count,
-      });
+  // Per-request dedupe
+  const seen = new Set();
+  const deduped = [];
+  for (const r of normalized) {
+    if (!seen.has(r.candidateEmail)) {
+      seen.add(r.candidateEmail);
+      deduped.push(r);
     }
+  }
+
+  // Query DB for existing *active* interviews for this job and these emails
+  const emails = deduped.map(d => d.candidateEmail);
+  const existingActive = emails.length > 0 ? await prisma.interview.findMany({
+    where: {
+      jobId: parseInt(jobId),
+      candidateEmail: { in: emails },
+      status: { in: ['PENDING', 'IN_PROGRESS'] } // treat these as "already exists"
+    },
+    select: { id: true, candidateEmail: true, status: true, token: true }
+  }) : [];
+
+  const existingEmailsSet = new Set(existingActive.map(e => e.candidateEmail));
+
+  // Build list to create (exclude existing active emails)
+  const toCreate = deduped
+    .filter(r => !existingEmailsSet.has(r.candidateEmail))
+    .map(r => ({
+      jobId: parseInt(jobId),
+      candidateName: r.candidateName,
+      candidateEmail: r.candidateEmail,
+      createdBy: userId,
+      token: nanoid(32),
+      status: 'PENDING'
+    }));
+
+  // If nothing to create, return with skipped list
+  if (toCreate.length === 0) {
+    return res.status(200).json({
+      message: 'No new interviews created — all candidates already have an active interview for this job.',
+      createdCount: 0,
+      skippedCount: existingActive.length,
+      skipped: existingActive // includes token/status if useful to UI
+    });
+  }
+
+  // Create new interviews (skipDuplicates true is safe but we already filtered duplicates by email)
+  const creationResult = await prisma.interview.createMany({
+    data: toCreate,
+    skipDuplicates: true
+  });
+
+  // Fetch only the rows created in this call by token values
+  const createdTokens = toCreate.map(d => d.token);
+  const interviewsToSend = await prisma.interview.findMany({
+    where: {
+      jobId: parseInt(jobId),
+      createdBy: userId,
+      token: { in: createdTokens }
+    },
+    include: { job: { include: { questions: true } } }
+  });
+
+  // Send emails only for interviews created now
+  const sendSummary = await sendBulkEmails(interviewsToSend, job);
+
+  return res.status(201).json({
+    message: `Bulk creation completed. ${creationResult.count} new interviews created.`,
+    createdCount: creationResult.count,
+    skippedCount: existingActive.length,
+    skipped: existingActive,
+    sendSummary
+  });
+}
+
 
     
     if (!action || !interviewIds || !Array.isArray(interviewIds)) {
@@ -807,34 +852,96 @@ router.patch('/bulk', authenticate, async (req, res) => {
   }
 });
 
-/**
- * Helper function to send emails asynchronously.
- */
-async function sendBulkEmails(interviews, job) {
-    const emailPromises = interviews.map(interview => {
-        const interviewLink = `${process.env.FRONTEND_URL || 'http://localhost:8080'}/candidate.html?token=${interview.token}`;
-        
-        // --- UPDATED SECTION ---
-        // Use your new template function which returns only the HTML
-        const emailHtml = generateEmailTemplate(
-            interview.candidateName,
-            interviewLink,
-            job.role
-        );
-        // Define the subject separately
-        const subject = `Interview Invitation: ${job.role} at Caprae Capital`;
 
-        return transporter.sendMail({
-            from: `"InterviewPro" <${process.env.EMAIL_USER}>`,
-            to: interview.candidateEmail,
-            subject: subject,
-            html: emailHtml,
-        }).catch(err => {
-            console.error(`Failed to send email to ${interview.candidateEmail}:`, err);
-        });
+
+async function sendBulkEmails(interviews, job) {
+  console.info("[send] start", { count: interviews.length, jobId: job?.id, role: job?.role });
+  if (!Array.isArray(interviews) || interviews.length === 0) {
+    return { sent: 0, failed: 0, results: [] };
+  }
+
+  // Support both keys just in case env naming differs
+  const FE_URL =
+    process.env.FRONTEND_URL || process.env.FRONTENDURL || "http://localhost:8080";
+
+  // Map Prisma JobType enum to human-friendly labels
+  const mapJobType = (t) => {
+    switch (String(t || "").toUpperCase()) {
+      case "FULL_TIME":
+        return "Full-time";
+      case "PART_TIME":
+        return "Part-time";
+      case "INTERNSHIP":
+        return "Internship";
+      case "CONTRACT":
+        return "Contract";
+      case "FREELANCE":
+        return "Freelance";
+      default:
+        return "Full-time";
+    }
+  };
+
+  const employmentType = mapJobType(job?.type);
+  const roleForSubject = job?.role || "Candidate";
+
+
+  const emailPromises = interviews.map((interview) => {
+    console.info("[send] target", { id: interview.id, email: interview.candidateEmail, token: interview.token });
+    const token = interview.token || "";
+    const interviewLink = `${FE_URL}/candidate.html?token=${encodeURIComponent(token)}`;
+
+    // Prefer per-interview deadline from DB
+    const expiresAt = interview.expiresAt || undefined;
+
+    const { subject, html, text } = generateInterviewEmail({
+      name: interview.candidateName || "Candidate",
+      link: interviewLink,
+      role: roleForSubject,
+      employmentType,                 // derived from Prisma Job.type
+      companyName: "Caprae Capital",
+      productName: "INTERVIEWPRO",
+      location: job?.location,        // optional if you store it
+      expiresAt,                      // show deadline badge if present
+      contactEmail: process.env.SUPPORT_EMAIL,
+      buttonLabel: "Start Your Interview",
+      includeYear: true
     });
 
-    Promise.allSettled(emailPromises);
+    return transporter.sendMail({
+      from: `"InterviewPro" <${process.env.EMAIL_USER}>`,
+      to: interview.candidateEmail,
+      subject,
+      html,
+      text, // include text alternative for deliverability
+      headers: {
+        "X-Job-Role": String(roleForSubject),
+        "X-Employment-Type": String(employmentType),
+        "X-Interview-Token": String(token)
+      },
+      messageId: `${token}@caprae.interviewpro`
+    });
+  });
+
+  const results = await Promise.allSettled(emailPromises);
+
+  // Aggregate summary
+  let sent = 0;
+  let failed = 0;
+  const detailed = results.map((r, idx) => {
+    const email = interviews[idx]?.candidateEmail;
+    if (r.status === "fulfilled") {
+      sent += 1;
+      return { email, status: "sent", info: r.value };
+    } else {
+      failed += 1;
+      return { email, status: "failed", error: String(r.reason) };
+    }
+  });
+
+  return { sent, failed, results: detailed };
 }
+
+
 
 export default router;
