@@ -5,6 +5,8 @@ import { authenticate } from '../middleware/auth.js';
 import net from 'net';
 
 const router = express.Router();
+import { PrismaClient } from '@prisma/client';
+const prisma = new PrismaClient();
 
 // CORRECT - Email transporter configuration
 const createTransporter = () => {
@@ -356,6 +358,219 @@ export function generateStatusEmail({
 
   return { subject: chosen.subject, html, text };
 }
+
+
+
+
+
+// safer sendStatusEmail
+export async function sendStatusEmail({
+  to,
+  name,
+  link,
+  role,
+  employmentType,
+  companyName = 'Caprae Capital',
+  productName = 'INTERVIEWPRO',
+  status,
+  followUpType,
+  expiresAt,
+  startedAt,
+  completedAt,
+  contactEmail,
+  buttonLabelOverride,
+  headers = {}
+}) {
+  if (!to) throw new Error('Recipient email is required');
+
+  const { subject, html, text, category } = generateStatusEmail({
+    name,
+    link,
+    role,
+    employmentType,
+    companyName,
+    productName,
+    status,
+    followUpType,
+    expiresAt,
+    startedAt,
+    completedAt,
+    contactEmail,
+    buttonLabelOverride
+  });
+
+  // send mail — fixed headers spread
+  const info = await transporter.sendMail({
+    from: `"InterviewPro" <${process.env.EMAIL_USER}>`,
+    to,
+    subject,
+    html,
+    text,
+    headers: {
+      'X-Template-Category': String(category || followUpType || 'invite'),
+      ...(headers || {})
+    }
+  });
+
+  return { messageId: info?.messageId || null };
+}
+
+
+// POST /send-status - single follow-up (auto-find interview if needed)
+router.post('/send-status', authenticate, async (req, res) => {
+  try {
+    const {
+      to,
+      name,
+      link: providedLink,
+      role,
+      employmentType,
+      companyName,
+      productName,
+      status: providedStatus,
+      followUpType: providedFup,
+      expiresAt: providedExpiresAt,
+      startedAt: providedStartedAt,
+      completedAt: providedCompletedAt,
+      contactEmail,
+      buttonLabelOverride,
+      headers: extraHeaders
+    } = req.body;
+
+    if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(to))) {
+      return res.status(400).json({ error: 'Valid recipient email (to) is required' });
+    }
+
+    let finalLink = providedLink;
+    let finalStatus = providedStatus;
+    let finalExpires = providedExpiresAt;
+    let finalStarted = providedStartedAt;
+    let finalCompleted = providedCompletedAt;
+    let computedFup = providedFup;
+
+    // statuses we want to consider when auto-finding an interview
+    const statusCandidates = ['PENDING', 'IN_PROGRESS', 'COMPLETED', 'EXPIRED', 'REJECTED'];
+
+    // only try DB lookup if we still lack link/status/followUpType
+    let matchedInterview = null;
+    const emailKey = String(to).toLowerCase().trim();
+
+    if (!finalLink || !finalStatus || !computedFup) {
+      // If caller provided a status, try to find interview with that exact status first
+      if (providedStatus) {
+        matchedInterview = await prisma.interview.findFirst({
+          where: {
+            candidateEmail: emailKey,
+            status: providedStatus
+          },
+          orderBy: { createdAt: 'desc' }
+        });
+
+        // fallback to recent interview across common statuses
+        if (!matchedInterview) {
+          matchedInterview = await prisma.interview.findFirst({
+            where: {
+              candidateEmail: emailKey,
+              status: { in: statusCandidates }
+            },
+            orderBy: { createdAt: 'desc' }
+          });
+        }
+      } else {
+        // no status provided — find most recent interview across statusCandidates
+        matchedInterview = await prisma.interview.findFirst({
+          where: {
+            candidateEmail: emailKey,
+            status: { in: statusCandidates }
+          },
+          orderBy: { createdAt: 'desc' }
+        });
+      }
+
+      console.debug('[send-status] lookup for', emailKey, 'found interview:', !!matchedInterview, matchedInterview ? { id: matchedInterview.id, status: matchedInterview.status } : null);
+
+      // Final fallback: if still not found, try any interview for the candidate (no status filter)
+      if (!matchedInterview) {
+        matchedInterview = await prisma.interview.findFirst({
+          where: { candidateEmail: emailKey },
+          orderBy: { createdAt: 'desc' }
+        });
+        if (matchedInterview) {
+          console.debug('[send-status] fallback - found interview with any status:', { id: matchedInterview.id, status: matchedInterview.status });
+        }
+      }
+
+      if (!matchedInterview) {
+        return res.status(404).json({
+          error: 'No interview found for this email in the expected statuses',
+          triedStatuses: statusCandidates
+        });
+      }
+
+      // ensure token exists to build link
+      if (!matchedInterview.token) {
+        return res.status(400).json({ error: 'Found interview but it has no token to build candidate link' });
+      }
+
+      // populate missing values from DB
+      finalLink = finalLink || `${process.env.FRONTEND_URL || 'http://localhost:8080'}/candidate.html?token=${encodeURIComponent(matchedInterview.token)}`;
+      finalStatus = finalStatus || matchedInterview.status;
+      finalExpires = finalExpires || matchedInterview.expiresAt;
+      finalStarted = finalStarted || matchedInterview.startedAt;
+      finalCompleted = finalCompleted || matchedInterview.completedAt;
+
+      if (!computedFup) {
+        try {
+          // computeFollowUpType might accept the whole interview object or specific fields;
+          // if your implementation expects (status, expiresAt, startedAt...), adjust accordingly.
+          computedFup = (typeof computeFollowUpType === 'function')
+            ? computeFollowUpType(matchedInterview) || 'invite'
+            : 'invite';
+        } catch (e) {
+          console.warn('[send-status] computeFollowUpType failed, defaulting to "invite":', e);
+          computedFup = 'invite';
+        }
+      }
+    }
+
+    // send the email
+    const result = await sendStatusEmail({
+      to,
+      name,
+      link: finalLink,
+      role,
+      employmentType,
+      companyName,
+      productName,
+      status: finalStatus,
+      followUpType: computedFup,
+      expiresAt: finalExpires,
+      startedAt: finalStarted,
+      completedAt: finalCompleted,
+      contactEmail: contactEmail || process.env.SUPPORT_EMAIL,
+      buttonLabelOverride,
+      headers: extraHeaders
+    });
+
+    // success response includes interview id (if found) and email send result
+    return res.json({
+      message: 'Email sent',
+      result,
+      interviewId: matchedInterview ? matchedInterview.id : null,
+      usedStatus: finalStatus,
+      usedFollowUpType: computedFup
+    });
+  } catch (err) {
+    console.error('Failed to send status email:', err);
+    const payload = {
+      error: 'Failed to send email',
+      details: String(err?.message || err)
+    };
+    if (process.env.NODE_ENV !== 'production' && err?.stack) payload.stack = err.stack;
+    return res.status(500).json(payload);
+  }
+});
+
 
 
 

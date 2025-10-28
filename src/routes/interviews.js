@@ -424,6 +424,7 @@ router.get('/', authenticate, async (req, res) => {
               id: true,
               title: true,
               role: true,
+              type:true,
               description: true
             }
           },
@@ -446,6 +447,8 @@ router.get('/', authenticate, async (req, res) => {
         status: interview.status,
         job: interview.job,
         recordingsCount: interview._count.recordings,
+        type:interview.job.type,
+        
         
         // Interview scoring
         interviewScore: interview.interviewScore || 0,
@@ -638,64 +641,7 @@ router.patch('/:id/score', authenticate, async (req, res) => {
   }
 });
 
-// Bulk actions endpoint
-// router.patch('/bulk', authenticate, async (req, res) => {
-//   try {
-//     const { action, interviewIds, data } = req.body;
-    
-//     if (!action || !interviewIds || !Array.isArray(interviewIds)) {
-//       return res.status(400).json({ error: 'Action and interview IDs array are required' });
-//     }
 
-//     // Verify user owns all interviews
-//     const interviews = await prisma.interview.findMany({
-//       where: {
-//         id: { in: interviewIds.map(id => parseInt(id)) },
-//         createdBy: req.user.userId
-//       }
-//     });
-
-//     if (interviews.length !== interviewIds.length) {
-//       return res.status(403).json({ error: 'One or more interviews not found or access denied' });
-//     }
-
-//     let result;
-//     switch (action) {
-//       case 'delete':
-//         result = await prisma.interview.deleteMany({
-//           where: { 
-//             id: { in: interviewIds.map(id => parseInt(id)) },
-//             createdBy: req.user.userId
-//           }
-//         });
-//         break;
-      
-//       case 'updateStatus':
-//         if (!data.status) {
-//           return res.status(400).json({ error: 'Status is required for update action' });
-//         }
-//         result = await prisma.interview.updateMany({
-//           where: { 
-//             id: { in: interviewIds.map(id => parseInt(id)) },
-//             createdBy: req.user.userId
-//           },
-//           data: { status: data.status.toUpperCase() }
-//         });
-//         break;
-        
-//       default:
-//         return res.status(400).json({ error: 'Invalid action' });
-//     }
-
-//     res.json({
-//       message: `Bulk ${action} completed successfully`,
-//       affectedCount: result.count
-//     });
-//   } catch (error) {
-//     console.error('Bulk action error:', error);
-//     res.status(500).json({ error: 'Failed to perform bulk action', message: error.message });
-//   }
-// });
 
 
 router.patch('/bulk', authenticate, async (req, res) => {

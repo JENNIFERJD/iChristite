@@ -1045,6 +1045,176 @@
           to { opacity: 1; transform: translateY(0); }
       }
 
+
+
+
+
+      /* ---------- Bulk Follow-ups — Visual polish (non-functional) ---------- */
+
+/* Card/container */
+.bulk-followups-card {
+  background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+  border-radius: 14px;
+  padding: 28px;
+  box-shadow: 0 8px 30px rgba(18, 24, 40, 0.06);
+  border: 1px solid rgba(17,24,39,0.03);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  color: #0f172a;
+}
+
+/* Heading & description */
+.bulk-followups-card h2 {
+  font-size: 22px;
+  margin: 0 0 6px 0;
+  font-weight: 700;
+  color: #0b1220;
+}
+.bulk-followups-card p.sub {
+  margin: 0 0 18px 0;
+  color: #475569;
+  font-size: 14px;
+  opacity: 0.95;
+}
+
+/* Controls row (Job, Status, Load) */
+.fu-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr 220px;
+  gap: 20px;
+  align-items: center;
+  margin-bottom: 18px;
+}
+.fu-controls .form-control {
+  background: #fff;
+  border: 1px solid #e6e9ef;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 15px;
+  color: #0b1220;
+  box-shadow: inset 0 1px 0 rgba(16,24,40,0.02);
+}
+.fu-controls select.form-control { appearance: none; }
+
+/* Load button */
+#fu-load {
+  display: inline-flex;
+  align-items:center;
+  justify-content:center;
+  background:#f3f5f7;
+  border-radius:12px;
+  border:1px solid #e6e9ef;
+  padding:12px 18px;
+  font-weight:700;
+  color:#111827;
+  cursor:pointer;
+  transition:all .12s ease;
+}
+#fu-load:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(12,18,30,0.04); }
+
+/* Table wrapper and header */
+.fu-table-wrapper {
+  margin-top: 18px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #eef2f6;
+  background: #fff;
+}
+#fu-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+#fu-thead th {
+  text-align: left;
+  padding: 14px 18px;
+  background: linear-gradient(180deg,#ffffff,#fbfdff);
+  font-weight: 700;
+  color: #0b1220;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  border-bottom: 1px solid #eef2f6;
+}
+#fu-tbody td {
+  padding: 12px 18px;
+  vertical-align: middle;
+  color: #111827;
+  border-bottom: 1px solid #f3f5f8;
+}
+
+/* Make checkboxes larger and prettier */
+.fu-row {
+  width: 18px;
+  height: 18px;
+  accent-color: #111827; /* modern browsers */
+  cursor: pointer;
+}
+
+/* row hover and selected look */
+#fu-tbody tr:hover { background: #fbfdff; }
+#fu-tbody tr.selected { background: linear-gradient(90deg,#eef8ff88,#fff); }
+
+/* Status badges in table */
+.fu-status-badge {
+  display:inline-block;
+  padding:6px 10px;
+  border-radius:999px;
+  font-size:13px;
+  font-weight:600;
+  color:#0b1220;
+  background: #f1f7ff;
+  border: 1px solid rgba(40, 100, 240, 0.06);
+}
+
+/* Expires column style (muted) */
+.table-col-expires { color: #6b7280; font-weight:600; }
+
+/* Follow-up area (below table) */
+.fu-bottom {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 18px;
+  align-items: center;
+  margin-top: 20px;
+}
+
+/* Follow-up select */
+#fu-type {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #e6e9ef;
+  background: #fff;
+  font-size: 15px;
+}
+
+/* Primary send button (rounded pill) */
+#fu-send {
+  background: linear-gradient(90deg,#000000,#111827);
+  color: #fff;
+  padding: 14px 20px;
+  border-radius: 999px;
+  border: none;
+  font-weight: 800;
+  font-size: 16px;
+  box-shadow: 0 8px 22px rgba(2,6,23,0.12);
+  cursor: pointer;
+  transition: transform .12s ease, box-shadow .12s ease, opacity .12s ease;
+}
+#fu-send:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(2,6,23,0.16); }
+#fu-send[disabled] { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow:none; }
+
+/* Small info line */
+.fu-help { font-size: 13px; color: #6b7280; margin-top: 12px; }
+
+/* Responsive */
+@media (max-width: 960px) {
+  .fu-controls { grid-template-columns: 1fr; }
+  .fu-bottom { grid-template-columns: 1fr; }
+  #fu-thead th, #fu-tbody td { padding: 10px 12px; }
+}
+
+
   </style>
 </head>
 <body>
@@ -1148,8 +1318,11 @@
                 <label class="filter-label">Type</label>
                 <select id="filter-type" class="filter-select">
                   <option value="">All</option>
-                  <option value="intern">Internship</option>
-                  <option value="job">Full Time</option>
+                  <option value="FULL_TIME">Full Time</option>
+                <option value="PART_TIME">Part Time</option>
+                <option value="INTERNSHIP">Internship</option>
+                <option value="CONTRACT">Contract</option>
+                <option value="FREELANCE">Freelance</option>
                 </select>
               </div>
               <div class="filter-group">
@@ -1425,13 +1598,92 @@
 
             <div style="margin-top: 24px;">
               <button id="send-generic-btn" class="btn btn-primary">Send Generic Email</button>
+              <button id="send-followup-btn" class="btn btn-accent" style="margin-left:8px">Send Follow-up (auto)</button>
+              <button id="btn-bulk-followup"
+                      type="button"
+                      class="btn btn-secondary"
+                      aria-controls="followups-panel"
+                      aria-expanded="false">
+                Bulk follow-up
+              </button>
               <button id="clear-generic-btn" class="btn btn-secondary">Clear</button>
+              
             </div>
           </div>
-        </div>
-      </div>
-    </div>
-  </div>
+
+          <div id="followups-panel" class="card" style="margin-top:16px; display:none">
+                  <div class="card-title">Bulk Follow-ups</div>
+                  <div class="card-subtitle">Filter candidates, choose a follow-up type, and send.</div>
+
+                  <!-- filters -->
+                  <div class="form-grid" style="align-items:flex-end">
+                    <div class="form-group">
+                      <label class="form-label">Job</label>
+                      <select id="fu-job" class="form-select">
+                        <option value="">Select a job...</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Status</label>
+                      <select id="fu-status" class="form-select">
+                        <option value="pending">Pending</option>
+                        <option value="in-progress">In Progress</option>
+                        <option value="completed">Completed</option>
+                        <option value="expired">Expired</option>
+                        <option value="rejected">Rejected</option>
+                        <option value="active">Active (Pending + In Progress)</option>
+                        <option value="not-completed">Not Completed (Pending + In Progress + Expired)</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <button id="fu-load" class="btn btn-secondary">Load</button>
+                    </div>
+                  </div>
+
+                  <!-- table -->
+                  <div style="margin-top:16px; overflow:auto">
+                    <table class="table" style="width:100%">
+                      <thead>
+                        <tr>
+                          <th><input type="checkbox" id="fu-select-all"></th>
+                          <th>Candidate</th>
+                          <th>Email</th>
+                          <th>Status</th>
+                          <th>Expires</th>
+                        </tr>
+                      </thead>
+                      <tbody id="fu-tbody"></tbody>
+                    </table>
+                  </div>
+
+                  <!-- action row -->
+                  <div class="form-grid" style="margin-top:16px; align-items:flex-end">
+                    <div class="form-group">
+                      <label class="form-label">Follow-up Type</label>
+                      <select id="fu-type" class="form-select">
+                        <option value="auto">Auto (by status)</option>
+                        <option value="invite">Invite</option>
+                        <option value="reminder_48h">Reminder 48h</option>
+                        <option value="reminder_24h">Reminder 24h</option>
+                        <option value="reminder_dayof">Reminder Day-of</option>
+                        <option value="nudge_inprogress">Nudge In-Progress</option>
+                        <option value="thankyou">Thank you</option>
+                        <option value="expired">Expired notice</option>
+                        <option value="rejected">Rejected notice</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <button id="fu-send" class="btn btn-primary">
+                      <svg width="18" height="18" viewBox="0 0 24 24" style="vertical-align:middle;margin-right:8px;fill:#fff">
+                        <path d="M2 21l21-9L2 3v7l15 2-15 2v7z"></path>
+                      </svg>
+                      Send Follow-ups
+                    </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+        
 
   <div id="notification" class="notification">
     <span id="notification-text"></span>
@@ -1609,6 +1861,7 @@ function populateJobSelects(jobs) {
   const filterSelect = document.getElementById('filter-role');
   const interviewSelect = document.getElementById('interview-job-select');
   const editSelect = document.getElementById('edit-job-select');
+  const followupJobSelect = document.getElementById('fu-job');
 
   // Build groupedJobs and sortedGroups from jobs
   const grouped = {};
@@ -1642,6 +1895,8 @@ function populateJobSelects(jobs) {
   // Reset interview & edit selects
   if (interviewSelect) interviewSelect.innerHTML = '<option value="">Select a job role.</option>';
   if (editSelect) editSelect.innerHTML = '<option value="">Select a job to edit.</option>';
+  if (followupJobSelect) followupJobSelect.innerHTML = '<option value="">Select a job for follow-ups.</option>';
+
 
   // Populate both selects using optgroups; clone nodes for editSelect
   sorted.forEach(groupName => {
@@ -1656,6 +1911,8 @@ function populateJobSelects(jobs) {
     });
     if (interviewSelect) interviewSelect.appendChild(optgroup);
     if (editSelect) editSelect.appendChild(optgroup.cloneNode(true));
+    if (followupJobSelect) followupJobSelect.appendChild(optgroup.cloneNode(true));
+
   });
 
   // Expose for legacy code that expects them
@@ -2269,7 +2526,7 @@ else if (interview.status === "EXPIRED") cardStatus = "expired";
       <div class="interview-link">${escapeHtml(link)}</div>
       <div class="action-buttons">
         <button class="btn btn-sm btn-secondary" onclick="window.open('${link}', '_blank')">Open</button>
-        <button class="btn btn-sm btn-secondary" onclick="openEmailForInterview('${token}')">Email</button>
+        <button class="btn btn-sm btn-secondary" onclick="openEmailForInterview('${token}')">Follow up</button>
       </div>
     </div>
     
@@ -2533,6 +2790,201 @@ modal.addEventListener('click', function(e) {
 }
 
 // ==================== REJECTED CANDIDATES FUNCTIONALITY ====================
+
+
+
+
+
+
+// Helpers: simple notify (replace with your showNotification if present)
+const notify = (msg, type='info') => alert(`${type.toUpperCase()}: ${msg}`);
+
+
+
+
+
+// Fetch interviews list for job+status
+async function fetchInterviewsBy(jobId, status) {
+  // Try common keys used across the app
+  
+  const authToken = localStorage.getItem('auth_token');
+  
+  if (!authToken) throw new Error('No auth token found in localStorage. Looked for: ' + tokenKeys.join(', '));
+
+  
+
+  console.debug('[fetchInterviewsBy] using auth token (first 16 chars):', authToken.slice(0, 16) + '...');
+
+  const qs = new URLSearchParams();
+  if (jobId) qs.set('jobId', jobId);
+  if (status) qs.set('status', status);
+  const resp = await fetch(`/api/interviews?${qs.toString()}`, {
+    headers: {
+      'Authorization': `Bearer ${authToken}`,
+      'Content-Type': 'application/json'
+    }
+  });
+
+  const data = await resp.json().catch(()=>({}));
+  if (!resp.ok) {
+    // expose server error so caller can show it precisely
+    const serverMsg = data?.error || data?.details || data?.message || `HTTP ${resp.status}`;
+    throw new Error(serverMsg);
+  }
+  return data.interviews || [];
+}
+
+// Render table with full select-all <-> row sync
+function renderFUTable(rows) {
+  const tbody = document.getElementById('fu-tbody');
+  if (!tbody) return;
+
+  // clear existing rows
+  tbody.innerHTML = '';
+
+  // build table body
+  for (const iv of rows) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="checkbox" class="fu-row" data-id="${iv.id}"></td>
+      <td>${iv.candidateName || ''}</td>
+      <td>${iv.candidateEmail || ''}</td>
+      <td>${iv.status || ''}</td>
+      <td>${iv.expiresAt ? new Date(iv.expiresAt).toLocaleString() : ''}</td>
+    `;
+    tr.dataset.row = JSON.stringify(iv);
+    tbody.appendChild(tr);
+  }
+
+  const selAll = document.getElementById('fu-select-all');
+  const rowCheckboxes = tbody.querySelectorAll('.fu-row');
+
+  if (!selAll) return;
+
+  // --- 1. "Select All" master toggle ---
+  selAll.checked = false;
+  selAll.onchange = (e) => {
+    const checked = e.target.checked;
+    rowCheckboxes.forEach(cb => (cb.checked = checked));
+  };
+
+  // --- 2. Each row checkbox updates "Select All" state ---
+  rowCheckboxes.forEach(cb => {
+    cb.addEventListener('change', () => {
+      const total = rowCheckboxes.length;
+      const selected = Array.from(rowCheckboxes).filter(x => x.checked).length;
+      if (selected === total) {
+        selAll.checked = true;   // all selected
+      } else {
+        selAll.checked = false;  // any unselected
+      }
+    });
+  });
+}
+
+// Auto map follow-up type by status
+function autoType(status) {
+  switch (String(status || '').toUpperCase()) {
+    case 'PENDING': return 'reminder_24h';
+    case 'IN_PROGRESS': return 'nudge_inprogress';
+    case 'COMPLETED': return 'thankyou';
+    case 'EXPIRED': return 'expired';
+    case 'REJECTED': return 'rejected';
+    default: return 'invite';
+  }
+}
+
+// Build candidate link from token
+function buildCandidateLink(token) {
+  const base = window.location.origin || 'http://localhost:8080';
+  return `${base}/candidate.html?token=${encodeURIComponent(token)}`;
+}
+
+// Load button
+document.getElementById('fu-load')?.addEventListener('click', async () => {
+  const jobId = document.getElementById('fu-job').value;
+  const status = document.getElementById('fu-status').value;
+  try {
+    const rows = await fetchInterviewsBy(jobId, status);
+    console.debug('[fu-load] interviews loaded:', rows.length);
+    // Log tokens and trimmed tokens
+    rows.forEach(r => console.debug('[fu-load] row token:', r.token, 'trimmed:', r.token ? String(r.token).trim() : null));
+    renderFUTable(rows); // existing rendering function
+    if (!rows || rows.length === 0) showNotification('No interviews found for that filter', 'warning');
+  } catch (e) {
+    // show exact error returned by server instead of generic "Invalid token"
+    console.error('[fu-load] load error:', e);
+    showNotification(`Load failed: ${String(e.message || e)}`, 'error');
+  }
+});
+
+// Send button
+function isCandidateTokenValid(t) {
+  if (!t) return false;
+  const s = String(t).trim();
+  // basic sanity: length and allowed chars (adjust pattern if your tokens use other chars)
+  return s.length >= 8 && /^[A-Za-z0-9_\-]+$/.test(s);
+}
+
+document.getElementById('fu-send')?.addEventListener('click', async () => {
+  // const tokenKeys = ['auth_token', 'authToken', 'auth_Token', 'authtoken'];
+  // let authToken = tokenKeys.map(k => localStorage.getItem(k)).find(Boolean);
+  // if (!authToken) { showNotification('Not authenticated. Please log in.', 'error'); return; }
+  // authToken = String(authToken).trim().replace(/^"|"$/g, '');
+
+  // const chosenType = document.getElementById('fu-type')?.value || 'auto';
+  // const selectedRows = Array.from(document.querySelectorAll('.fu-row:checked'))
+  //   .map(cb => JSON.parse(cb.closest('tr').dataset.row || '{}'));
+
+  // if (selectedRows.length === 0) { showNotification('Select at least one candidate', 'error'); return; }
+
+  // const summary = { sent: 0, skipped: 0, failed: 0, details: [] };
+
+  // for (const iv of selectedRows) {
+  //   if (!isCandidateTokenValid(iv.token)) {
+  //     summary.skipped++;
+  //     summary.details.push({ email: iv.candidateEmail, reason: 'missing/invalid candidate token' });
+  //     continue;
+  //   }
+  //   const link = `${location.origin}/candidate.html?token=${encodeURIComponent(String(iv.token).trim())}`;
+  //   const body = {
+  //     to: iv.candidateEmail,
+  //     name: iv.candidateName,
+  //     link,
+  //     role: iv.job?.role || iv.job?.title,
+  //     status: iv.status,
+  //     followUpType: chosenType === 'auto' ? undefined : chosenType,
+  //     expiresAt: iv.expiresAt,
+  //     startedAt: iv.startedAt,
+  //     completedAt: iv.completedAt
+  //   };
+  //   try {
+  //     const r = await fetch('/api/email/send-status', {
+  //       method: 'POST',
+  //       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
+  //       body: JSON.stringify(body)
+  //     });
+  //     const data = await r.json().catch(()=>({}));
+  //     if (!r.ok) {
+  //       summary.failed++;
+  //       summary.details.push({ email: iv.candidateEmail, error: data?.error || data?.details || `HTTP ${r.status}` });
+  //     } else {
+  //       summary.sent++;
+  //       summary.details.push({ email: iv.candidateEmail, ok: data });
+  //     }
+  //   } catch (err) {
+  //     summary.failed++;
+  //     summary.details.push({ email: iv.candidateEmail, error: String(err) });
+  //   }
+  // }
+
+  // showNotification(`Bulk send complete — sent:${summary.sent} failed:${summary.failed} skipped:${summary.skipped}`, summary.failed ? 'error' : 'success');
+  // console.groupCollapsed('[fu-send] details');
+  // console.log(summary.details);
+  // console.groupEnd();
+  showNotification('Bulk send functionality needs to be implemented', 'info');
+});
+
 
 function showRejectedModal() {
   const modal = document.getElementById('rejected-modal');
@@ -2929,25 +3381,95 @@ async function generateEvaluation(recordingId, questionText, transcription) {
   }
 }
 
+function openEmailForInterview(token) {
+  const iv = window.currentLoadedInterviews?.find(i => i.token === token);
+  if (!iv) { showNotification('Interview not found', 'error'); return; }
 
-    function openEmailForInterview(token) {
-  // const interview = window.currentLoadedInterviews.find(i => i.token === token);
-  // if (!interview) return;
-  
-  // // ✅ Fix: Properly construct the link
-  // const link = `${BASEURL}/candidate.html?token=${token}`;
-  
-  // document.getElementById('email-name').value = interview.candidateName;
-  // document.getElementById('email-email').value = interview.candidateEmail;
-  // document.getElementById('email-link').value = link;
-  
-  // showSection('email-page');
-  showNotification('Email details loaded. followp needs to be implemented.', 'error');
-  
-  // document.getElementById('nav-email').classList.add('active');
+  // Fill generic form for visibility
+  document.getElementById('generic-name').value = iv.candidateName || '';
+  document.getElementById('generic-email').value = iv.candidateEmail || '';
+  document.getElementById('generic-subject').value = `Follow-up: ${iv?.job?.title || 'Interview'} at Caprae Capital`;
+  document.getElementById('generic-message').value = `Hi ${iv.candidateName || ''},\n\nJust a quick follow-up regarding your interview.\n\nYou can continue here: ${BASEURL}candidate.html?token=${encodeURIComponent(token)}\n\nThanks.`;
+
+  // Show Generic Email page
+  showSection('generic-email-page');
+  document.getElementById('nav-generic-email')?.classList.add('active');
+
+  // Reveal followups panel and set dataset so followup button can use it if needed
+  const p = document.getElementById('followups-panel');
+  if (p) {
+    p.style.display = 'block';
+    p.dataset.email = iv.candidateEmail || '';
+    p.dataset.token = token;
+  }
+
+  // Focus the new follow-up button to make it obvious
+  document.getElementById('send-followup-btn')?.focus();
+
+  showNotification('Follow-up screen ready with candidate details.', 'success');
 }
 
-    document.getElementById('login-btn').addEventListener('click', async function(e) {
+
+// Send one-off follow-up using server auto-discovery (will find open interview by email if link/status not provided)
+document.getElementById('send-followup-btn').addEventListener('click', async function () {
+  const name = document.getElementById('generic-name').value.trim();
+  const email = document.getElementById('generic-email').value.trim().toLowerCase();
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    showNotification('Please enter a valid candidate email', 'error');
+    return;
+  }
+
+  const authToken = localStorage.getItem('auth_token') || localStorage.getItem('authToken');
+  if (!authToken) {
+    showNotification('Login required', 'error');
+    return;
+  }
+
+  // Optionally allow overriding followUpType by a select; default to 'auto' for server to compute
+  const body = {
+    to: email,
+    name: name || undefined,
+    // leave followUpType undefined -> server will compute via interview state
+  };
+
+  try {
+    const resp = await fetch('/api/email/send-status', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${authToken}`
+      },
+      body: JSON.stringify(body)
+    });
+
+    const data = await resp.json().catch(()=>({}));
+    if (!resp.ok) {
+      showNotification(`Follow-up failed: ${data?.error || data?.details || 'Server error'}`, 'error');
+      return;
+    }
+
+    showNotification(`Follow-up sent to ${email}`, 'success');
+    document.getElementById('generic-name').value = '';
+    document.getElementById('generic-email').value = '';
+    document.getElementById('generic-subject').value = '';
+    document.getElementById('generic-message').value = '';
+
+    if (typeof showSection === "function") {
+      showSection("dashboard-page");
+      // defensive: only add active class if nav-dashboard exists
+      document.getElementById("nav-dashboard")?.classList.add("active");
+    }
+
+  } catch (err) {
+    console.error('Follow-up error', err);
+    showNotification('Error sending follow-up', 'error');
+  }
+});
+
+
+
+document.getElementById('login-btn').addEventListener('click', async function(e) {
   e.preventDefault(); // Fix: Add the event parameter
   const email = document.getElementById('admin-email').value.trim();
   const password = document.getElementById('admin-password').value.trim();
@@ -3003,10 +3525,11 @@ async function generateEvaluation(recordingId, questionText, transcription) {
     //   this.classList.add('active');
     // });
 
-    document.getElementById('nav-generic-email').addEventListener('click', function() {
-      showSection('generic-email-page');
-      this.classList.add('active');
-    });
+    document.getElementById('nav-generic-email').addEventListener('click', function () {
+  showSection('generic-email-page');
+  this.classList.add('active');
+});
+
 
     document.getElementById('new-interview-btn').addEventListener('click', function() {
       showSection('create-interview-page');
@@ -3642,7 +4165,11 @@ bulkBtn.addEventListener('click', function() {
 
     // Apply other filters
     const matchesGrader = !graderFilter || (interview.grader === graderFilter);
-    const matchesType = !typeFilter || (interview.type === typeFilter);
+    const typeFilter = (document.getElementById('filter-type').value || '').trim().toUpperCase();
+    const matchesType = !typeFilter || (String(interview.job?.type || '').toUpperCase() === typeFilter);
+    console.debug('typeFilter:', typeFilter, 'job.type:', interview.job?.type);
+
+    
     const matchesRating = !ratingFilter || checkRating(interview, ratingFilter);
     const matchesGrading = !gradingFilter || (
         gradingFilter === 'graded'
@@ -3699,7 +4226,54 @@ if (editJobBtn) {
 
 
 
+function isHidden(el) {
+    if (!el) return true;
+    // Robust check against multiple hiding mechanisms
+    return el.hidden === true ||
+           el.classList.contains('hidden') ||
+           el.style.display === 'none' ||
+           getComputedStyle(el).display === 'none';
+  }
 
+  function toggleBulkFollowupFromGeneric() {
+    const panel = document.getElementById('followups-panel');
+    const btn = document.getElementById('btn-bulk-followup');
+
+    if (!panel || !btn) {
+      if (typeof showNotification === 'function') {
+        showNotification('Follow-ups panel not found.', 'error');
+      }
+      return;
+    }
+
+    if (isHidden(panel)) {
+      // Show
+      panel.classList.remove('hidden');
+      panel.hidden = false;
+      panel.style.display = 'block';
+      btn.setAttribute('aria-expanded', 'true');
+      btn.classList.add('active');
+      btn.textContent = 'Hide bulk follow-up';
+      panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      // Hide
+      panel.classList.add('hidden');
+      panel.hidden = true;
+      panel.style.display = 'none';
+      btn.setAttribute('aria-expanded', 'false');
+      btn.classList.remove('active');
+      btn.textContent = 'Bulk follow-up';
+    }
+  }
+
+  // Wire the button
+  document.getElementById('btn-bulk-followup')
+    ?.addEventListener('click', toggleBulkFollowupFromGeneric);
+
+
+
+
+  
 
 
 // When a job is selected, load its data into the form
