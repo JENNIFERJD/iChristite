@@ -1215,6 +1215,20 @@
 }
 
 
+
+.u-hidden {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* optionally style disabled button so it looks inactive */
+button[disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
   </style>
 </head>
 <body>
@@ -2926,63 +2940,161 @@ function isCandidateTokenValid(t) {
   return s.length >= 8 && /^[A-Za-z0-9_\-]+$/.test(s);
 }
 
+// Improved bulk-send handler
 document.getElementById('fu-send')?.addEventListener('click', async () => {
-  // const tokenKeys = ['auth_token', 'authToken', 'auth_Token', 'authtoken'];
-  // let authToken = tokenKeys.map(k => localStorage.getItem(k)).find(Boolean);
-  // if (!authToken) { showNotification('Not authenticated. Please log in.', 'error'); return; }
-  // authToken = String(authToken).trim().replace(/^"|"$/g, '');
+  const SEND_BTN = document.getElementById('fu-send');
+  const authToken = localStorage.getItem('auth_token') || localStorage.getItem('auth_Token'); 
+  if (!authToken) {
+    showNotification('Not authenticated. Please log in.', 'error');
+    return;
+  }
 
-  // const chosenType = document.getElementById('fu-type')?.value || 'auto';
-  // const selectedRows = Array.from(document.querySelectorAll('.fu-row:checked'))
-  //   .map(cb => JSON.parse(cb.closest('tr').dataset.row || '{}'));
+  // read values
+  const chosenType = document.getElementById('fu-type')?.value || 'auto';
+  const checkboxes = Array.from(document.querySelectorAll('.fu-row:checked'));
 
-  // if (selectedRows.length === 0) { showNotification('Select at least one candidate', 'error'); return; }
+  if (checkboxes.length === 0) {
+    showNotification('Select at least one candidate', 'error');
+    return;
+  }
 
-  // const summary = { sent: 0, skipped: 0, failed: 0, details: [] };
+  // helpers
+  const isValidEmail = (s) => typeof s === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+  const safeParseRow = (tr) => {
+    try {
+      return tr?.dataset?.row ? JSON.parse(tr.dataset.row) : null;
+    } catch (e) {
+      return null;
+    }
+  };
+  const isCandidateTokenValidLocal = (t) => {
+    // fallback validation if global function not provided
+    if (typeof isCandidateTokenValid === 'function') return isCandidateTokenValid(t);
+    return typeof t === 'string' && t.trim().length > 6; // simple heuristic
+  };
 
-  // for (const iv of selectedRows) {
-  //   if (!isCandidateTokenValid(iv.token)) {
-  //     summary.skipped++;
-  //     summary.details.push({ email: iv.candidateEmail, reason: 'missing/invalid candidate token' });
-  //     continue;
-  //   }
-  //   const link = `${location.origin}/candidate.html?token=${encodeURIComponent(String(iv.token).trim())}`;
-  //   const body = {
-  //     to: iv.candidateEmail,
-  //     name: iv.candidateName,
-  //     link,
-  //     role: iv.job?.role || iv.job?.title,
-  //     status: iv.status,
-  //     followUpType: chosenType === 'auto' ? undefined : chosenType,
-  //     expiresAt: iv.expiresAt,
-  //     startedAt: iv.startedAt,
-  //     completedAt: iv.completedAt
-  //   };
-  //   try {
-  //     const r = await fetch('/api/email/send-status', {
-  //       method: 'POST',
-  //       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
-  //       body: JSON.stringify(body)
-  //     });
-  //     const data = await r.json().catch(()=>({}));
-  //     if (!r.ok) {
-  //       summary.failed++;
-  //       summary.details.push({ email: iv.candidateEmail, error: data?.error || data?.details || `HTTP ${r.status}` });
-  //     } else {
-  //       summary.sent++;
-  //       summary.details.push({ email: iv.candidateEmail, ok: data });
-  //     }
-  //   } catch (err) {
-  //     summary.failed++;
-  //     summary.details.push({ email: iv.candidateEmail, error: String(err) });
-  //   }
-  // }
+  // Build rows and pre-validate
+  const selectedRows = checkboxes.map(cb => {
+    const tr = cb.closest('tr');
+    const row = safeParseRow(tr);
+    return { row, tr };
+  }).filter(x => x.row);
 
-  // showNotification(`Bulk send complete — sent:${summary.sent} failed:${summary.failed} skipped:${summary.skipped}`, summary.failed ? 'error' : 'success');
-  // console.groupCollapsed('[fu-send] details');
-  // console.log(summary.details);
-  // console.groupEnd();
-  showNotification('Bulk send functionality needs to be implemented', 'info');
+  if (selectedRows.length === 0) {
+    showNotification('No valid candidate rows selected (malformed dataset row).', 'error');
+    return;
+  }
+
+  // UI: disable button + show progress
+  SEND_BTN.disabled = true;
+  const origText = SEND_BTN.innerHTML;
+  let idx = 0;
+  SEND_BTN.innerHTML = `Sending 0/${selectedRows.length}...`;
+
+  // concurrency limiter (simple)
+  const CONCURRENCY = 5;
+  const queue = selectedRows.slice();
+  const summary = { sent: 0, skipped: 0, failed: 0, details: [] };
+
+  async function worker() {
+    while (queue.length) {
+      const { row: iv } = queue.shift();
+      idx++;
+      SEND_BTN.innerHTML = `Sending ${idx}/${selectedRows.length}...`;
+
+      // validate
+      const email = iv.candidateEmail || iv.email || iv.to;
+      if (!isValidEmail(email)) {
+        summary.skipped++;
+        summary.details.push({ email: email || '(missing)', reason: 'invalid email' });
+        continue;
+      }
+      if (!isCandidateTokenValidLocal(iv.token)) {
+        summary.skipped++;
+        summary.details.push({ email, reason: 'missing/invalid candidate token' });
+        continue;
+      }
+
+      // build body
+      const link = `${location.origin}/candidate.html?token=${encodeURIComponent(String(iv.token).trim())}`;
+      const body = {
+        to: email,
+        name: iv.candidateName || iv.name || '',
+        link,
+        role: (iv.job && (iv.job.role || iv.job.title)) || iv.role || '',
+        status: iv.status,
+        followUpType: chosenType === 'auto' ? undefined : chosenType,
+        expiresAt: iv.expiresAt,
+        startedAt: iv.startedAt,
+        completedAt: iv.completedAt
+      };
+
+      // request with timeout + optional retry (1 retry)
+      const makeRequest = async () => {
+        const controller = new AbortController();
+        const timeoutMs = 15000;
+        const id = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const r = await fetch('/api/email/send-status', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${authToken}`
+            },
+            body: JSON.stringify(body),
+            signal: controller.signal
+          });
+          clearTimeout(id);
+
+          let data;
+          try { data = await r.json(); } catch (e) { data = { text: await r.text().catch(()=>'' ) }; }
+
+          if (!r.ok) {
+            throw new Error(data?.error || data?.message || `HTTP ${r.status}`);
+          }
+          return { success: true, data };
+        } catch (err) {
+          clearTimeout(id);
+          return { success: false, error: err };
+        }
+      };
+
+      // try + 1 retry on transient errors
+      let res = await makeRequest();
+      if (!res.success) {
+        // optional small backoff then retry once
+        await new Promise(s => setTimeout(s, 600));
+        res = await makeRequest();
+      }
+
+      if (res.success) {
+        summary.sent++;
+        // Do not log tokens in detail — sanitize
+        summary.details.push({ email, ok: res.data });
+      } else {
+        summary.failed++;
+        summary.details.push({ email, error: String(res.error) });
+      }
+    }
+  }
+
+  // start workers
+  const workers = Array.from({ length: Math.min(CONCURRENCY, selectedRows.length) }, () => worker());
+  await Promise.all(workers);
+
+  // restore UI
+  SEND_BTN.disabled = false;
+  SEND_BTN.innerHTML = origText;
+
+  // show summary (and print details to console in sanitized form)
+  showNotification(`Bulk send complete — sent:${summary.sent} failed:${summary.failed} skipped:${summary.skipped}`, summary.failed ? 'error' : 'success');
+
+  // safe console output (no tokens)
+  console.groupCollapsed('[fu-send] summary details (sanitized)');
+  console.table(summary.details.map(d => ({ email: d.email, reason: d.reason || d.error || (d.ok ? 'ok' : '') })));
+  console.groupEnd();
+
+  
 });
 
 
@@ -3383,24 +3495,71 @@ async function generateEvaluation(recordingId, questionText, transcription) {
 
 function openEmailForInterview(token) {
   const iv = window.currentLoadedInterviews?.find(i => i.token === token);
-  if (!iv) { showNotification('Interview not found', 'error'); return; }
+  if (!iv) {
+    showNotification('Interview not found', 'error');
+    return;
+  }
 
   // Fill generic form for visibility
   document.getElementById('generic-name').value = iv.candidateName || '';
   document.getElementById('generic-email').value = iv.candidateEmail || '';
-  document.getElementById('generic-subject').value = `Follow-up: ${iv?.job?.title || 'Interview'} at Caprae Capital`;
-  document.getElementById('generic-message').value = `Hi ${iv.candidateName || ''},\n\nJust a quick follow-up regarding your interview.\n\nYou can continue here: ${BASEURL}candidate.html?token=${encodeURIComponent(token)}\n\nThanks.`;
+  document.getElementById('generic-subject').value =
+    `Follow-up: ${iv?.job?.title || iv?.role || 'Interview'} at Caprae Capital`;
+  document.getElementById('generic-message').value =
+    `Hi ${iv.candidateName || ''},\n\nJust a quick follow-up regarding your interview.\n\nYou can continue here: ${BASEURL}candidate.html?token=${encodeURIComponent(token)}\n\nThanks.`;
 
   // Show Generic Email page
   showSection('generic-email-page');
   document.getElementById('nav-generic-email')?.classList.add('active');
 
-  // Reveal followups panel and set dataset so followup button can use it if needed
+  // Reveal followups panel and set dataset so send-followup can use it
   const p = document.getElementById('followups-panel');
   if (p) {
     p.style.display = 'block';
     p.dataset.email = iv.candidateEmail || '';
     p.dataset.token = token;
+
+    // Prefer job.title, job.role, iv.role, iv.job.name, iv.jobTitle etc.
+    const roleVal =
+      iv?.job?.title ||
+      iv?.job?.role ||
+      iv?.role ||
+      iv?.job?.name ||
+      iv?.jobTitle ||
+      iv?.position ||
+      '';
+
+    if (roleVal) {
+      p.dataset.role = String(roleVal);
+      p.dataset.jobTitle = String(roleVal);
+      p.dataset.position = String(roleVal);
+    } else {
+      // If role is not found, remove keys and log iv for troubleshooting
+      delete p.dataset.role;
+      delete p.dataset.jobTitle;
+      delete p.dataset.position;
+      console.debug('[openEmailForInterview] no role found on iv — inspect iv object:', iv);
+    }
+
+    // show the follow-up button now that we have a target interview
+    if (typeof setFollowupButtonVisible === 'function') {
+      setFollowupButtonVisible(true);
+    } else {
+      // fallback: directly reveal the button if helper missing
+      const btn = document.getElementById('send-followup-btn');
+      if (btn) {
+        btn.classList.remove('u-hidden');
+        btn.removeAttribute('disabled');
+        btn.removeAttribute('aria-hidden');
+      }
+    }
+
+    // helpful debug
+    console.debug('[openEmailForInterview] panel.dataset after open:', {
+      token: p.dataset.token,
+      email: p.dataset.email,
+      role: p.dataset.role
+    });
   }
 
   // Focus the new follow-up button to make it obvious
@@ -3410,10 +3569,39 @@ function openEmailForInterview(token) {
 }
 
 
+// Make follow-up button hidden by default when the page loads
+function setFollowupButtonVisible(visible = true) {
+  const btn = document.getElementById('send-followup-btn');
+  if (!btn) return;
+  if (visible) {
+    btn.classList.remove('u-hidden');
+    btn.removeAttribute('aria-hidden');
+    btn.removeAttribute('disabled');
+  } else {
+    btn.classList.add('u-hidden');
+    btn.setAttribute('aria-hidden', 'true');
+    btn.setAttribute('disabled', 'true');
+  }
+}
+
+// ensure initial state when the page first loads
+document.addEventListener('DOMContentLoaded', () => {
+  setFollowupButtonVisible(false);
+});
+
+
 // Send one-off follow-up using server auto-discovery (will find open interview by email if link/status not provided)
 document.getElementById('send-followup-btn').addEventListener('click', async function () {
   const name = document.getElementById('generic-name').value.trim();
   const email = document.getElementById('generic-email').value.trim().toLowerCase();
+
+  const panel = document.getElementById('followups-panel');
+  const token = panel?.dataset?.token ? String(panel.dataset.token).trim() : null;
+  const link = token ? `${location.origin}/candidate.html?token=${encodeURIComponent(token)}` : undefined;
+  const roleFromPanel = panel?.dataset?.role || panel?.dataset?.jobTitle || panel?.dataset?.position || null;
+  console.log('[followup] role from panel:', roleFromPanel);
+  console.log('dataset:', panel?.dataset);
+
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     showNotification('Please enter a valid candidate email', 'error');
@@ -3430,6 +3618,9 @@ document.getElementById('send-followup-btn').addEventListener('click', async fun
   const body = {
     to: email,
     name: name || undefined,
+    token: token || undefined,
+    link: link || undefined,
+    role: roleFromPanel || undefined,
     // leave followUpType undefined -> server will compute via interview state
   };
 
@@ -3454,6 +3645,14 @@ document.getElementById('send-followup-btn').addEventListener('click', async fun
     document.getElementById('generic-email').value = '';
     document.getElementById('generic-subject').value = '';
     document.getElementById('generic-message').value = '';
+    setFollowupButtonVisible(false);
+
+    if (panel) {
+      delete panel.dataset.token;
+      delete panel.dataset.email;
+      delete panel.dataset.status;
+      panel.style.display = 'none';
+    }
 
     if (typeof showSection === "function") {
       showSection("dashboard-page");

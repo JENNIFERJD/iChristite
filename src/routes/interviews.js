@@ -373,13 +373,14 @@ router.get('/', authenticate, async (req, res) => {
     
     // Enhanced status validation (unchanged)
     if (status) {
-      const validStatuses = ['PENDING', 'IN_PROGRESS', 'COMPLETED', 'EXPIRED'];
+      const validStatuses = ['PENDING', 'IN_PROGRESS', 'COMPLETED', 'EXPIRED','REJECTED'];
       const statusMap = {
         'pending': 'PENDING',
         'in-progress': 'IN_PROGRESS', 
         'in_progress': 'IN_PROGRESS',
         'completed': 'COMPLETED',
         'expired': 'EXPIRED',
+        'rejected': 'REJECTED',
         'not-completed': ['PENDING', 'IN_PROGRESS', 'EXPIRED'],
         'active': ['PENDING', 'IN_PROGRESS']
       };

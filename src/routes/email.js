@@ -189,7 +189,6 @@ export function generateEmailTemplate(name, link, jobRole) {
 
 
 // Status-aware email generator
-
 export function generateStatusEmail({
   name,
   link,
@@ -203,7 +202,8 @@ export function generateStatusEmail({
   startedAt,
   completedAt,
   contactEmail,
-  buttonLabelOverride
+  buttonLabelOverride,
+  logoUrl = "https://static.wixstatic.com/media/52c648_733d5bfa02f442768d97cea6dff4809a~mv2.png/v1/fill/w_60,h_61,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/Screenshot_2024-07-06_at_3_50_edited.png"
 }) {
   const escapeHtml = (s) =>
     String(s || "")
@@ -211,7 +211,7 @@ export function generateStatusEmail({
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
       .replace(/'/g, "&#039;");
 
-  const chips = (vals=[]) =>
+  const chips = (vals = []) =>
     vals.filter(Boolean).map(t =>
       `<span style="display:inline-block;padding:6px 10px;border:1px solid #e5e7eb;border-radius:999px;background:#f9fafb;color:#111827;font-size:12px;font-weight:600;margin-right:8px;">${escapeHtml(t)}</span>`
     ).join("");
@@ -221,13 +221,39 @@ export function generateStatusEmail({
       const dd = new Date(d);
       if (isNaN(dd)) return null;
       return dd.toLocaleString(undefined, {
-        year:"numeric", month:"short", day:"2-digit",
-        hour:"2-digit", minute:"2-digit"
+        year: "numeric", month: "short", day: "2-digit",
+        hour: "2-digit", minute: "2-digit"
       });
     } catch { return null; }
   };
 
+  const humanStatus = (s) => {
+    if (!s) return "PENDING";
+    const map = {
+      PENDING: "Pending",
+      IN_PROGRESS: "In progress",
+      COMPLETED: "Completed",
+      EXPIRED: "Expired",
+      REJECTED: "Rejected"
+    };
+    return map[s] || s;
+  };
+
+  // Derive followUpType from status when not provided
+  const derivedFollowUp = (() => {
+    if (followUpType) return followUpType;
+    switch (status) {
+      case "IN_PROGRESS": return "nudge_inprogress";
+      case "COMPLETED": return "thankyou";
+      case "EXPIRED": return "expired";
+      case "REJECTED": return "rejected";
+      case "PENDING": default: return "invite";
+    }
+  })();
+
   const deadline = expiresAt ? fmtDate(expiresAt) : null;
+  const started = startedAt ? fmtDate(startedAt) : null;
+  const completed = completedAt ? fmtDate(completedAt) : null;
 
   const base = {
     name: escapeHtml(name || "Candidate"),
@@ -253,7 +279,7 @@ export function generateStatusEmail({
       note: deadline ? `Deadline: ${deadline}` : null
     },
     reminder_24h: {
-      subject: `24‑hour reminder: ${base.role} interview at ${base.company}`,
+      subject: `24-hour reminder: ${base.role} interview at ${base.company}`,
       lead: `There’s about 24 hours left to complete your ${base.role} interview.`,
       cta: buttonLabelOverride || "Resume Interview",
       note: deadline ? `Closes by ${deadline}` : null
@@ -290,7 +316,11 @@ export function generateStatusEmail({
     }
   };
 
-  const chosen = variants[followUpType] || variants.invite;
+  const chosen = variants[derivedFollowUp] || variants.invite;
+
+  // small preheader (hidden text shown in inbox preview)
+  const preheader = escapeHtml(chosen.lead + (chosen.note ? " — " + chosen.note : ""));
+  const statusBadge = `<span style="display:inline-block;padding:6px 10px;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:12px;font-weight:700;margin-right:8px;">${escapeHtml(humanStatus(status))}</span>`;
 
   const infoNote = chosen.note
     ? `<div style="margin-top:12px;color:#b45309;background:#fffbeb;border-left:4px solid #f59e0b;padding:10px 12px;border-radius:4px;font-size:13px;">${escapeHtml(chosen.note)}</div>`
@@ -298,67 +328,98 @@ export function generateStatusEmail({
 
   const chipsRow = chips([base.role, base.type]);
 
+  // optional timeline rows
+  const timelineRows = [
+    started ? `<div style="margin-top:8px;color:#6b7280;font-size:13px;">Started: <strong style="color:#111">${escapeHtml(started)}</strong></div>` : "",
+    completed ? `<div style="margin-top:4px;color:#6b7280;font-size:13px;">Completed: <strong style="color:#111">${escapeHtml(completed)}</strong></div>` : "",
+    deadline ? `<div style="margin-top:4px;color:#6b7280;font-size:13px;">Expires: <strong style="color:#111">${escapeHtml(deadline)}</strong></div>` : ""
+  ].filter(Boolean).join("");
+
+  const safeLink = link ? escapeHtml(link) : "";
+
   const html = `
-  <div style="font-family: Inter, Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
-    <div style="background: #000000; padding: 40px 32px; text-align: center;">
-      <p style="color: #fbbf24; margin: 0; font-size: 16px; font-weight: 800; letter-spacing: 0.5px;">${base.product}</p>
+  <div style="font-family: Inter, Arial, sans-serif; max-width:600px;margin:0 auto;background:#ffffff;border-radius:8px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,0.08);">
+    <!-- Preheader : hidden but shown in email previews -->
+    <span style="display:none;max-height:0;overflow:hidden;mso-hide:all;color:transparent">${preheader}</span>
+
+    <div style="background:#000;padding:20px 20px;display:flex;align-items:center;gap:12px;">
+      <a href="${escapeHtml(companyName ? ('https://' + (companyName.replace(/\s+/g,'').toLowerCase()) + '.com') : '#')}" style="display:inline-block;line-height:0;text-decoration:none;" aria-label="${escapeHtml(companyName)} homepage">
+        <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(companyName)} logo" width="48" height="48" style="display:block;border-radius:6px;object-fit:cover;" />
+      </a>
+      <div style="color:#fff;">
+        <p style="margin:0;font-size:15px;font-weight:800;letter-spacing:0.4px;color:#fbbf24;">${base.product}</p>
+        <p style="margin:0;color:rgba(255,255,255,0.72);font-size:12px;">${escapeHtml(base.company)}</p>
+      </div>
+      <div style="margin-left:auto;">${statusBadge}</div>
     </div>
 
-    <div style="padding: 40px 40px;">
-      <h2 style="color:#000;margin:0 0 12px 0;font-size:24px;font-weight:800;">Hello ${base.name},</h2>
+    <div style="padding:28px 32px;">
+      <h2 style="color:#000;margin:0 0 12px 0;font-size:22px;font-weight:800;">Hello ${base.name},</h2>
 
-      <div style="margin:8px 0 16px 0;">${chipsRow}</div>
+      <div style="margin:8px 0 12px;">${chipsRow}</div>
 
-      <p style="color:#374151;font-size:16px;line-height:1.8;margin:0 0 16px 0;">${escapeHtml(chosen.lead)}</p>
+      <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 12px 0;">${escapeHtml(chosen.lead)}</p>
 
       ${infoNote}
 
+      ${timelineRows ? `<div style="margin-top:12px;">${timelineRows}</div>` : ""}
+
       ${
-        chosen.cta
+        chosen.cta && safeLink
           ? `<div style="text-align:center;margin:28px 0 12px 0;">
-               <a href="${escapeHtml(base.link)}" style="background:#fbbf24;color:#000;padding:14px 36px;text-decoration:none;border-radius:8px;display:inline-block;font-weight:800;font-size:15px;box-shadow:0 4px 12px rgba(251,191,36,0.4);">${escapeHtml(chosen.cta)}</a>
+               <a href="${safeLink}" target="_blank" rel="noopener noreferrer" role="button" aria-label="${escapeHtml(chosen.cta || 'Open link')}" style="background:#fbbf24;color:#000;padding:14px 36px;text-decoration:none;border-radius:8px;display:inline-block;font-weight:800;font-size:15px;box-shadow:0 8px 24px rgba(251,191,36,0.18);">
+                 ${escapeHtml(chosen.cta)}
+               </a>
              </div>
              <div style="background:#f8fafc;border-left:4px solid #fbbf24;padding:12px;border-radius:4px;">
                <p style="color:#374151;font-size:13px;line-height:1.6;margin:0;">
                  <strong style="color:#000;">Note:</strong> If the button doesn’t work, copy and paste this link:
                </p>
-               <p style="color:#000;font-size:12px;word-break:break-all;margin:6px 0 0 0;font-family:ui-monospace, Menlo, Consolas, 'Courier New', monospace;">${escapeHtml(base.link)}</p>
+               <p style="color:#000;font-size:12px;word-break:break-all;margin:6px 0 0 0;font-family:ui-monospace, Menlo, Consolas, 'Courier New', monospace;">${safeLink}</p>
              </div>`
           : ``
       }
 
       <p style="color:#6b7280;font-size:14px;line-height:1.6;margin:20px 0 0 0;">
-        Best regards,<br>
+        Best regards,<br/>
         <strong style="color:#000;">The ${base.company} Team</strong>
       </p>
 
       ${
         contactEmail
-          ? `<p style="color:#6b7280;font-size:12px;line-height:1.6;margin:8px 0 0 0;">Need help? Contact ${escapeHtml(contactEmail)}</p>`
+          ? `<p style="color:#6b7280;font-size:12px;line-height:1.6;margin:8px 0 0 0;">Need help? Contact <a href="mailto:${escapeHtml(contactEmail)}" style="color:#374151;text-decoration:underline;">${escapeHtml(contactEmail)}</a></p>`
           : ``
       }
     </div>
 
-    <div style="background:#000;padding:24px 40px;text-align:center;">
+    <div style="background:#000;padding:16px 20px;text-align:center;">
       <p style="color:rgba(255,255,255,0.6);font-size:12px;margin:0;">Automated message • Please do not reply</p>
     </div>
   </div>`.trim();
 
-  const text = [
+  // plain text fallback (improved)
+  const textParts = [
     `Hello ${name || "Candidate"},`,
     ``,
     chosen.lead,
-    chosen.note ? `${chosen.note}` : ``,
-    chosen.cta ? `Link: ${link}` : ``,
+    chosen.note ? chosen.note : "",
+    started ? `Started: ${started}` : "",
+    completed ? `Completed: ${completed}` : "",
+    deadline ? `Expires: ${deadline}` : "",
+    chosen.cta && link ? `Link: ${link}` : "",
     ``,
     `Best regards,`,
     `The ${companyName} Team`,
-    contactEmail ? `Support: ${contactEmail}` : ``
-  ].filter(Boolean).join("\n");
+    contactEmail ? `Support: ${contactEmail}` : ""
+  ].filter(Boolean);
 
-  return { subject: chosen.subject, html, text };
+  const text = textParts.join("\n");
+
+  // subject: include status hint if appropriate
+  const subject = (chosen.subject ? chosen.subject : `${base.name}, update from ${base.company}`).trim();
+
+  return { subject, html, text };
 }
-
 
 
 
