@@ -1643,7 +1643,7 @@ button[disabled] {
                     <div class="form-group">
                       <label class="form-label">Job</label>
                       <select id="fu-job" class="form-select">
-                        <option value="">Select a job...</option>
+                         <option value="">All Jobs</option>
                       </select>
                     </div>
                     <div class="form-group">
@@ -1943,7 +1943,7 @@ function populateJobSelects(jobs) {
   // Reset interview & edit selects
   if (interviewSelect) interviewSelect.innerHTML = '<option value="">Select a job role.</option>';
   if (editSelect) editSelect.innerHTML = '<option value="">Select a job to edit.</option>';
-  if (followupJobSelect) followupJobSelect.innerHTML = '<option value="">Select a job for follow-ups.</option>';
+  if (followupJobSelect) followupJobSelect.innerHTML = '<option value="">All jobs</option>';
 
 
   // Populate both selects using optgroups; clone nodes for editSelect
@@ -2865,33 +2865,43 @@ const notify = (msg, type='info') => alert(`${type.toUpperCase()}: ${msg}`);
 
 // Fetch interviews list for job+status
 async function fetchInterviewsBy(jobId, status) {
-  // Try common keys used across the app
-  
-  const authToken = localStorage.getItem('auth_token');
-  
-  if (!authToken) throw new Error('No auth token found in localStorage. Looked for: ' + tokenKeys.join(', '));
+  // try a few possible localStorage keys for backwards compatibility
+  const tokenKeys = ['auth_token', 'auth_Token', 'token', 'authToken'];
+  let authToken = null;
+  for (const k of tokenKeys) {
+    const t = localStorage.getItem(k);
+    if (t) { authToken = t; break; }
+  }
 
-  
+  if (!authToken) {
+    // Helpful, non-crashing error that lists attempted keys
+    throw new Error('No auth token found in localStorage. Looked for keys: ' + tokenKeys.join(', '));
+  }
 
   console.debug('[fetchInterviewsBy] using auth token (first 16 chars):', authToken.slice(0, 16) + '...');
 
   const qs = new URLSearchParams();
+  // IMPORTANT: keep this condition so that an empty jobId ("" = All Jobs) does NOT add jobId to the query
   if (jobId) qs.set('jobId', jobId);
   if (status) qs.set('status', status);
-  const resp = await fetch(`/api/interviews?${qs.toString()}`, {
+
+  const url = `/api/interviews?${qs.toString()}`;
+  console.debug('[fetchInterviewsBy] url ->', url);
+
+  const resp = await fetch(url, {
     headers: {
       'Authorization': `Bearer ${authToken}`,
       'Content-Type': 'application/json'
     }
   });
 
-  const data = await resp.json().catch(()=>({}));
   if (!resp.ok) {
-    // expose server error so caller can show it precisely
-    const serverMsg = data?.error || data?.details || data?.message || `HTTP ${resp.status}`;
-    throw new Error(serverMsg);
+    const txt = await resp.text().catch(()=>null);
+    throw new Error(`Failed to fetch interviews (${resp.status}): ${txt || resp.statusText}`);
   }
-  return data.interviews || [];
+
+  const data = await resp.json().catch(()=>{ throw new Error('Invalid JSON returned from /api/interviews'); });
+  return data.interviews || data; // adapt to your API shape
 }
 
 // Render table with full select-all <-> row sync
