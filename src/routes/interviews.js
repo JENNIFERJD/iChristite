@@ -374,14 +374,15 @@ router.get('/', authenticate, async (req, res) => {
     
     // Enhanced status validation (unchanged)
     if (status) {
-      const validStatuses = ['PENDING', 'IN_PROGRESS', 'COMPLETED', 'EXPIRED','REJECTED'];
+      const validStatuses = ['PENDING', 'IN_PROGRESS', 'COMPLETED', 'EXPIRED', 'REJECTED', 'SELECTED'];
       const statusMap = {
         'pending': 'PENDING',
-        'in-progress': 'IN_PROGRESS', 
+        'in-progress': 'IN_PROGRESS',
         'in_progress': 'IN_PROGRESS',
         'completed': 'COMPLETED',
         'expired': 'EXPIRED',
         'rejected': 'REJECTED',
+        'selected': 'SELECTED',
         'not-completed': ['PENDING', 'IN_PROGRESS', 'EXPIRED'],
         'active': ['PENDING', 'IN_PROGRESS']
       };
@@ -501,8 +502,10 @@ router.get('/', authenticate, async (req, res) => {
         completedInterviews: interviews.filter(i => i.status === 'COMPLETED').length,
         pendingInterviews: interviews.filter(i => i.status === 'PENDING').length,
         inProgressInterviews: interviews.filter(i => i.status === 'IN_PROGRESS').length,
+        rejectedInterviews: interviews.filter(i => i.status === 'REJECTED').length,
+        selectedInterviews: interviews.filter(i => i.status === 'SELECTED').length,
         withResumes: interviews.filter(i => i.resumeFileId).length,
-        averageInterviewScore: interviews.length > 0 ? 
+        averageInterviewScore: interviews.length > 0 ?
           Math.round(interviews.reduce((sum, i) => sum + (i.interviewScore || 0), 0) / interviews.length) : 0,
         averageResumeScore: interviews.filter(i => i.resumeFileId).length > 0 ?
           Math.round(interviews.filter(i => i.resumeFileId).reduce((sum, i) => sum + (i.resumeScore || 0), 0) / interviews.filter(i => i.resumeFileId).length) : 0
@@ -605,14 +608,17 @@ router.patch('/:id/score', authenticate, async (req, res) => {
       return res.status(404).json({ error: 'Interview not found or access denied' });
     }
 
-    if (interview.status !== 'COMPLETED' && interview.status !== 'REJECTED') {
-      return res.status(400).json({ error: 'Can only score completed interviews' });
+    if (interview.status !== 'COMPLETED' && interview.status !== 'REJECTED' && interview.status !== 'SELECTED') {
+      return res.status(400).json({ error: 'Can only score completed/rejected/selected interviews' });
     }
 
     let statusUpdate = {};
-    if (parseInt(score) <= 2) {
-      statusUpdate.status = 'REJECTED'; // or 'FAILED'
-    }else {
+    const scoreValue = parseInt(score);
+    if (scoreValue <= 2) {
+      statusUpdate.status = 'REJECTED';
+    } else if (scoreValue >= 3) {
+      statusUpdate.status = 'SELECTED';
+    } else {
       statusUpdate.status = 'COMPLETED';
     }
 
@@ -628,12 +634,15 @@ router.patch('/:id/score', authenticate, async (req, res) => {
     // console.log("Updated interview:", updatedInterview);
 
     res.json({
-      message: parseInt(score) < 2
+      message: scoreValue <= 2
       ? 'Interview rejected due to low score.'
+      : scoreValue >= 3
+      ? 'High-performing candidate automatically selected.'
       : 'Interview score updated successfully.',
       interview: {
         id: updatedInterview.id,
         interviewScore: updatedInterview.interviewScore,
+        status: updatedInterview.status,
         updatedAt: updatedInterview.updatedAt
       }
     });

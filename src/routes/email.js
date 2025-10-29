@@ -234,7 +234,8 @@ export function generateStatusEmail({
       IN_PROGRESS: "In progress",
       COMPLETED: "Completed",
       EXPIRED: "Expired",
-      REJECTED: "Rejected"
+      REJECTED: "Rejected",
+      SELECTED: "Selected"
     };
     return map[s] || s;
   };
@@ -248,6 +249,8 @@ export function generateStatusEmail({
       case "EXPIRED": return "expired";
       case "REJECTED": return "rejected";
       case "PENDING": default: return "invite";
+      case "SELECTED": return "congrats_selected";
+
     }
   })();
 
@@ -313,7 +316,15 @@ export function generateStatusEmail({
       lead: `Thank you for your interest in ${base.company}. After review, we won’t be moving forward at this time.`,
       cta: null,
       note: `We appreciate the time you invested and wish you the best in your search.`
-    }
+    },
+   congrats_selected: {
+  subject: `Congratulations — you've been selected for the ${base.role} role at ${base.company}`,
+  lead: `Great news! After reviewing your interview, you've been shortlisted for the ${base.role} role at ${base.company}.`,
+  cta: null, // no button/link
+  note: `Please hold tight — our team will contact you soon with the next steps and scheduling details. Thank you for your patience and interest in joining ${base.company}!`
+},
+
+
   };
 
   const chosen = variants[derivedFollowUp] || variants.invite;
@@ -510,7 +521,7 @@ router.post('/send-status', authenticate, async (req, res) => {
     let computedFup = providedFup;
 
     // statuses we want to consider when auto-finding an interview
-    const statusCandidates = ['PENDING', 'IN_PROGRESS', 'COMPLETED', 'EXPIRED', 'REJECTED'];
+    const statusCandidates = ['PENDING', 'IN_PROGRESS', 'COMPLETED', 'EXPIRED', 'REJECTED','SELECTED'];
 
     // only try DB lookup if we still lack link/status/followUpType
     let matchedInterview = null;
@@ -901,6 +912,7 @@ function computeFollowUpType(interview) {
   if (status === "REJECTED") return "rejected";
 
   if (status === "EXPIRED") return "expired";
+  if (status === "SELECTED") return "congrats_selected";
 
   if (status === "IN_PROGRESS") {
     if (startedAt && !completedAt) {

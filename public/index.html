@@ -1399,6 +1399,15 @@ button[disabled] {
               <div class="stat-change">Awaiting completion</div>
             </div>
 
+            <div class="stat-card clickable" id="selected-card">
+              <div class="stat-header">
+                <div class="stat-title">Selected</div>
+                <div class="stat-icon" style="background: #dbeafe; color: #2563eb;">⭐</div>
+              </div>
+              <div class="stat-number" id="selected-interviews">0</div>
+              <div class="stat-change">High-performing candidates</div>
+            </div>
+
             <div class="stat-card clickable" id="rejected-card">
               <div class="stat-header">
                 <div class="stat-title">Rejected</div>
@@ -1645,6 +1654,7 @@ button[disabled] {
                         <option value="completed">Completed</option>
                         <option value="expired">Expired</option>
                         <option value="rejected">Rejected</option>
+                        <option value="selected">Selected</option> 
                         <option value="active">Active (Pending + In Progress)</option>
                         <option value="not-completed">Not Completed (Pending + In Progress + Expired)</option>
                       </select>
@@ -1684,6 +1694,7 @@ button[disabled] {
                         <option value="thankyou">Thank you</option>
                         <option value="expired">Expired notice</option>
                         <option value="rejected">Rejected notice</option>
+                        <option value="congrats_selected">Selected: Congratulations</option>
                       </select>
                     </div>
                     <div class="form-group">
@@ -1739,6 +1750,29 @@ button[disabled] {
   </div>
 
   <!-- Rejected Candidates Modal -->
+  <div id="selected-modal" class="files-modal hidden">
+    <div class="files-modal-content" style="max-width: 1200px;">
+      <div class="files-modal-header">
+        <div>
+          <div style="font-weight: 700; font-size: 18px; color: #2563eb;">Selected Candidates</div>
+          <div style="font-size: 13px; color: var(--gray-600); margin-top: 4px;" id="selected-modal-subtitle">View all high-performing candidates (3+ stars)</div>
+        </div>
+        <button id="close-selected-modal" class="btn btn-secondary btn-sm">Close</button>
+      </div>
+      <div class="files-modal-body">
+        <div style="margin-bottom: 20px;">
+          <input id="selected-search" type="text" class="filter-input" placeholder="Search selected candidates..." style="width: 100%; max-width: 400px;">
+        </div>
+        <div id="selected-list" style="display: grid; gap: 16px;"></div>
+        <div id="selected-empty-state" class="empty-state" style="display:none; padding: 60px 20px;">
+          <div style="font-size: 64px; margin-bottom: 20px; opacity: 0.3;">⭐</div>
+          <div style="font-size: 20px; font-weight: 600; margin-bottom: 8px; color: var(--gray-700);">No selected candidates yet</div>
+          <div>Rate candidates with 3+ stars to mark them as selected</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="rejected-modal" class="files-modal hidden">
     <div class="files-modal-content" style="max-width: 1200px;">
       <div class="files-modal-header">
@@ -2201,16 +2235,21 @@ function populateJobSelects(jobs) {
         });
 
         if (response.ok) {
+          const responseData = await response.json();
           showNotification(`Rated ${rating} stars`);
           console.log('Interview score updated successfully');
           console.log('Updated score for interview ID:', interviewId, 'to', rating);
-          console.log(response)
-          
-          
-          // Update the interview object in currentLoadedInterviews
+          console.log(responseData)
+
+
+          // Update the interview object in currentLoadedInterviews with score and status
           const interview = window.currentLoadedInterviews?.find(i => i.token === token);
           if (interview) {
             interview.interviewScore = rating;
+            // Update status if returned from API
+            if (responseData.interview?.status) {
+              interview.status = responseData.interview.status;
+            }
           }
         } else {
           const errorData = await response.json();
@@ -2346,13 +2385,14 @@ function populateJobSelects(jobs) {
           // applyFilters should compute filtered array and call renderInterviews(filtered)
           applyFilters();
         } else {
-          // No filters active — show full set BUT exclude rejected interviews
-          const nonRejectedInterviews = interviews.filter(i => {
+          // No filters active — show full set BUT exclude rejected and selected interviews from rendering
+          const activeInterviews = interviews.filter(i => {
             const status = i.customStatus || i.status;
-            return status !== 'REJECTED' && status !== 'rejected';
+            return status !== 'REJECTED' && status !== 'rejected' && status !== 'SELECTED' && status !== 'selected';
           });
-          if (typeof updateStats === 'function') updateStats(nonRejectedInterviews);
-          if (typeof renderInterviews === 'function') renderInterviews(nonRejectedInterviews);
+          // Pass ALL interviews to updateStats so counts are accurate
+          if (typeof updateStats === 'function') updateStats(interviews);
+          if (typeof renderInterviews === 'function') renderInterviews(activeInterviews);
         }
 
 
@@ -2364,7 +2404,7 @@ function populateJobSelects(jobs) {
     function updateStats(interviews) {
   const total = interviews.length;
 
-  // Submitted = COMPLETED only (not REJECTED)
+  // Submitted = COMPLETED only (not REJECTED or SELECTED)
   const submitted = interviews.filter(i => {
     return i.customStatus
       ? i.customStatus === 'submitted'
@@ -2376,6 +2416,13 @@ function populateJobSelects(jobs) {
     return i.customStatus
       ? i.customStatus === 'pending'
       : (i.status === 'PENDING' || i.status === 'IN_PROGRESS');
+  }).length;
+
+  // Selected = SELECTED only (3+ stars)
+  const selected = interviews.filter(i => {
+    return i.customStatus
+      ? i.customStatus === 'selected'
+      : (i.status === 'SELECTED');
   }).length;
 
   // Rejected = REJECTED only
@@ -2390,6 +2437,7 @@ function populateJobSelects(jobs) {
   document.getElementById('total-interviews').textContent = total;
   document.getElementById('completed-interviews').textContent = submitted;
   document.getElementById('pending-interviews').textContent = pending;
+  document.getElementById('selected-interviews').textContent = selected;
   document.getElementById('rejected-interviews').textContent = rejected;
   document.getElementById('total-candidates').textContent = uniqueCandidates;
 }
@@ -2497,6 +2545,7 @@ function populateJobSelects(jobs) {
   let cardStatus = 'pending';
   if (interview.status === "COMPLETED") cardStatus = "submitted";
 else if (interview.status === "REJECTED") cardStatus = "rejected";
+else if (interview.status === "SELECTED") cardStatus = "selected";
 else if (interview.status === "IN_PROGRESS") cardStatus = "in-process";
 else if (interview.status === "EXPIRED") cardStatus = "expired";
 
@@ -2901,6 +2950,7 @@ function autoType(status) {
     case 'COMPLETED': return 'thankyou';
     case 'EXPIRED': return 'expired';
     case 'REJECTED': return 'rejected';
+    case 'SELECTED': return 'congrats_selected';   // <- NEW mapping
     default: return 'invite';
   }
 }
@@ -3247,6 +3297,161 @@ function createRejectedCard(interview) {
 }
 
 // ==================== END REJECTED CANDIDATES FUNCTIONALITY ====================
+
+// ==================== SELECTED CANDIDATES FUNCTIONALITY ====================
+
+function showSelectedModal() {
+  const modal = document.getElementById('selected-modal');
+  const selectedList = document.getElementById('selected-list');
+  const emptyState = document.getElementById('selected-empty-state');
+  const searchInput = document.getElementById('selected-search');
+  const subtitle = document.getElementById('selected-modal-subtitle');
+
+  // Get all selected interviews
+  const allInterviews = window.currentLoadedInterviews || [];
+  const selectedInterviews = allInterviews.filter(i => {
+    return i.customStatus === 'selected' || i.status === 'SELECTED';
+  });
+
+  // Update subtitle with count
+  subtitle.textContent = `View all high-performing candidates (${selectedInterviews.length} total)`;
+
+  // Store selected interviews globally for search
+  window.selectedInterviews = selectedInterviews;
+
+  // Render selected interviews
+  renderSelectedInterviews(selectedInterviews);
+
+  // Show modal
+  modal.classList.remove('hidden');
+
+  // Setup search
+  searchInput.value = '';
+  const searchHandler = function() {
+    const searchTerm = this.value.toLowerCase();
+    const filtered = window.selectedInterviews.filter(i => {
+      const name = (i.candidateName || '').toLowerCase();
+      const email = (i.candidateEmail || '').toLowerCase();
+      const role = (i.job?.role || i.job?.title || '').toLowerCase();
+      return name.includes(searchTerm) || email.includes(searchTerm) || role.includes(searchTerm);
+    });
+    renderSelectedInterviews(filtered);
+  };
+
+  // Remove old listener and add new one
+  const newSearchInput = searchInput.cloneNode(true);
+  searchInput.parentNode.replaceChild(newSearchInput, searchInput);
+  document.getElementById('selected-search').addEventListener('input', searchHandler);
+
+  // Setup close button
+  const closeBtn = document.getElementById('close-selected-modal');
+  const newCloseBtn = closeBtn.cloneNode(true);
+  closeBtn.parentNode.replaceChild(newCloseBtn, closeBtn);
+  newCloseBtn.addEventListener('click', function() {
+    modal.classList.add('hidden');
+  });
+
+  // Close on background click
+  modal.addEventListener('click', function(e) {
+    if (e.target === modal) {
+      modal.classList.add('hidden');
+    }
+  });
+}
+
+function renderSelectedInterviews(interviews) {
+  const selectedList = document.getElementById('selected-list');
+  const emptyState = document.getElementById('selected-empty-state');
+
+  if (!interviews || interviews.length === 0) {
+    selectedList.innerHTML = '';
+    emptyState.style.display = 'block';
+    return;
+  }
+
+  emptyState.style.display = 'none';
+  selectedList.innerHTML = '';
+
+  interviews.forEach(interview => {
+    const card = createSelectedCard(interview);
+    selectedList.appendChild(card);
+  });
+}
+
+function createSelectedCard(interview) {
+  const card = document.createElement('div');
+  card.style.cssText = 'background: white; border: 1px solid var(--gray-200); border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.02);';
+
+  const candidateName = interview.candidateName || 'Unknown';
+  const candidateEmail = interview.candidateEmail || 'No email';
+  const jobRole = interview.job?.role || interview.job?.title || 'Unknown Role';
+  const jobTitle = interview.job?.title || 'Untitled';
+  const createdDate = interview.createdAt ? new Date(interview.createdAt).toLocaleDateString() : 'Unknown';
+  const selectedDate = interview.completedAt ? new Date(interview.completedAt).toLocaleDateString() : createdDate;
+  const interviewScore = interview.interviewScore !== undefined ? interview.interviewScore : 'N/A';
+  const resumeScore = interview.resumeScore || 0;
+  const token = interview.token || '';
+
+  card.innerHTML = `
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+      <div style="flex: 1;">
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
+          <h3 style="font-size: 16px; font-weight: 600; color: var(--gray-900); margin: 0;">${escapeHtml(candidateName)}</h3>
+          <span style="background: #dbeafe; color: #2563eb; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">⭐ SELECTED</span>
+        </div>
+        <div style="font-size: 14px; color: var(--gray-600); margin-bottom: 4px;">
+          <span style="font-weight: 500;">📧</span> ${escapeHtml(candidateEmail)}
+        </div>
+        <div style="font-size: 14px; color: var(--gray-600);">
+          <span style="font-weight: 500;">💼</span> ${escapeHtml(jobRole)} - ${escapeHtml(jobTitle)}
+        </div>
+      </div>
+      <div style="text-align: right;">
+        <div style="font-size: 12px; color: var(--gray-500); margin-bottom: 4px;">Selected</div>
+        <div style="font-size: 14px; font-weight: 600; color: var(--gray-700);">${selectedDate}</div>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 16px; padding: 12px; background: #eff6ff; border-radius: 8px;">
+      <div>
+        <div style="font-size: 12px; color: var(--gray-500); margin-bottom: 4px;">Interview Score</div>
+        <div style="font-size: 18px; font-weight: 700; color: #2563eb;">${interviewScore} / 5 ⭐</div>
+      </div>
+      <div>
+        <div style="font-size: 12px; color: var(--gray-500); margin-bottom: 4px;">Resume Score</div>
+        <div style="font-size: 18px; font-weight: 700; color: var(--gray-600);">${resumeScore} / 100</div>
+      </div>
+      <div>
+        <div style="font-size: 12px; color: var(--gray-500); margin-bottom: 4px;">Applied Date</div>
+        <div style="font-size: 14px; font-weight: 600; color: var(--gray-700);">${createdDate}</div>
+      </div>
+      <div>
+        <div style="font-size: 12px; color: var(--gray-500); margin-bottom: 4px;">Recordings</div>
+        <div style="font-size: 14px; font-weight: 600; color: var(--gray-700);">${interview.recordingsCount || 0}</div>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      ${interview.hasResume ? `
+        <button class="btn btn-sm btn-secondary" onclick="viewResume('${token}')">
+          📄 View Resume
+        </button>
+      ` : ''}
+      ${interview.recordingsCount > 0 ? `
+        <button class="btn btn-sm btn-secondary" onclick="viewRecordings('${token}')">
+          🎥 View Recordings (${interview.recordingsCount})
+        </button>
+      ` : ''}
+      <button class="btn btn-sm" onclick="copyToClipboard('${escapeHtml(candidateEmail)}', 'Email copied!')">
+        📋 Copy Email
+      </button>
+    </div>
+  `;
+
+  return card;
+}
+
+// ==================== END SELECTED CANDIDATES FUNCTIONALITY ====================
 
 
 function viewTranscription(recordingId, hasTranscription, fileName, transcription) {
@@ -4324,6 +4529,8 @@ bulkBtn.addEventListener('click', function() {
       return 'submitted';
     case 'REJECTED':
       return 'rejected';
+    case 'SELECTED':
+      return 'selected';
     case 'IN_PROGRESS':
     case 'INPROGRESS':            // some payloads might differ
       return 'in-process';
@@ -4368,9 +4575,12 @@ bulkBtn.addEventListener('click', function() {
 
     const interviewStatus = getInterviewFilterStatus(interview);
 
-    // IMPORTANT: Exclude rejected interviews from main view unless explicitly filtered
-    // If status filter is not set or not "rejected", exclude rejected interviews
+    // IMPORTANT: Exclude rejected and selected interviews from main view unless explicitly filtered
+    // If status filter is not set or not "rejected"/"selected", exclude those interviews
     if (interviewStatus === 'rejected' && statusFilter.toLowerCase() !== 'rejected') {
+      return false;
+    }
+    if (interviewStatus === 'selected' && statusFilter.toLowerCase() !== 'selected') {
       return false;
     }
 
@@ -4407,7 +4617,8 @@ bulkBtn.addEventListener('click', function() {
   });
 
   console.log('Filtered interviews:', filtered);
-  updateStats(filtered);
+  // Always pass all interviews to updateStats for accurate counts
+  updateStats(allInterviews);
   renderInterviews(filtered);
 }
 
@@ -4605,13 +4816,14 @@ editJobSelect.addEventListener("change", async function () {
       document.getElementById('filter-grading').value = '';
       showNotification('Filters reset');
 
-      // Exclude rejected interviews when filters are reset
-      const nonRejectedInterviews = (window.currentLoadedInterviews || []).filter(i => {
+      // Exclude rejected and selected interviews when filters are reset
+      const activeInterviews = (window.currentLoadedInterviews || []).filter(i => {
         const status = i.customStatus || i.status;
-        return status !== 'REJECTED' && status !== 'rejected';
+        return status !== 'REJECTED' && status !== 'rejected' && status !== 'SELECTED' && status !== 'selected';
       });
-      updateStats(nonRejectedInterviews);
-      renderInterviews(nonRejectedInterviews);
+      // Pass all interviews to updateStats for accurate counts
+      updateStats(window.currentLoadedInterviews || []);
+      renderInterviews(activeInterviews);
     });
 
     window.removeQuestion = removeQuestion;
@@ -4948,6 +5160,12 @@ function removeCandidateFromBulkList(index) {
 window.addEventListener('DOMContentLoaded', (event) => {
     document.getElementById('add-to-bulk-list-btn').addEventListener('click', addCandidateToList);
     document.getElementById('send-bulk-invites-btn').addEventListener('click', handleBulkCreateAndInvite);
+
+    // Add selected card click listener
+    const selectedCard = document.getElementById('selected-card');
+    if (selectedCard) {
+      selectedCard.addEventListener('click', showSelectedModal);
+    }
 
     // Add rejected card click listener
     const rejectedCard = document.getElementById('rejected-card');
