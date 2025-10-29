@@ -1973,46 +1973,43 @@ function populateJobSelects(jobs) {
       if (item) item.remove();
     }
 
-    function generateEmailTemplate(name, link) {
-      return `
-        <div style="font-family: 'Inter', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
-          <div style="background: #000000; padding: 48px 32px; text-align: center;">
-            <img src='https://static.wixstatic.com/media/52c648_733d5bfa02f442768d97cea6dff4809a~mv2.png/v1/fill/w_60,h_61,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/Screenshot_2024-07-06_at_3_50_edited.png' alt="Caprae Capital" style="max-width: 250px; height: auto; margin: 0 auto;">
-            <p style="color: #fbbf24; margin: 16px 0 0 0; font-size: 16px; font-weight: 600; letter-spacing: 0.5px;">INTERVIEWPRO</p>
-          </div>
-          <div style="padding: 48px 40px; background: #ffffff;">
-            <h2 style="color: #000000; margin: 0 0 24px 0; font-size: 28px; font-weight: 700;">Hello ${escapeHtml(name)},</h2>
-            <p style="color: #374151; font-size: 16px; line-height: 1.8; margin: 0 0 20px 0;">
-              We're excited to invite you to complete your interview for the position you applied for at Caprae Capital.
-            </p>
-            <p style="color: #374151; font-size: 16px; line-height: 1.8; margin: 0 0 32px 0;">
-              This is an important step in our selection process, and we look forward to learning more about you.
-            </p>
-            <div style="text-align: center; margin: 40px 0;">
-              <a href="${link}" style="background: #fbbf24; color: #000000; padding: 18px 48px; text-decoration: none; border-radius: 8px; display: inline-block; font-weight: 700; font-size: 16px; box-shadow: 0 4px 12px rgba(251,191,36,0.4); transition: all 0.3s;">Start Your Interview</a>
-            </div>
-            <div style="background: #f8fafc; border-left: 4px solid #fbbf24; padding: 20px; margin: 32px 0; border-radius: 4px;">
-              <p style="color: #374151; font-size: 14px; line-height: 1.6; margin: 0;">
-                <strong style="color: #000000;">Note:</strong> If the button doesn't work, copy and paste this link into your browser:
-              </p>
-              <p style="color: #000000; font-size: 13px; word-break: break-all; margin: 8px 0 0 0; font-family: monospace;">${link}</p>
-            </div>
-            <p style="color: #6b7280; font-size: 14px; line-height: 1.6; margin: 24px 0 0 0;">
-              Best regards,<br>
-              <strong style="color: #000000;">The Caprae Capital Team</strong>
-            </p>
-          </div>
-          <div style="background: #000000; padding: 32px 40px; text-align: center;">
-            <p style="color: rgba(255,255,255,0.7); font-size: 13px; margin: 0;">
-              © ${new Date().getFullYear()} Caprae Capital. All rights reserved.
-            </p>
-            <p style="color: rgba(255,255,255,0.5); font-size: 12px; margin: 12px 0 0 0;">
-              This is an automated message. Please do not reply to this email.
-            </p>
-          </div>
+    function generateEmailTemplate(name, link, role) {
+  const r = role ? escapeHtml(role) : 'the position you applied for';
+  return `
+    <div style="font-family: 'Inter', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+      <div style="background: #000000; padding: 48px 32px; text-align: center;">
+        <img src="https://static.wixstatic.com/media/52c648_733d5bfa02f442768d97cea6dff4809a~mv2.png" alt="Caprae Capital" style="max-width: 250px; height: auto; margin: 0 auto;">
+        <p style="color: #fbbf24; margin: 16px 0 0 0; font-size: 16px; font-weight: 600; letter-spacing: 0.5px;">INTERVIEWPRO</p>
+      </div>
+      <div style="padding: 48px 40px; background: #ffffff;">
+        <h2 style="color: #000000; margin: 0 0 24px 0; font-size: 28px; font-weight: 700;">Hello ${escapeHtml(name)},</h2>
+        <p style="color: #374151; font-size: 16px; line-height: 1.8; margin: 0 0 20px 0;">
+          We're excited to invite you to complete your interview for the <strong>${r}</strong> position at Caprae Capital.
+        </p>
+        <p style="color: #374151; font-size: 16px; line-height: 1.8; margin: 0 0 32px 0;">
+          This is an important step in our selection process, and we look forward to learning more about you.
+        </p>
+        <div style="text-align: center; margin: 40px 0;">
+          <a href="${escapeHtml(link)}" style="background: #fbbf24; color: #000000; padding: 18px 48px; text-decoration: none; border-radius: 8px; display: inline-block; font-weight: 700; font-size: 16px; box-shadow: 0 4px 12px rgba(251,191,36,0.4); transition: all 0.3s;">Start Your Interview</a>
         </div>
-      `;
-    }
+        <div style="background: #f8fafc; border-left: 4px solid #fbbf24; padding: 20px; margin: 32px 0; border-radius: 4px;">
+          <p style="color: #374151; font-size: 14px; line-height: 1.6; margin: 0;">
+            <strong style="color: #000000;">Note:</strong> If the button doesn't work, copy and paste this link into your browser:
+          </p>
+          <p style="color: #000000; font-size: 13px; word-break: break-all; margin: 8px 0 0 0; font-family: monospace;">${escapeHtml(link)}</p>
+        </div>
+        <p style="color: #6b7280; font-size: 14px; line-height: 1.6; margin: 24px 0 0 0;">
+          Best regards,<br>
+          <strong style="color: #000000;">The Caprae Capital Team</strong>
+        </p>
+      </div>
+      <div style="background: #000000; padding: 32px 40px; text-align: center;">
+        <p style="color: rgba(255,255,255,0.7); font-size: 13px; margin: 0;">
+          © ${new Date().getFullYear()} Caprae Capital. All rights reserved.
+        </p>
+      </div>
+    </div>`.trim();
+}
 
     function generateGenericEmailTemplate(name, subject, message) {
       return `
@@ -4101,8 +4098,6 @@ function hideAndResetGeneratedLinkSection() {
 
 
 
-
-
 document.getElementById("send-email-btn").addEventListener("click", async function (e) {
   const btn = e.currentTarget;
   const originalText = btn.textContent;
@@ -4110,28 +4105,64 @@ document.getElementById("send-email-btn").addEventListener("click", async functi
   btn.textContent = "Sending...";
 
   try {
-    const name = document.getElementById("interview-candidate-name")?.value?.trim();
-    const email = document.getElementById("interview-candidate-email")?.value?.trim()?.toLowerCase();
-    const link = document.getElementById("generated-link")?.value?.trim();
+    const name = (document.getElementById("interview-candidate-name")?.value || "").trim();
+    const email = (document.getElementById("interview-candidate-email")?.value || "").trim().toLowerCase();
+    const linkInput = document.getElementById("generated-link");
+    const link = linkInput?.value?.trim() || currentInterviewLink || "";
 
-    if (!name || !email || !link) {
-      showNotification("Please generate the link and fill candidate name/email first.", "error");
+    // debug: show current job data so we can see why role might be missing
+    console.debug('[send-email] currentJobData BEFORE compute:', currentJobData);
+
+    // compute role with many fallbacks to reduce chance of defaulting to "Interview"
+    const computedRole =
+      (currentJobData && (currentJobData.title || currentJobData.role || currentJobData.name || currentJobData.jobTitle || currentJobData.position))
+      || (document.getElementById('preview-job-title')?.textContent || '').trim()
+      || (document.getElementById('job-select')?.value || '').trim() // if you have a job select input
+      || 'Interview'; // last-resort fallback
+
+    // extract token param if present
+    let interviewToken = "";
+    try {
+      if (link) {
+        const u = new URL(link);
+        interviewToken = u.searchParams.get("token") || "";
+      }
+    } catch (err) {
+      console.warn("send-email: could not parse link to extract token", err);
+    }
+
+    const subject = `Interview Invitation: ${computedRole} at Caprae Capital`;
+    const html = generateEmailTemplate(name, link, computedRole);
+
+    const text = [
+      `Hello ${name},`,
+      ``,
+      `You're invited to complete your interview for the ${computedRole} position at Caprae Capital.`,
+      `Start here: ${link}`,
+      ``,
+      `Best regards,`,
+      `The Caprae Capital Team`
+    ].join("\n");
+
+    const auth = localStorage.getItem("auth_token") || localStorage.getItem("authToken") || localStorage.getItem("authtoken");
+    if (!auth) {
+      showNotification("Login required to send emails", "error");
       return;
     }
 
-    // Optional: tag the email with the interview token if present
-    let interviewToken = "";
-    try {
-      const u = new URL(link);
-      interviewToken = u.searchParams.get("token") || "";
-    } catch {}
+    const payload = {
+      to: email,
+      subject,
+      html,
+      text,
+      interviewToken: interviewToken || undefined,
+      link,
+      role: computedRole,
+      candidateName: name
+    };
 
-    const role = (window.currentJobData?.role || window.currentJobData?.title || "Interview");
-    const subject = `Interview Invitation: ${role} at Caprae Capital`;
-    const html = generateEmailTemplate(name, link);
-
-    const auth = localStorage.getItem("authtoken") || localStorage.getItem("auth_token");
-    if (!auth || auth === "demo_token") throw new Error("Authentication required to send email");
+    // IMPORTANT: debug payload before sending
+    console.debug('[send-email] FINAL payload', payload);
 
     const resp = await fetch("/api/email/send-email", {
       method: "POST",
@@ -4139,46 +4170,40 @@ document.getElementById("send-email-btn").addEventListener("click", async functi
         "Content-Type": "application/json",
         "Authorization": `Bearer ${auth}`
       },
-      body: JSON.stringify({ to: email, subject, html, interviewToken })
+      body: JSON.stringify(payload)
     });
 
-    const data = await resp.json();
-    if (!resp.ok) throw new Error(data?.details || data?.error || "Failed to send email");
+    const data = await resp.json().catch(()=>({}));
+    if (!resp.ok) {
+      showNotification(`Error sending email: ${data?.error || data?.message || 'Server error'}`, "error");
+      return;
+    }
 
     showNotification(`Email sent to ${email}`, "success");
-
-
     hideAndResetGeneratedLinkSection();
+    document.getElementById("interview-candidate-name").value = "";
+    document.getElementById("interview-candidate-email").value = "";
+    currentInterviewLink = null;
+    currentJobData = null;
 
-    
-    
-    
-
-    const nameInput = document.getElementById("interview-candidate-name");
-    if (nameInput) nameInput.value = "";
-
-    const emailInput = document.getElementById("interview-candidate-email");
-    if (emailInput) emailInput.value = "";
-
-    // Optional: clear any local selection state
-    if (window.currentJobData) window.currentJobData = null;
-
+    if (typeof loadDashboard === "function") {
+      try { await loadDashboard(); } catch(e){ console.warn("loadDashboard after send failed:", e); }
+    }
     if (typeof showSection === "function") {
       showSection("dashboard-page");
-      // defensive: only add active class if nav-dashboard exists
       document.getElementById("nav-dashboard")?.classList.add("active");
     }
 
-
-
-    
   } catch (err) {
-    showNotification(`Error sending email: ${err.message}`, "error");
+    console.error("Error sending creation email:", err);
+    showNotification(`Error sending email: ${err.message || err}`, "error");
   } finally {
     btn.disabled = false;
     btn.textContent = originalText;
   }
 });
+
+
 
 
   

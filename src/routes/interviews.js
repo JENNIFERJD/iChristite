@@ -67,30 +67,31 @@ const validateToken = (req, res, next) => {
 // Create interview from job (Enhanced with validation)
 router.post('/', authenticate, validateInterviewInput, async (req, res) => {
   try {
-    const { jobId, candidateName, candidateEmail, personalInfo } = req.body;
+    const { candidateName, candidateEmail, personalInfo } = req.body;
+    
+    const { jobId } = req.body;
+    const jobIdInt = parseInt(jobId, 10);
+    const normalizedEmail = String(candidateEmail || '').toLowerCase().trim();
+    console.debug('[create-interview] check duplicate for', { normalizedEmail, jobId: jobIdInt });
 
-    // Check for duplicate interview (same candidate, same job, active status)
+
+    
+    // Block only if there's an active interview for THE SAME job
     const existingInterview = await prisma.interview.findFirst({
       where: {
-        candidateEmail: candidateEmail.toLowerCase().trim(), // or use a filter object for case-insensitive match
-        status: {
-          in: ['PENDING', 'IN_PROGRESS']
-        }
+        candidateEmail: normalizedEmail,
+        jobId: jobIdInt,                     // <-- IMPORTANT: include jobId here
+        status: { in: ['PENDING', 'IN_PROGRESS'] }
       },
-      select: {
-        id: true,
-        jobId: true,
-        status: true
-      }
+      select: { id: true, jobId: true, status: true, token: true }
     });
 
+    console.debug('[create-interview] existingInterview', existingInterview);
 
     if (existingInterview) {
       return res.status(409).json({ 
         error: 'An active interview already exists for this candidate on this job',
-        existingInterviewId: existingInterview.id,
-        jobId: existingInterview.jobId,
-    status: existingInterview.status
+        existingInterview
       });
     }
 
