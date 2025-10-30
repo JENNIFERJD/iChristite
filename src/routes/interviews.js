@@ -428,7 +428,7 @@ router.get('/', authenticate, async (req, res) => {
               title: true,
               role: true,
               type:true,
-              description: true
+              description: true,
             }
           },
           _count: {
@@ -451,6 +451,7 @@ router.get('/', authenticate, async (req, res) => {
         job: interview.job,
         recordingsCount: interview._count.recordings,
         type:interview.job.type,
+        aiScore:interview.aiScore,
         
         
         // Interview scoring

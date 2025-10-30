@@ -617,6 +617,10 @@
     let videoUrls = [];
     let prepTimes = [];
     let answerTimes = [];
+    let prepTimerInterval = null;
+    let prepTimeRemaining = 0;
+    let answerTimeRemaining = 0;
+    let autoAdvanceTimeout = null;
 
     const resumeSection = document.getElementById('resume-section');
     const cameraAudioSection = document.getElementById('camera-audio-section');
@@ -890,21 +894,74 @@
         mediaRecorder.ondataavailable = (event) => {
           if (event.data.size > 0) recordedChunks.push(event.data);
         };
+
+        // Start prep timer
+        startPrepTimer();
       } catch (error) {
         alert('Unable to initialize recording. Please check permissions.');
       }
+    }
+
+    function startPrepTimer() {
+      // Get prep time for current question (default to 30 seconds if not set)
+      prepTimeRemaining = prepTimes[currentQuestion] || 30;
+
+      // Disable start recording button
+      const startBtn = document.getElementById('start-recording-btn');
+      startBtn.disabled = true;
+      startBtn.classList.add('hidden');
+
+      // Update UI
+      document.getElementById('recording-status-text').textContent = 'Prepare your answer';
+      document.getElementById('recording-timer').classList.remove('recording');
+      updatePrepTimerDisplay();
+
+      // Start countdown
+      prepTimerInterval = setInterval(() => {
+        prepTimeRemaining--;
+        updatePrepTimerDisplay();
+
+        if (prepTimeRemaining <= 0) {
+          clearInterval(prepTimerInterval);
+          prepTimerInterval = null;
+          onPrepTimerComplete();
+        }
+      }, 1000);
+    }
+
+    function updatePrepTimerDisplay() {
+      const minutes = Math.floor(prepTimeRemaining / 60);
+      const seconds = prepTimeRemaining % 60;
+      document.getElementById('recording-timer').textContent =
+        `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    }
+
+    function onPrepTimerComplete() {
+      // Enable start recording button
+      const startBtn = document.getElementById('start-recording-btn');
+      startBtn.disabled = false;
+      startBtn.classList.remove('hidden');
+
+      // Update status
+      document.getElementById('recording-status-text').textContent = 'Ready to record';
+      document.getElementById('recording-timer').textContent = '00:00';
     }
 
     function startRecording() {
       if (!mediaRecorder || mediaRecorder.state === 'recording') return;
       recordedChunks = [];
       recordingStartTime = Date.now();
+
+      // Initialize answer time countdown (default to 120 seconds if not set)
+      answerTimeRemaining = answerTimes[currentQuestion] || 120;
+
       mediaRecorder.start(1000);
       document.getElementById('start-recording-btn').classList.add('hidden');
       document.getElementById('stop-recording-btn').classList.remove('hidden');
       document.getElementById('recording-dot').style.display = 'block';
       document.getElementById('recording-status-text').textContent = 'Recording...';
       document.getElementById('recording-controls').classList.add('recording');
+      document.getElementById('recording-timer').classList.add('recording');
       timerInterval = setInterval(updateRecordingTimer, 1000);
       updateRecordingTimer();
     }
@@ -925,27 +982,49 @@
       document.getElementById('recording-dot').style.display = 'none';
       document.getElementById('recording-status-text').textContent = 'Recording completed';
       document.getElementById('recording-controls').classList.remove('recording');
+      document.getElementById('recording-timer').classList.remove('recording');
+
+      // Auto-advance to next question after 2 seconds
+      autoAdvanceTimeout = setTimeout(() => {
+        submitRecording();
+      }, 2000);
     }
 
     function retryRecording() {
+      // Clear auto-advance timeout if user wants to retry
+      if (autoAdvanceTimeout) {
+        clearTimeout(autoAdvanceTimeout);
+        autoAdvanceTimeout = null;
+      }
+
       recordedChunks = [];
       recordingStartTime = null;
       durationSec = 0;
-      document.getElementById('start-recording-btn').classList.remove('hidden');
+
+      // Restart prep timer
+      startPrepTimer();
+
       document.getElementById('stop-recording-btn').classList.add('hidden');
       document.getElementById('retry-recording-btn').classList.add('hidden');
       document.getElementById('submit-recording-btn').classList.add('hidden');
-      document.getElementById('recording-status-text').textContent = 'Ready to record';
-      document.getElementById('recording-timer').textContent = '00:00';
     }
 
     function updateRecordingTimer() {
       if (!recordingStartTime) return;
+
+      // Countdown from answerTimeRemaining
       const elapsed = Math.floor((Date.now() - recordingStartTime) / 1000);
-      const minutes = Math.floor(elapsed / 60);
-      const seconds = elapsed % 60;
-      document.getElementById('recording-timer').textContent = 
+      const remaining = Math.max(0, answerTimeRemaining - elapsed);
+
+      const minutes = Math.floor(remaining / 60);
+      const seconds = remaining % 60;
+      document.getElementById('recording-timer').textContent =
         `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+      // Auto-stop when timer reaches 00:00
+      if (remaining <= 0) {
+        stopRecording();
+      }
     }
 
     async function submitRecording() {
@@ -953,6 +1032,13 @@
         alert('No recording to submit');
         return;
       }
+
+      // Clear auto-advance timeout if user manually submits
+      if (autoAdvanceTimeout) {
+        clearTimeout(autoAdvanceTimeout);
+        autoAdvanceTimeout = null;
+      }
+
       const submitBtn = document.getElementById('submit-recording-btn');
       if (submitBtn.disabled) return;
       try {
@@ -1008,10 +1094,21 @@
       recordingStartTime = null;
       durationSec = 0;
       stopCurrentStream();
+
+      // Clear all timers and timeouts
       if (timerInterval) {
         clearInterval(timerInterval);
         timerInterval = null;
       }
+      if (prepTimerInterval) {
+        clearInterval(prepTimerInterval);
+        prepTimerInterval = null;
+      }
+      if (autoAdvanceTimeout) {
+        clearTimeout(autoAdvanceTimeout);
+        autoAdvanceTimeout = null;
+      }
+
       const submitBtn = document.getElementById('submit-recording-btn');
       submitBtn.disabled = false;
       submitBtn.textContent = '✅ Submit & Continue';
@@ -1023,6 +1120,7 @@
       document.getElementById('recording-status-text').textContent = 'Ready to record';
       document.getElementById('recording-timer').textContent = '00:00';
       document.getElementById('recording-controls').classList.remove('recording');
+      document.getElementById('recording-timer').classList.remove('recording');
     }
 
     function proceedToNextQuestion() {

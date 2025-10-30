@@ -2342,6 +2342,8 @@ function populateJobSelects(jobs) {
               expiresAt: interview.expiresAt,
               interviewScore: interview.interviewScore || 0,
               recordingsCount: interview.recordingsCount || 0,
+              aiScore: interview.aiScore || 0,
+
               
               // ✅ FIX: Correct property access for resume data
               resumeFileId: interview.resume?.fileId,
@@ -2528,99 +2530,226 @@ function populateJobSelects(jobs) {
 }
 // -------------------------------------------------------------------------------
 
+//     function createInterviewCard(interview) {
+
+//       try{
+//       const candidateName= interview.candidate?.name || interview.candidateName || 'Unknown';
+//       const candidateEmail = interview.candidate?.email || interview.candidateEmail || 'No email';
+//       const title = interview.job?.title||interview.title || 'Untitled Interview';
+//       const token = interview.token;
+//       const createdAt = interview.createdAt ? new Date(interview.createdAt) : new Date();
+//       const interviewStatus = interview.status || 'PENDING';
+//       const isSubmitted = interviewStatus === 'COMPLETED';
+  
+//   const link = `${BASE_URL || window.location.origin}/candidate.html?token=${encodeURIComponent(token)}`;
+//   const hasResume = interview.hasResume || !!interview.resumeFileId || !!interview.resume;
+  
+//   let cardStatus = 'pending';
+//   if (interview.status === "COMPLETED") cardStatus = "submitted";
+// else if (interview.status === "REJECTED") cardStatus = "rejected";
+// else if (interview.status === "SELECTED") cardStatus = "selected";
+// else if (interview.status === "IN_PROGRESS") cardStatus = "in-process";
+// else if (interview.status === "EXPIRED") cardStatus = "expired";
+
+//   const apiStatus = interview.status === 'COMPLETED' ? 'submitted' : 'pending';
+//   const customStatus = interview.customStatus || apiStatus;
+//   const currentRating = interview.interviewScore||0;
+//   const interviewId = interview.id;  // Get the interview ID
+
+//   // Status badge styling
+//   const statusColors = {
+//     'pending': '#f59e0b',
+//     'submitted': '#10b981',
+//     'in-process': '#3b82f6',
+//     'rejected': '#ef4444',
+//     'expired': "#6b7280"
+//   };
+  
+//   const statusColor = statusColors[cardStatus] || '#6b7280';
+
+//   const card = document.createElement('div');
+//   card.className = 'interview-card';
+//   card.innerHTML = `
+//     <div class="interview-header">
+//       <div>
+//         <div class="interview-title">${escapeHtml(title)}</div>
+//         <div class="interview-candidate">${escapeHtml(candidateName)} • ${escapeHtml(candidateEmail)}
+//           ${hasResume ? '<span style="margin-left: 8px; background: #10b981; color: white; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700;">📄 RESUME</span>' : ''}</div>
+//       </div>
+//       <div class="interview-status-area">
+//         <span class="status-badge" style="background: ${statusColor}; color: white; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; text-transform: capitalize;">
+//           ${cardStatus}
+//         </span>
+//         <div class="interview-meta">${new Date(createdAt).toLocaleString()}</div>
+//       </div>
+//     </div>
+    
+//     <div class="interview-actions">
+//       <div class="interview-link">${escapeHtml(link)}</div>
+//       <div class="action-buttons">
+//         <button class="btn btn-sm btn-secondary" onclick="window.open('${link}', '_blank')">Open</button>
+//         <button class="btn btn-sm btn-secondary" onclick="openEmailForInterview('${token}')">Follow up</button>
+//       </div>
+//     </div>
+    
+//     <div class="rating-section">
+//       <span class="rating-label">Rating:</span>
+//       <div class="rating-stars" id="rating-${token}"></div>
+//       <span style="margin-left: 8px; color: var(--gray-600); font-size: 12px;" id="rating-text-${token}">${currentRating}/5</span>
+//     </div>
+    
+//     <div class="storage-section">
+//       <div class="storage-box ${interview.recordingsCount ? 'has-file' : ''}" onclick="viewRecordings('${token}')">
+//         <div class="storage-icon">🎥</div>
+//         <div class="storage-label">Recordings</div>
+//         <div class="storage-hint">${interview.recordingsCount || 0} file(s)</div>
+//       </div>
+//       <div class="storage-box ${hasResume ? 'has-file' : ''}" onclick="viewResume('${token}')">
+//         <div class="storage-icon">${hasResume ? '✅' : '📄'}</div>
+//         <div class="storage-label">Resume</div>
+//         <div class="storage-hint" style="color: ${hasResume ? '#059669' : 'var(--gray-600)'}; font-weight: ${hasResume ? '600' : '400'}">${hasResume ? '✓ Available' : 'No file'}</div>
+//       </div>
+//     </div>
+//   `;
+
+//   // Add rating stars
+//   const ratingContainer = card.querySelector(`#rating-${token}`);
+//   const stars = renderStars(currentRating, token,interviewId);
+//   stars.forEach(star => ratingContainer.appendChild(star));
+
+//   return card;
+// }catch(err){
+//     console.error('createInterviewCard: invalid interview object', interview, err);
+//     return null;
+//   }
+// }
+
     function createInterviewCard(interview) {
+  try {
+    const candidateName = interview.candidate?.name || interview.candidateName || 'Unknown';
+    const candidateEmail = interview.candidate?.email || interview.candidateEmail || 'No email';
+    const title = interview.job?.title || interview.title || 'Untitled Interview';
+    const token = interview.token;
+    const createdAt = interview.createdAt ? new Date(interview.createdAt) : new Date();
+    const interviewStatus = interview.status || 'PENDING';
+    const isSubmitted = interviewStatus === 'COMPLETED';
 
-      try{
-      const candidateName= interview.candidate?.name || interview.candidateName || 'Unknown';
-      const candidateEmail = interview.candidate?.email || interview.candidateEmail || 'No email';
-      const title = interview.job?.title||interview.title || 'Untitled Interview';
-      const token = interview.token;
-      const createdAt = interview.createdAt ? new Date(interview.createdAt) : new Date();
-      const interviewStatus = interview.status || 'PENDING';
-      const isSubmitted = interviewStatus === 'COMPLETED';
-  
-  const link = `${BASE_URL || window.location.origin}/candidate.html?token=${encodeURIComponent(token)}`;
-  const hasResume = interview.hasResume || !!interview.resumeFileId || !!interview.resume;
-  
-  let cardStatus = 'pending';
-  if (interview.status === "COMPLETED") cardStatus = "submitted";
-else if (interview.status === "REJECTED") cardStatus = "rejected";
-else if (interview.status === "SELECTED") cardStatus = "selected";
-else if (interview.status === "IN_PROGRESS") cardStatus = "in-process";
-else if (interview.status === "EXPIRED") cardStatus = "expired";
+    const link = `${BASE_URL || window.location.origin}/candidate.html?token=${encodeURIComponent(token)}`;
+    const hasResume = interview.hasResume || !!interview.resumeFileId || !!interview.resume;
 
-  const apiStatus = interview.status === 'COMPLETED' ? 'submitted' : 'pending';
-  const customStatus = interview.customStatus || apiStatus;
-  const currentRating = interview.interviewScore||0;
-  const interviewId = interview.id;  // Get the interview ID
+    let cardStatus = 'pending';
+    if (interview.status === "COMPLETED") cardStatus = "submitted";
+    else if (interview.status === "REJECTED") cardStatus = "rejected";
+    else if (interview.status === "SELECTED") cardStatus = "selected";
+    else if (interview.status === "IN_PROGRESS") cardStatus = "in-process";
+    else if (interview.status === "EXPIRED") cardStatus = "expired";
 
-  // Status badge styling
-  const statusColors = {
-    'pending': '#f59e0b',
-    'submitted': '#10b981',
-    'in-process': '#3b82f6',
-    'rejected': '#ef4444',
-    'expired': "#6b7280"
-  };
-  
-  const statusColor = statusColors[cardStatus] || '#6b7280';
+    const apiStatus = interview.status === 'COMPLETED' ? 'submitted' : 'pending';
+    const customStatus = interview.customStatus || apiStatus;
+    const currentRating = interview.interviewScore || 0;
+    const interviewId = interview.id;
 
-  const card = document.createElement('div');
-  card.className = 'interview-card';
-  card.innerHTML = `
-    <div class="interview-header">
-      <div>
-        <div class="interview-title">${escapeHtml(title)}</div>
-        <div class="interview-candidate">${escapeHtml(candidateName)} • ${escapeHtml(candidateEmail)}
-          ${hasResume ? '<span style="margin-left: 8px; background: #10b981; color: white; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700;">📄 RESUME</span>' : ''}</div>
+    // distinct background colors for status badges
+    const statusColors = {
+      'pending': '#f59e0b',       // amber
+      'submitted': '#059669',     // teal green
+      'in-process': '#2563eb',    // blue
+      'rejected': '#ef4444',      // red
+      'selected': '#10b981',      // bright green
+      'expired': '#6b7280'        // gray
+    };
+    const statusColor = statusColors[cardStatus] || '#6b7280';
+
+    // AI handling: show only if aiScore exists and > 0
+    const rawAi = (typeof interview.aiScore === 'number') ? interview.aiScore : null; // 0..100 or null
+    const ai5 = rawAi !== null ? Math.round((rawAi / 20) * 10) / 10 : null; // 0.0..5.0 one decimal
+    const showAi = ai5 !== null && !isNaN(ai5) && rawAi > 0;
+
+    // choose color for pill based on raw 0..100
+    function aiColor(score100) {
+      if (score100 === null) return '#cbd5e1';
+      if (score100 >= 75) return '#16a34a';
+      if (score100 >= 50) return '#f59e0b';
+      return '#ef4444';
+    }
+    const aiColorVal = aiColor(rawAi);
+
+    const card = document.createElement('div');
+    card.className = 'interview-card';
+    card.innerHTML = `
+      <div class="interview-header">
+        <div>
+          <div class="interview-title">${escapeHtml(title)}</div>
+          <div class="interview-candidate">${escapeHtml(candidateName)} • ${escapeHtml(candidateEmail)}
+            ${hasResume ? '<span style="margin-left: 8px; background: #10b981; color: white; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700;">📄 RESUME</span>' : ''}</div>
+        </div>
+        <div class="interview-status-area">
+          <span class="status-badge" style="background: ${statusColor}; color: white; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; text-transform: capitalize;">
+            ${cardStatus}
+          </span>
+          <div class="interview-meta">${new Date(createdAt).toLocaleString()}</div>
+        </div>
       </div>
-      <div class="interview-status-area">
-        <span class="status-badge" style="background: ${statusColor}; color: white; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; text-transform: capitalize;">
-          ${cardStatus}
-        </span>
-        <div class="interview-meta">${new Date(createdAt).toLocaleString()}</div>
-      </div>
-    </div>
-    
-    <div class="interview-actions">
-      <div class="interview-link">${escapeHtml(link)}</div>
-      <div class="action-buttons">
-        <button class="btn btn-sm btn-secondary" onclick="window.open('${link}', '_blank')">Open</button>
-        <button class="btn btn-sm btn-secondary" onclick="openEmailForInterview('${token}')">Follow up</button>
-      </div>
-    </div>
-    
-    <div class="rating-section">
-      <span class="rating-label">Rating:</span>
-      <div class="rating-stars" id="rating-${token}"></div>
-      <span style="margin-left: 8px; color: var(--gray-600); font-size: 12px;" id="rating-text-${token}">${currentRating}/5</span>
-    </div>
-    
-    <div class="storage-section">
-      <div class="storage-box ${interview.recordingsCount ? 'has-file' : ''}" onclick="viewRecordings('${token}')">
-        <div class="storage-icon">🎥</div>
-        <div class="storage-label">Recordings</div>
-        <div class="storage-hint">${interview.recordingsCount || 0} file(s)</div>
-      </div>
-      <div class="storage-box ${hasResume ? 'has-file' : ''}" onclick="viewResume('${token}')">
-        <div class="storage-icon">${hasResume ? '✅' : '📄'}</div>
-        <div class="storage-label">Resume</div>
-        <div class="storage-hint" style="color: ${hasResume ? '#059669' : 'var(--gray-600)'}; font-weight: ${hasResume ? '600' : '400'}">${hasResume ? '✓ Available' : 'No file'}</div>
-      </div>
-    </div>
-  `;
 
-  // Add rating stars
-  const ratingContainer = card.querySelector(`#rating-${token}`);
-  const stars = renderStars(currentRating, token,interviewId);
-  stars.forEach(star => ratingContainer.appendChild(star));
+      <div class="interview-actions">
+        <div class="interview-link">${escapeHtml(link)}</div>
+        <div class="action-buttons">
+          <button class="btn btn-sm btn-secondary" onclick="window.open('${link}', '_blank')">Open</button>
+          <button class="btn btn-sm btn-secondary" onclick="openEmailForInterview('${token}')">Follow up</button>
+        </div>
+      </div>
 
-  return card;
-}catch(err){
+      <div class="rating-section" style="display:flex;align-items:center;justify-content:space-between;">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span class="rating-label">Rating:</span>
+          <div class="rating-stars" id="rating-${token}"></div>
+          <span style="margin-left: 8px; color: var(--gray-600); font-size: 12px;" id="rating-text-${token}">${currentRating}/5</span>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div id="ai-pill-${token}"></div>
+        </div>
+      </div>
+
+      <div class="storage-section">
+        <div class="storage-box ${interview.recordingsCount ? 'has-file' : ''}" onclick="viewRecordings('${token}')">
+          <div class="storage-icon">🎥</div>
+          <div class="storage-label">Recordings</div>
+          <div class="storage-hint">${interview.recordingsCount || 0} file(s)</div>
+        </div>
+        <div class="storage-box ${hasResume ? 'has-file' : ''}" onclick="viewResume('${token}')">
+          <div class="storage-icon">${hasResume ? '✅' : '📄'}</div>
+          <div class="storage-label">Resume</div>
+          <div class="storage-hint" style="color: ${hasResume ? '#059669' : 'var(--gray-600)'}; font-weight: ${hasResume ? '600' : '400'}">${hasResume ? '✓ Available' : 'No file'}</div>
+        </div>
+      </div>
+    `;
+
+    // Add rating stars
+    const ratingContainer = card.querySelector(`#rating-${token}`);
+    const stars = renderStars(currentRating, token, interviewId);
+    stars.forEach(star => ratingContainer.appendChild(star));
+
+    // AI pill (no progress bar) - only if showAi is true
+    const aiPill = card.querySelector(`#ai-pill-${token}`);
+    if (showAi && aiPill) {
+      aiPill.innerHTML = `<div style="display:inline-flex;align-items:center;gap:8px;">
+                            <div style="font-weight:700;color:var(--gray-700);margin-right:4px;">AI Score</div>
+                            <div style="background:${aiColorVal};color:white;padding:6px 10px;border-radius:999px;font-weight:700;">${ai5} / 5</div>
+                          </div>`;
+    } else if (aiPill) {
+      aiPill.innerHTML = '';
+    }
+
+    return card;
+  } catch (err) {
     console.error('createInterviewCard: invalid interview object', interview, err);
     return null;
   }
 }
+
+
+
 
     function updateInterviewStatus(token, newStatus) {
       const interviews = JSON.parse(localStorage.getItem('interviews') || '[]');

@@ -4,6 +4,9 @@ import path from 'path';
 import Interview from '../models/Interview.js';
 import Recording from '../models/Recording.js';
 
+import { recomputeInterviewAiScore } from './helpers/interviewScores';
+
+
 const router = express.Router();
 
 const storage = multer.memoryStorage();

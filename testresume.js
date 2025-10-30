@@ -6,7 +6,7 @@ import FormData from 'form-data';
 
 async function uploadResume() {
   // Replace with a valid in-progress interview token
-  const token = 'wcN0QO7H237Uv1SupPm2IXdkXGKsYJ-y'; // example
+  const token = 'JQwk3H7GEkOy-HHXHXej8BVOlmaZrEq-'; // example
   // Resume upload endpoint (matches your router base + resume route)
   const url = `http://localhost:8080/api/recordings/resume/${token}`;
 

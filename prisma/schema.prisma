@@ -71,6 +71,7 @@ model Interview {
   createdAt        DateTime        @default(now()) @map("created_at")
   updatedAt        DateTime        @updatedAt @map("updated_at")
   interviewScore   Int             @default(0) @map("interview_score")
+  aiScore     Float?    // NEW: average aiScore across recordings (0-100), nullable
   creator          User            @relation(fields: [createdBy], references: [id], onDelete: Cascade)
   job              Job             @relation(fields: [jobId], references: [id], onDelete: Cascade)
   recordings       Recording[]
