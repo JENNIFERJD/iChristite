@@ -203,7 +203,9 @@ export function generateStatusEmail({
   completedAt,
   contactEmail,
   buttonLabelOverride,
-  logoUrl = "https://static.wixstatic.com/media/52c648_733d5bfa02f442768d97cea6dff4809a~mv2.png/v1/fill/w_60,h_61,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/Screenshot_2024-07-06_at_3_50_edited.png"
+  logoUrl = "https://static.wixstatic.com/media/52c648_733d5bfa02f442768d97cea6dff4809a~mv2.png/v1/fill/w_60,h_61,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/Screenshot_2024-07-06_at_3_50_edited.png",
+  notes = null,                // string: note to embed in body
+  includeNoteInBody = true     // boolean: whether to include notes in outgoing email body (HTML + text)
 }) {
   const escapeHtml = (s) =>
     String(s || "")
@@ -329,12 +331,23 @@ export function generateStatusEmail({
 
   const chosen = variants[derivedFollowUp] || variants.invite;
 
+  const internalNoteEscaped = notes ? escapeHtml(notes) : null;
+
   // small preheader (hidden text shown in inbox preview)
   const preheader = escapeHtml(chosen.lead + (chosen.note ? " — " + chosen.note : ""));
   const statusBadge = `<span style="display:inline-block;padding:6px 10px;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:12px;font-weight:700;margin-right:8px;">${escapeHtml(humanStatus(status))}</span>`;
 
   const infoNote = chosen.note
     ? `<div style="margin-top:12px;color:#b45309;background:#fffbeb;border-left:4px solid #f59e0b;padding:10px 12px;border-radius:4px;font-size:13px;">${escapeHtml(chosen.note)}</div>`
+    : "";
+
+
+  // if includeNoteInBody is true, render note block
+  const noteBlockHtml = (includeNoteInBody && internalNoteEscaped)
+    ? `<div style="margin-top:16px;padding:14px;border-radius:8px;background:#fff8e1;border-left:4px solid #f59e0b;color:#92400e;font-size:14px;line-height:1.5;">
+         <strong style="display:block;margin-bottom:6px;">Note:</strong>
+         ${internalNoteEscaped}
+       </div>`
     : "";
 
   const chipsRow = chips([base.role, base.type]);
@@ -372,6 +385,7 @@ export function generateStatusEmail({
       <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 12px 0;">${escapeHtml(chosen.lead)}</p>
 
       ${infoNote}
+      ${noteBlockHtml}
 
       ${timelineRows ? `<div style="margin-top:12px;">${timelineRows}</div>` : ""}
 
@@ -413,15 +427,15 @@ export function generateStatusEmail({
     `Hello ${name || "Candidate"},`,
     ``,
     chosen.lead,
-    chosen.note ? chosen.note : "",
-    started ? `Started: ${started}` : "",
-    completed ? `Completed: ${completed}` : "",
-    deadline ? `Expires: ${deadline}` : "",
-    chosen.cta && link ? `Link: ${link}` : "",
+    includeNoteInBody && notes ? `NOTE: ${notes}` : null,
+    started ? `Started: ${started}` : null,
+    completed ? `Completed: ${completed}` : null,
+    deadline ? `Expires: ${deadline}` : null,
+    chosen.cta && link ? `Link: ${link}` : null,
     ``,
     `Best regards,`,
     `The ${companyName} Team`,
-    contactEmail ? `Support: ${contactEmail}` : ""
+    contactEmail ? `Support: ${contactEmail}` : null
   ].filter(Boolean);
 
   const text = textParts.join("\n");
@@ -429,7 +443,15 @@ export function generateStatusEmail({
   // subject: include status hint if appropriate
   const subject = (chosen.subject ? chosen.subject : `${base.name}, update from ${base.company}`).trim();
 
-  return { subject, html, text };
+    return {
+    subject,
+    html,
+    text,
+    internalNote: notes || null,                           // raw note for UI editing
+    internalNoteEscaped: internalNoteEscaped || null,      // escaped HTML-safe note
+    noteEmbeddedInHtml: Boolean(includeNoteInBody && notes)
+  };
+
 }
 
 
@@ -451,6 +473,8 @@ export async function sendStatusEmail({
   completedAt,
   contactEmail,
   buttonLabelOverride,
+  notes = null,                 // <-- NEW
+  includeNoteInBody = true,     // <-- NEW
   headers = {}
 }) {
   if (!to) throw new Error('Recipient email is required');
@@ -468,7 +492,9 @@ export async function sendStatusEmail({
     startedAt,
     completedAt,
     contactEmail,
-    buttonLabelOverride
+    buttonLabelOverride,
+    notes,                       // <-- FORWARD
+    includeNoteInBody            // <-- FORWARD
   });
 
   // send mail — fixed headers spread
@@ -506,6 +532,8 @@ router.post('/send-status', authenticate, async (req, res) => {
       completedAt: providedCompletedAt,
       contactEmail,
       buttonLabelOverride,
+      notes,                    // <-- NEW: optional note text from client
+      includeNoteInBody,        // <-- NEW: optional boolean from client
       headers: extraHeaders
     } = req.body;
 
@@ -604,6 +632,12 @@ router.post('/send-status', authenticate, async (req, res) => {
         }
       }
     }
+    const normalizedNotes = typeof notes === 'string' ? notes.trim() : null;
+
+    if (normalizedNotes && normalizedNotes.length > 3000) {
+      // 400 = client sent an unacceptable payload
+      return res.status(400).json({ error: 'Notes too long (max 3000 characters)' });
+    }
 
     // send the email
     const result = await sendStatusEmail({
@@ -621,6 +655,8 @@ router.post('/send-status', authenticate, async (req, res) => {
       completedAt: finalCompleted,
       contactEmail: contactEmail || process.env.SUPPORT_EMAIL,
       buttonLabelOverride,
+      notes: normalizedNotes,             // safe default
+      includeNoteInBody: includeNoteInBody === undefined ? true : Boolean(includeNoteInBody),
       headers: extraHeaders
     });
 
@@ -938,7 +974,7 @@ function computeFollowUpType(interview) {
 }
 
 // Bulk follow-up sender
-async function sendFollowUpEmails(interviews, job) {
+async function sendFollowUpEmails(interviews, job,notes=null,includeNoteInBody=true) {
   if (!Array.isArray(interviews) || interviews.length === 0) {
     return { sent: 0, failed: 0, results: [] };
   }
@@ -978,7 +1014,9 @@ async function sendFollowUpEmails(interviews, job) {
       expiresAt: iv.expiresAt,
       startedAt: iv.startedAt,
       completedAt: iv.completedAt,
-      contactEmail: process.env.SUPPORT_EMAIL
+      contactEmail: process.env.SUPPORT_EMAIL,
+      notes,                     // <-- pass notes into generator
+      includeNoteInBody          // <-- control embedding
     });
 
     return transporter.sendMail({

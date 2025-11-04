@@ -10,6 +10,9 @@ import uploadRouter from "./routes/upload.js";
 import emailRoutes from './routes/email.js';
 import jobroutes from './routes/Jobs.js';
 import transcribeRouter from './routes/transcribe.js';
+import 'dotenv/config';
+
+console.log('DEBUG: process.env.DATABASE_URL=', !!process.env.DATABASE_URL);
 
 
 
