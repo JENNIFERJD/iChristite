@@ -10,8 +10,9 @@ WORKDIR /usr/src/app
 COPY package*.json ./
 
 # 1. Install ALL dependencies
-# This will now succeed because all system libraries are present.
-RUN npm ci
+# Switched to 'npm install' as 'npm ci' is persistently failing.
+# This is more flexible and will resolve dependencies from package.json.
+RUN npm install
 
 # Copy the rest of your application code
 COPY . .
@@ -27,4 +28,5 @@ EXPOSE 3000
 
 # Define the command to start your application
 CMD [ "node", "src/index.js" ]
+
 
