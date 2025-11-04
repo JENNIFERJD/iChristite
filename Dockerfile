@@ -1,21 +1,16 @@
-# Use a specific, stable version of Node.js on a lean OS
-FROM node:18-alpine
+# --- THIS IS THE FIX ---
+# Switch from the minimal 'alpine' image to the full-featured Debian-based image.
+# This includes all necessary build tools and system libraries out-of-the-box.
+FROM node:18
 
 # Set the working directory inside the container
 WORKDIR /usr/src/app
 
-#
-# --- THIS IS THE FIX ---
-# Install system build tools (python3, make, g++) needed for
-# compiling native Node.js addons during 'npm ci'
-#
-RUN apk add --no-cache python3 make g++
-
 # Copy the package manifests
 COPY package*.json ./
 
-# 1. Install ALL dependencies (including dev)
-# This will now succeed because the build tools are present
+# 1. Install ALL dependencies
+# This will now succeed because all system libraries are present.
 RUN npm ci
 
 # Copy the rest of your application code
@@ -32,3 +27,4 @@ EXPOSE 3000
 
 # Define the command to start your application
 CMD [ "node", "src/index.js" ]
+
