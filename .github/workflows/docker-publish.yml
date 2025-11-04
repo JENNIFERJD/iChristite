@@ -51,6 +51,11 @@ jobs:
           push: true
           tags: ${{ steps.image_name.outputs.image }}:latest
           labels: ${{ steps.meta.outputs.labels }}
+          
+          # --- This line fixes the 'npm ci' error by forcing a fresh build ---
+          no-cache: true
+
+
 
 
 
