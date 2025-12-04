@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Caprae Capital · InterviewPro Admin</title>
+  <title>Christ University · iChristite Admin</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -1234,8 +1234,8 @@ button[disabled] {
 <body>
   <div id="login-page" class="login-container">
     <div class="login-card">
-      <div class="login-logo">Caprae Capital</div>
-      <div class="login-subtitle">InterviewPro Admin Portal</div>
+      <div class="login-logo">Christ University</div>
+      <div class="login-subtitle">iChristite Admin Portal</div>
       
       <div class="form-group" style="margin-bottom: 20px;">
         <label class="form-label">Email Address</label>
@@ -1258,15 +1258,15 @@ button[disabled] {
   <div id="main-app" class="app-layout hidden">
     <div class="sidebar">
       <div class="sidebar-header">
-        <div class="logo">Caprae Capital</div>
-        <div class="tagline">InterviewPro Admin</div>
+        <div class="logo">Christ University</div>
+        <div class="tagline">iChristite</div>
       </div>
       
       <nav class="sidebar-nav">
         <div class="nav-section-title">Main</div>
         <button id="nav-dashboard" class="nav-item active">Dashboard</button>
-        <button id="nav-create-job" class="nav-item">Create Job</button>
-        <button id="nav-create-interview" class="nav-item">Create Interview</button>
+        <button id="nav-create-job" class="nav-item">Create Interview</button>
+        <button id="nav-create-interview" class="nav-item">Generete Interview</button>
         
         <div class="nav-section-title">Communication</div>
         
@@ -1303,16 +1303,16 @@ button[disabled] {
               </select>
               </div>
               <div class="filter-group">
-                <label class="filter-label">Job Role</label>
+                <label class="filter-label">Course Name</label>
                 <select id="filter-role" class="filter-select">
-                  <option value="">All Roles</option>
+                  <option value="">All Courses</option>
                 </select>
               </div>
               <div class="filter-group">
                 <label class="filter-label">Candidate</label>
                 <input id="search-box" type="text" class="filter-input" placeholder="Search...">
               </div>
-              <div class="filter-group">
+               <div class="filter-group">
                 <label class="filter-label">Grader</label>
                 <select id="filter-grader" class="filter-select">
                   <option value="">All Graders</option>
@@ -1321,6 +1321,8 @@ button[disabled] {
                   <option value="tech">Tech Lead</option>
                 </select>
               </div>
+              
+              
               <div class="filter-group">
                 <label class="filter-label">Date Range</label>
                 <div class="date-input-group">
@@ -1334,11 +1336,9 @@ button[disabled] {
                 <select id="filter-type" class="filter-select">
                   <option value="">All</option>
                   <option value="FULL_TIME">Full Time</option>
-                <option value="PART_TIME">Part Time</option>
-                <option value="INTERNSHIP">Internship</option>
-                <option value="CONTRACT">Contract</option>
-                <option value="FREELANCE">Freelance</option>
-                </select>
+                <option value="PART_TIME">Online</option>
+               
+               </select>
               </div>
               <div class="filter-group">
                 <label class="filter-label">Rating</label>
@@ -1362,12 +1362,12 @@ button[disabled] {
             </div>
             <div style="display: flex; gap: 12px;">
               <button id="reset-filters" class="btn btn-secondary">Reset Filters</button>
-              <button id="new-job-btn" class="btn btn-primary">Create New Job</button>
-              <button id="edit-job-btn" class="btn btn-secondary">Edit Job</button>
+              <button id="new-job-btn" class="btn btn-primary">Create New Interview</button>
+              <button id="edit-job-btn" class="btn btn-secondary">Edit Interview</button>
 
               <!-- Hidden dropdown to pick job -->
               <select id="edit-job-select" class="form-select hidden" style="min-width: 250px;">
-                <option value="">Select a job to edit...</option>
+                <option value="">Select an interview to edit...</option>
               </select>
             </div>
           </div>
@@ -1445,22 +1445,20 @@ button[disabled] {
 
         <div id="create-job-page" class="hidden">
           <div class="card">
-            <div class="card-title">Create New Job Role</div>
-            <div class="card-subtitle">Define a job role with interview questions</div>
+            <div class="card-title">Create New Interview</div>
+            <div class="card-subtitle">Define a Course with interview questions</div>
             
             <div class="form-grid">
               <div class="form-group">
-                <label class="form-label">Job Title *</label>
+                <label class="form-label">Course Title *</label>
                 <input id="job-title" type="text" class="form-input" placeholder="Senior Software Engineer">
               </div>
               <div class="form-group">
                 <label class="form-label">Role Type *</label>
                 <select id="job-type" class="form-select">
                 <option value="FULL_TIME">Full Time</option>
-                <option value="PART_TIME">Part Time</option>
-                <option value="INTERNSHIP">Internship</option>
-                <option value="CONTRACT">Contract</option>
-                <option value="FREELANCE">Freelance</option>
+                <option value="PART_TIME">Online</option>
+                
               </select>
 
 
@@ -1468,8 +1466,8 @@ button[disabled] {
             </div>
 
             <div class="form-group">
-              <label class="form-label">Job Description</label>
-              <textarea id="job-description" class="form-textarea" placeholder="Describe the role..." rows="4"></textarea>
+              <label class="form-label">Course Description</label>
+              <textarea id="job-description" class="form-textarea" placeholder="Describe the course..." rows="4"></textarea>
             </div>
           </div>
 
@@ -1498,22 +1496,22 @@ button[disabled] {
           </div>
 
           <div class="card">
-            <button id="create-job-btn" class="btn btn-primary">Save Job Role</button>
+            <button id="create-job-btn" class="btn btn-primary">Save Interview</button>
             <button id="back-dash-1" class="btn btn-secondary">Cancel</button>
-            <button id="delete-job-btn" class="btn btn-remove hidden">Delete Job</button>
+            <button id="delete-job-btn" class="btn btn-remove hidden">Delete Interview</button>
           </div>
         </div>
 
         <div id="create-interview-page" class="hidden">
           <div class="card">
-            <div class="card-title">Create Interview</div>
-            <div class="card-subtitle">Select job role and enter candidate details</div>
+            <div class="card-title">Generete Interview</div>
+            <div class="card-subtitle">Select Course Title and enter candidate details</div>
             
             <div class="form-grid">
               <div class="form-group">
-                <label class="form-label">Select Job Role *</label>
+                <label class="form-label">Select Course *</label>
                 <select id="interview-job-select" class="form-select">
-                  <option value="">Select a job role...</option>
+                  <option value="">Select a course...</option>
                 </select>
               </div>
               <div class="form-group">
@@ -1644,7 +1642,7 @@ button[disabled] {
                     <div class="form-group">
                       <label class="form-label">Job</label>
                       <select id="fu-job" class="form-select">
-                         <option value="">All Jobs</option>
+                         <option value="">All Courses</option>
                       </select>
                     </div>
                     <div class="form-group">
@@ -1733,15 +1731,57 @@ button[disabled] {
         <div class="email-preview-header">
           <div>
             <div style="font-weight: 700; font-size: 18px; color: var(--primary)">Email Preview</div>
-            <div style="font-size: 13px; color: var(--gray-600); margin-top: 4px">Review before sending</div>
+            <div style="font-size: 13px; color: var(--gray-600); margin-top: 4px" id="preview-subtitle">Review and edit before sending</div>
+            <div style="font-size: 13px; color: var(--primary); margin-top: 4px; font-weight: 600; display: none;" id="preview-recipient-count"></div>
           </div>
           <div style="display: flex; gap: 12px;">
-            <button id="confirm-send" class="btn btn-primary">Send Email</button>
-            <button id="close-preview" class="btn btn-secondary">Close</button>
+            <button id="confirm-send" class="btn btn-primary">
+              <svg width="18" height="18" viewBox="0 0 24 24" style="vertical-align:middle;margin-right:8px;fill:#fff">
+                <path d="M2 21l21-9L2 3v7l15 2-15 2v7z"></path>
+              </svg>
+              Send Email
+            </button>
+            <button id="close-preview" class="btn btn-secondary">Cancel</button>
           </div>
         </div>
         <div class="email-preview-body">
-          <div id="preview-email-content"></div>
+          <!-- Editable Subject -->
+          <div class="form-group" style="margin-bottom: 20px;">
+            <label class="form-label" style="font-weight: 600; margin-bottom: 8px; display: block;">Subject Line</label>
+            <input type="text" id="preview-subject" class="form-input" style="width: 100%; font-size: 14px;" />
+          </div>
+
+          <!-- Email Body Preview -->
+          <div class="form-group" style="margin-bottom: 20px;">
+            <label class="form-label" style="font-weight: 600; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+              <span>Email Body</span>
+              <button id="toggle-edit-mode" class="btn btn-secondary btn-sm" style="font-size: 12px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:middle;margin-right:4px;fill:currentColor">
+                  <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"></path>
+                </svg>
+                Edit HTML
+              </button>
+            </label>
+            <div id="preview-email-content" style="border: 1px solid var(--gray-200); border-radius: 8px; padding: 16px; background: #f9fafb; max-height: 400px; overflow-y: auto;"></div>
+            <textarea id="preview-email-html" class="form-textarea" style="display: none; width: 100%; min-height: 400px; font-family: monospace; font-size: 12px;"></textarea>
+          </div>
+
+          <!-- Follow-up Note (if present) -->
+          <div class="form-group" id="preview-notes-section" style="margin-bottom: 20px; display: none;">
+            <label class="form-label" style="font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
+              <span>Follow-up Note</span>
+              <label style="font-size: 13px; color: var(--gray-600); font-weight: normal;">
+                <input type="checkbox" id="preview-include-note" checked style="margin-right: 6px;">
+                Include in email body
+              </label>
+            </label>
+            <textarea id="preview-notes" class="form-textarea" rows="3" style="width: 100%;"></textarea>
+          </div>
+
+          <!-- Warning for bulk sends -->
+          <div id="preview-bulk-warning" style="display: none; margin-top: 16px; padding: 12px; background: #fff8e1; border-left: 4px solid #f59e0b; border-radius: 4px; font-size: 13px; color: #92400e;">
+            <strong>⚠️ Bulk Send:</strong> Changes will apply to all <span id="preview-bulk-count">0</span> recipients. Personalization variables like candidate names will be replaced for each recipient.
+          </div>
         </div>
       </div>
     </div>
@@ -1954,9 +1994,9 @@ function populateJobSelects(jobs) {
   }
 
   // Reset interview & edit selects
-  if (interviewSelect) interviewSelect.innerHTML = '<option value="">Select a job role.</option>';
-  if (editSelect) editSelect.innerHTML = '<option value="">Select a job to edit.</option>';
-  if (followupJobSelect) followupJobSelect.innerHTML = '<option value="">All jobs</option>';
+  if (interviewSelect) interviewSelect.innerHTML = '<option value="">Select a Course </option>';
+  if (editSelect) editSelect.innerHTML = '<option value="">Select a course to edit.</option>';
+  if (followupJobSelect) followupJobSelect.innerHTML = '<option value="">All course</option>';
 
 
   // Populate both selects using optgroups; clone nodes for editSelect
@@ -2025,13 +2065,13 @@ function populateJobSelects(jobs) {
   return `
     <div style="font-family: 'Inter', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
       <div style="background: #000000; padding: 48px 32px; text-align: center;">
-        <img src="https://static.wixstatic.com/media/52c648_733d5bfa02f442768d97cea6dff4809a~mv2.png" alt="Caprae Capital" style="max-width: 250px; height: auto; margin: 0 auto;">
-        <p style="color: #fbbf24; margin: 16px 0 0 0; font-size: 16px; font-weight: 600; letter-spacing: 0.5px;">INTERVIEWPRO</p>
+        <img src="https://christuniversity.in/images/christ-emblem.png" alt="Caprae Capital" style="max-width: 250px; height: auto; margin: 0 auto;">
+        <p style="color: #fbbf24; margin: 16px 0 0 0; font-size: 16px; font-weight: 600; letter-spacing: 0.5px;">iChristite</p>
       </div>
       <div style="padding: 48px 40px; background: #ffffff;">
         <h2 style="color: #000000; margin: 0 0 24px 0; font-size: 28px; font-weight: 700;">Hello ${escapeHtml(name)},</h2>
         <p style="color: #374151; font-size: 16px; line-height: 1.8; margin: 0 0 20px 0;">
-          We're excited to invite you to complete your interview for the <strong>${r}</strong> position at Caprae Capital.
+          We're excited to invite you to complete your interview for the <strong>${r}</strong> Course at Christ University.
         </p>
         <p style="color: #374151; font-size: 16px; line-height: 1.8; margin: 0 0 32px 0;">
           This is an important step in our selection process, and we look forward to learning more about you.
@@ -2047,12 +2087,12 @@ function populateJobSelects(jobs) {
         </div>
         <p style="color: #6b7280; font-size: 14px; line-height: 1.6; margin: 24px 0 0 0;">
           Best regards,<br>
-          <strong style="color: #000000;">The Caprae Capital Team</strong>
+          <strong style="color: #000000;">Christ University Team</strong>
         </p>
       </div>
       <div style="background: #000000; padding: 32px 40px; text-align: center;">
         <p style="color: rgba(255,255,255,0.7); font-size: 13px; margin: 0;">
-          © ${new Date().getFullYear()} Caprae Capital. All rights reserved.
+          © ${new Date().getFullYear()} Christ University. All rights reserved.
         </p>
       </div>
     </div>`.trim();
@@ -2062,7 +2102,7 @@ function populateJobSelects(jobs) {
       return `
         <div style="font-family: 'Inter', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
           <div style="background: #000000; padding: 48px 32px; text-align: center;">
-            <img src="https://www.capraecapital.com/wp-content/uploads/2024/01/caprae_logo_white-1024x329.png" alt="Caprae Capital" style="max-width: 250px; height: auto; margin: 0 auto;">
+            <img src="https://christuniversity.in/images/christ-emblem.png" alt="Caprae Capital" style="max-width: 250px; height: auto; margin: 0 auto;">
           </div>
           <div style="padding: 48px 40px; background: #ffffff;">
             <h2 style="color: #000000; margin: 0 0 24px 0; font-size: 28px; font-weight: 700;">Hello ${escapeHtml(name)},</h2>
@@ -2071,12 +2111,12 @@ function populateJobSelects(jobs) {
             </div>
             <p style="color: #6b7280; font-size: 14px; line-height: 1.6; margin: 32px 0 0 0;">
               Best regards,<br>
-              <strong style="color: #000000;">The Caprae Capital Team</strong>
+              <strong style="color: #000000;">Christ University Team</strong>
             </p>
           </div>
           <div style="background: #000000; padding: 32px 40px; text-align: center;">
             <p style="color: rgba(255,255,255,0.7); font-size: 13px; margin: 0;">
-              © ${new Date().getFullYear()} Caprae Capital. All rights reserved.
+              © ${new Date().getFullYear()} Christ University. All rights reserved.
             </p>
           </div>
         </div>
@@ -2085,22 +2125,104 @@ function populateJobSelects(jobs) {
 
     
 
-    function showEmailPreview(emailHtml, onConfirm) {
+    function showEmailPreview(emailHtml, onConfirm, options = {}) {
   const modal = document.getElementById("email-preview-modal");
-  const content = document.getElementById("preview-email-content");
-  
-  content.innerHTML = emailHtml;
+  const contentDiv = document.getElementById("preview-email-content");
+  const htmlTextarea = document.getElementById("preview-email-html");
+  const subjectInput = document.getElementById("preview-subject");
+  const notesTextarea = document.getElementById("preview-notes");
+  const notesSection = document.getElementById("preview-notes-section");
+  const includeNoteCheckbox = document.getElementById("preview-include-note");
+  const recipientCount = document.getElementById("preview-recipient-count");
+  const bulkWarning = document.getElementById("preview-bulk-warning");
+  const bulkCount = document.getElementById("preview-bulk-count");
+  const toggleEditBtn = document.getElementById("toggle-edit-mode");
+
+  // Set initial values
+  subjectInput.value = options.subject || '';
+  contentDiv.innerHTML = emailHtml;
+  htmlTextarea.value = emailHtml;
+
+  // Handle notes
+  if (options.notes) {
+    notesSection.style.display = 'block';
+    notesTextarea.value = options.notes;
+    includeNoteCheckbox.checked = options.includeNoteInBody !== false;
+  } else {
+    notesSection.style.display = 'none';
+  }
+
+  // Handle bulk send indicator
+  if (options.recipientCount && options.recipientCount > 1) {
+    recipientCount.textContent = `Sending to ${options.recipientCount} recipients`;
+    recipientCount.style.display = 'block';
+    bulkWarning.style.display = 'block';
+    bulkCount.textContent = options.recipientCount;
+  } else {
+    recipientCount.style.display = 'none';
+    bulkWarning.style.display = 'none';
+  }
+
   modal.classList.remove("hidden");
+
+  // Toggle between preview and HTML edit mode
+  let isEditMode = false;
+  toggleEditBtn.onclick = () => {
+    isEditMode = !isEditMode;
+    if (isEditMode) {
+      contentDiv.style.display = 'none';
+      htmlTextarea.style.display = 'block';
+      toggleEditBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:middle;margin-right:4px;fill:currentColor">
+        <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"></path>
+      </svg>Preview`;
+    } else {
+      // Update preview from HTML
+      contentDiv.innerHTML = htmlTextarea.value;
+      contentDiv.style.display = 'block';
+      htmlTextarea.style.display = 'none';
+      toggleEditBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:middle;margin-right:4px;fill:currentColor">
+        <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"></path>
+      </svg>Edit HTML`;
+    }
+  };
 
   // Close button
   document.getElementById("close-preview").onclick = () => {
     modal.classList.add("hidden");
+    // Reset to preview mode
+    if (isEditMode) {
+      isEditMode = false;
+      contentDiv.style.display = 'block';
+      htmlTextarea.style.display = 'none';
+      toggleEditBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:middle;margin-right:4px;fill:currentColor">
+        <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"></path>
+      </svg>Edit HTML`;
+    }
   };
 
   // Confirm send button
   document.getElementById("confirm-send").onclick = () => {
+    // If in edit mode, use HTML from textarea, otherwise from div
+    const finalHtml = isEditMode ? htmlTextarea.value : contentDiv.innerHTML;
+    const editedData = {
+      subject: subjectInput.value,
+      html: finalHtml,
+      notes: notesTextarea.value,
+      includeNoteInBody: includeNoteCheckbox.checked
+    };
+
     modal.classList.add("hidden");
-    onConfirm();
+    onConfirm(editedData);
+
+    // Reset to preview mode
+    if (isEditMode) {
+      isEditMode = false;
+      contentDiv.style.display = 'block';
+      htmlTextarea.style.display = 'none';
+      toggleEditBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:middle;margin-right:4px;fill:currentColor">
+        <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"></path>
+      </svg>Edit HTML`;
+    }
   };
 }
 
@@ -3045,10 +3167,10 @@ function isCandidateTokenValid(t) {
   return s.length >= 8 && /^[A-Za-z0-9_\-]+$/.test(s);
 }
 
-// Improved bulk-send handler
+// Improved bulk-send handler with preview
 document.getElementById('fu-send')?.addEventListener('click', async () => {
   const SEND_BTN = document.getElementById('fu-send');
-  const authToken = localStorage.getItem('auth_token') || localStorage.getItem('auth_Token'); 
+  const authToken = localStorage.getItem('auth_token') || localStorage.getItem('auth_Token');
   if (!authToken) {
     showNotification('Not authenticated. Please log in.', 'error');
     return;
@@ -3090,121 +3212,178 @@ document.getElementById('fu-send')?.addEventListener('click', async () => {
     return;
   }
 
-  // UI: disable button + show progress
+  // Get the first valid candidate for preview
+  const firstCandidate = selectedRows[0].row;
+  const notes = (document.getElementById('fu-notes')?.value || '').trim();
+  const includeNoteInBody = !!document.getElementById('fu-include-note')?.checked;
+
+  // Fetch preview for first candidate
   SEND_BTN.disabled = true;
   const origText = SEND_BTN.innerHTML;
-  let idx = 0;
-  SEND_BTN.innerHTML = `Sending 0/${selectedRows.length}...`;
+  SEND_BTN.innerHTML = 'Loading preview...';
 
-  // concurrency limiter (simple)
-  const CONCURRENCY = 5;
-  const queue = selectedRows.slice();
-  const summary = { sent: 0, skipped: 0, failed: 0, details: [] };
+  try {
+    const link = `${location.origin}/candidate.html?token=${encodeURIComponent(String(firstCandidate.token).trim())}`;
+    const previewBody = {
+      to: firstCandidate.candidateEmail || firstCandidate.email,
+      name: firstCandidate.candidateName || firstCandidate.name || '',
+      link,
+      role: (firstCandidate.job && (firstCandidate.job.role || firstCandidate.job.title)) || firstCandidate.role || '',
+      status: firstCandidate.status,
+      followUpType: chosenType === 'auto' ? undefined : chosenType,
+      expiresAt: firstCandidate.expiresAt,
+      startedAt: firstCandidate.startedAt,
+      completedAt: firstCandidate.completedAt,
+      notes,
+      includeNoteInBody
+    };
 
-  async function worker() {
-    while (queue.length) {
-      const { row: iv } = queue.shift();
-      idx++;
-      SEND_BTN.innerHTML = `Sending ${idx}/${selectedRows.length}...`;
+    const previewResp = await fetch('/api/email/preview-status', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${authToken}`
+      },
+      body: JSON.stringify(previewBody)
+    });
 
-      // validate
-      const email = iv.candidateEmail || iv.email || iv.to;
-      if (!isValidEmail(email)) {
-        summary.skipped++;
-        summary.details.push({ email: email || '(missing)', reason: 'invalid email' });
-        continue;
-      }
-      if (!isCandidateTokenValidLocal(iv.token)) {
-        summary.skipped++;
-        summary.details.push({ email, reason: 'missing/invalid candidate token' });
-        continue;
-      }
+    SEND_BTN.innerHTML = origText;
+    SEND_BTN.disabled = false;
 
-      const notes = (document.getElementById('fu-notes')?.value || '').trim();
-      const includeNoteInBody = !!document.getElementById('fu-include-note')?.checked;
-
-      // build body
-      const link = `${location.origin}/candidate.html?token=${encodeURIComponent(String(iv.token).trim())}`;
-      const body = {
-        to: email,
-        name: iv.candidateName || iv.name || '',
-        link,
-        role: (iv.job && (iv.job.role || iv.job.title)) || iv.role || '',
-        status: iv.status,
-        followUpType: chosenType === 'auto' ? undefined : chosenType,
-        expiresAt: iv.expiresAt,
-        startedAt: iv.startedAt,
-        completedAt: iv.completedAt,
-        notes,                    // <-- include the note text
-        includeNoteInBody         // <-- control whether to embed it
-      };
-
-      // request with timeout + optional retry (1 retry)
-      const makeRequest = async () => {
-        const controller = new AbortController();
-        const timeoutMs = 15000;
-        const id = setTimeout(() => controller.abort(), timeoutMs);
-        try {
-          const r = await fetch('/api/email/send-status', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${authToken}`
-            },
-            body: JSON.stringify(body),
-            signal: controller.signal
-          });
-          clearTimeout(id);
-
-          let data;
-          try { data = await r.json(); } catch (e) { data = { text: await r.text().catch(()=>'' ) }; }
-
-          if (!r.ok) {
-            throw new Error(data?.error || data?.message || `HTTP ${r.status}`);
-          }
-          return { success: true, data };
-        } catch (err) {
-          clearTimeout(id);
-          return { success: false, error: err };
-        }
-      };
-
-      // try + 1 retry on transient errors
-      let res = await makeRequest();
-      if (!res.success) {
-        // optional small backoff then retry once
-        await new Promise(s => setTimeout(s, 600));
-        res = await makeRequest();
-      }
-
-      if (res.success) {
-        summary.sent++;
-        // Do not log tokens in detail — sanitize
-        summary.details.push({ email, ok: res.data });
-      } else {
-        summary.failed++;
-        summary.details.push({ email, error: String(res.error) });
-      }
+    if (!previewResp.ok) {
+      const errorData = await previewResp.json().catch(() => ({}));
+      showNotification(`Preview failed: ${errorData.error || previewResp.statusText}`, 'error');
+      return;
     }
+
+    const previewData = await previewResp.json();
+
+    // Show preview modal
+    showEmailPreview(previewData.preview.html, async (editedData) => {
+      // User confirmed - now send to all selected candidates
+      SEND_BTN.disabled = true;
+      let idx = 0;
+      SEND_BTN.innerHTML = `Sending 0/${selectedRows.length}...`;
+
+      const CONCURRENCY = 5;
+      const queue = selectedRows.slice();
+      const summary = { sent: 0, skipped: 0, failed: 0, details: [] };
+
+      async function worker(editedSubject, editedHtml, editedNotes, editedIncludeNote) {
+        while (queue.length) {
+          const { row: iv } = queue.shift();
+          idx++;
+          SEND_BTN.innerHTML = `Sending ${idx}/${selectedRows.length}...`;
+
+          // validate
+          const email = iv.candidateEmail || iv.email || iv.to;
+          if (!isValidEmail(email)) {
+            summary.skipped++;
+            summary.details.push({ email: email || '(missing)', reason: 'invalid email' });
+            continue;
+          }
+          if (!isCandidateTokenValidLocal(iv.token)) {
+            summary.skipped++;
+            summary.details.push({ email, reason: 'missing/invalid candidate token' });
+            continue;
+          }
+
+          // build body with edited content
+          const link = `${location.origin}/candidate.html?token=${encodeURIComponent(String(iv.token).trim())}`;
+          const body = {
+            to: email,
+            name: iv.candidateName || iv.name || '',
+            link,
+            role: (iv.job && (iv.job.role || iv.job.title)) || iv.role || '',
+            status: iv.status,
+            followUpType: chosenType === 'auto' ? undefined : chosenType,
+            expiresAt: iv.expiresAt,
+            startedAt: iv.startedAt,
+            completedAt: iv.completedAt,
+            notes: editedNotes,
+            includeNoteInBody: editedIncludeNote,
+            customSubject: editedSubject,
+            customHtml: editedHtml
+          };
+
+          // request with timeout + optional retry (1 retry)
+          const makeRequest = async () => {
+            const controller = new AbortController();
+            const timeoutMs = 15000;
+            const id = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+              const r = await fetch('/api/email/send-status', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${authToken}`
+                },
+                body: JSON.stringify(body),
+                signal: controller.signal
+              });
+              clearTimeout(id);
+
+              let data;
+              try { data = await r.json(); } catch (e) { data = { text: await r.text().catch(()=>'' ) }; }
+
+              if (!r.ok) {
+                throw new Error(data?.error || data?.message || `HTTP ${r.status}`);
+              }
+              return { success: true, data };
+            } catch (err) {
+              clearTimeout(id);
+              return { success: false, error: err };
+            }
+          };
+
+          // try + 1 retry on transient errors
+          let res = await makeRequest();
+          if (!res.success) {
+            // optional small backoff then retry once
+            await new Promise(s => setTimeout(s, 600));
+            res = await makeRequest();
+          }
+
+          if (res.success) {
+            summary.sent++;
+            // Do not log tokens in detail — sanitize
+            summary.details.push({ email, ok: res.data });
+          } else {
+            summary.failed++;
+            summary.details.push({ email, error: String(res.error) });
+          }
+        }
+      }
+
+      // start workers with edited data
+      const workers = Array.from({ length: Math.min(CONCURRENCY, selectedRows.length) }, () =>
+        worker(editedData.subject, editedData.html, editedData.notes, editedData.includeNoteInBody)
+      );
+      await Promise.all(workers);
+
+      // restore UI
+      SEND_BTN.disabled = false;
+      SEND_BTN.innerHTML = origText;
+
+      // show summary (and print details to console in sanitized form)
+      showNotification(`Bulk send complete — sent:${summary.sent} failed:${summary.failed} skipped:${summary.skipped}`, summary.failed ? 'error' : 'success');
+
+      // safe console output (no tokens)
+      console.groupCollapsed('[fu-send] summary details (sanitized)');
+      console.table(summary.details.map(d => ({ email: d.email, reason: d.reason || d.error || (d.ok ? 'ok' : '') })));
+      console.groupEnd();
+    }, {
+      subject: previewData.preview.subject,
+      notes: previewData.preview.notes,
+      includeNoteInBody: previewData.preview.includeNoteInBody,
+      recipientCount: selectedRows.length
+    });
+  } catch (error) {
+    SEND_BTN.disabled = false;
+    SEND_BTN.innerHTML = origText;
+    console.error('[fu-send] preview error:', error);
+    showNotification(`Failed to load preview: ${error.message || error}`, 'error');
   }
-
-  // start workers
-  const workers = Array.from({ length: Math.min(CONCURRENCY, selectedRows.length) }, () => worker());
-  await Promise.all(workers);
-
-  // restore UI
-  SEND_BTN.disabled = false;
-  SEND_BTN.innerHTML = origText;
-
-  // show summary (and print details to console in sanitized form)
-  showNotification(`Bulk send complete — sent:${summary.sent} failed:${summary.failed} skipped:${summary.skipped}`, summary.failed ? 'error' : 'success');
-
-  // safe console output (no tokens)
-  console.groupCollapsed('[fu-send] summary details (sanitized)');
-  console.table(summary.details.map(d => ({ email: d.email, reason: d.reason || d.error || (d.ok ? 'ok' : '') })));
-  console.groupEnd();
-
-  
 });
 
 
@@ -3769,7 +3948,7 @@ function openEmailForInterview(token) {
   document.getElementById('generic-name').value = iv.candidateName || '';
   document.getElementById('generic-email').value = iv.candidateEmail || '';
   document.getElementById('generic-subject').value =
-    `Follow-up: ${iv?.job?.title || iv?.role || 'Interview'} at Caprae Capital`;
+    `Follow-up: ${iv?.job?.title || iv?.role || 'Interview'} at Christ University`;
   document.getElementById('generic-message').value =
     `Hi ${iv.candidateName || ''},\n\nJust a quick follow-up regarding your interview.\n\nYou can continue here: ${BASEURL}candidate.html?token=${encodeURIComponent(token)}\n\nThanks.`;
 
@@ -4402,17 +4581,17 @@ document.getElementById("send-email-btn").addEventListener("click", async functi
       console.warn("send-email: could not parse link to extract token", err);
     }
 
-    const subject = `Interview Invitation: ${computedRole} at Caprae Capital`;
+    const subject = `Interview Invitation: ${computedRole} at Christ University`;
     const html = generateEmailTemplate(name, link, computedRole);
 
     const text = [
       `Hello ${name},`,
       ``,
-      `You're invited to complete your interview for the ${computedRole} position at Caprae Capital.`,
+      `You're invited to complete your interview for the ${computedRole} course at Christ University.`,
       `Start here: ${link}`,
       ``,
       `Best regards,`,
-      `The Caprae Capital Team`
+      `Christ University Team`
     ].join("\n");
 
     const auth = localStorage.getItem("auth_token") || localStorage.getItem("authToken") || localStorage.getItem("authtoken");
@@ -4544,8 +4723,8 @@ bulkBtn.addEventListener('click', function() {
       }
 
       const emailHtml = generateGenericEmailTemplate(name, subject, message);
-      
-      showEmailPreview(emailHtml, async () => {
+
+      showEmailPreview(emailHtml, async (editedData) => {
         try {
           const token = localStorage.getItem('auth_token');
           const response = await fetch('/api/email/send-email', {
@@ -4556,8 +4735,8 @@ bulkBtn.addEventListener('click', function() {
             },
             body: JSON.stringify({
               to: email,
-              subject: subject,
-              html: emailHtml
+              subject: editedData.subject,
+              html: editedData.html
             })
           });
 
@@ -4573,6 +4752,9 @@ bulkBtn.addEventListener('click', function() {
         } catch (error) {
           showNotification('Error sending email', 'error');
         }
+      }, {
+        subject: subject,
+        recipientCount: 1
       });
     });
 

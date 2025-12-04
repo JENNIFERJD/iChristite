@@ -147,7 +147,7 @@ export function generateEmailTemplate(name, link, jobRole) {
     <div style="font-family: 'Inter', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
       <div style="background: #000000; padding: 48px 32px; text-align: center;">
         <img src='https://i.postimg.cc/yNJDsbkX/Screenshot-2025-09-12-172843.png' alt="Caprae Capital" style="max-width: 250px; height: auto; margin: 0 auto;">
-        <p style="color: #fbbf24; margin: 16px 0 0 0; font-size: 16px; font-weight: 600; letter-spacing: 0.5px;">INTERVIEWPRO</p>
+        <p style="color: #fbbf24; margin: 16px 0 0 0; font-size: 16px; font-weight: 600; letter-spacing: 0.5px;">iChristite</p>
       </div>
       <div style="padding: 48px 40px; background: #ffffff;">
         <h2 style="color: #000000; margin: 0 0 24px 0; font-size: 28px; font-weight: 700;">Hello ${escapeHtml(name)},</h2>
@@ -534,6 +534,8 @@ router.post('/send-status', authenticate, async (req, res) => {
       buttonLabelOverride,
       notes,                    // <-- NEW: optional note text from client
       includeNoteInBody,        // <-- NEW: optional boolean from client
+      customSubject,            // <-- NEW: custom subject override
+      customHtml,               // <-- NEW: custom HTML override
       headers: extraHeaders
     } = req.body;
 
@@ -639,26 +641,40 @@ router.post('/send-status', authenticate, async (req, res) => {
       return res.status(400).json({ error: 'Notes too long (max 3000 characters)' });
     }
 
-    // send the email
-    const result = await sendStatusEmail({
-      to,
-      name,
-      link: finalLink,
-      role,
-      employmentType,
-      companyName,
-      productName,
-      status: finalStatus,
-      followUpType: computedFup,
-      expiresAt: finalExpires,
-      startedAt: finalStarted,
-      completedAt: finalCompleted,
-      contactEmail: contactEmail || process.env.SUPPORT_EMAIL,
-      buttonLabelOverride,
-      notes: normalizedNotes,             // safe default
-      includeNoteInBody: includeNoteInBody === undefined ? true : Boolean(includeNoteInBody),
-      headers: extraHeaders
-    });
+    // send the email with optional custom overrides
+    let result;
+    if (customSubject && customHtml) {
+      // Use custom subject and HTML directly without regenerating
+      result = await transporter.sendMail({
+        from: `"InterviewPro" <${process.env.EMAIL_USER}>`,
+        to,
+        subject: customSubject,
+        html: customHtml,
+        text: customHtml.replace(/<[^>]*>/g, ''), // Simple HTML to text conversion
+        headers: extraHeaders || {}
+      });
+    } else {
+      // Generate email using template
+      result = await sendStatusEmail({
+        to,
+        name,
+        link: finalLink,
+        role,
+        employmentType,
+        companyName,
+        productName,
+        status: finalStatus,
+        followUpType: computedFup,
+        expiresAt: finalExpires,
+        startedAt: finalStarted,
+        completedAt: finalCompleted,
+        contactEmail: contactEmail || process.env.SUPPORT_EMAIL,
+        buttonLabelOverride,
+        notes: normalizedNotes,             // safe default
+        includeNoteInBody: includeNoteInBody === undefined ? true : Boolean(includeNoteInBody),
+        headers: extraHeaders
+      });
+    }
 
     // success response includes interview id (if found) and email send result
     return res.json({
@@ -680,6 +696,160 @@ router.post('/send-status', authenticate, async (req, res) => {
 });
 
 
+// Preview status email without sending
+router.post('/preview-status', authenticate, async (req, res) => {
+  try {
+    const {
+      to,
+      name,
+      link: providedLink,
+      role,
+      employmentType,
+      companyName,
+      productName,
+      status: providedStatus,
+      followUpType: providedFup,
+      expiresAt: providedExpiresAt,
+      startedAt: providedStartedAt,
+      completedAt: providedCompletedAt,
+      contactEmail,
+      buttonLabelOverride,
+      notes,
+      includeNoteInBody
+    } = req.body;
+
+    if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(to))) {
+      return res.status(400).json({ error: 'Valid recipient email (to) is required' });
+    }
+
+    let finalLink = providedLink;
+    let finalStatus = providedStatus;
+    let finalExpires = providedExpiresAt;
+    let finalStarted = providedStartedAt;
+    let finalCompleted = providedCompletedAt;
+    let computedFup = providedFup;
+
+    const statusCandidates = ['PENDING', 'IN_PROGRESS', 'COMPLETED', 'EXPIRED', 'REJECTED', 'SELECTED'];
+
+    let matchedInterview = null;
+    const emailKey = String(to).toLowerCase().trim();
+
+    if (!finalLink || !finalStatus || !computedFup) {
+      if (providedStatus) {
+        matchedInterview = await prisma.interview.findFirst({
+          where: {
+            candidateEmail: emailKey,
+            status: providedStatus
+          },
+          orderBy: { createdAt: 'desc' }
+        });
+
+        if (!matchedInterview) {
+          matchedInterview = await prisma.interview.findFirst({
+            where: {
+              candidateEmail: emailKey,
+              status: { in: statusCandidates }
+            },
+            orderBy: { createdAt: 'desc' }
+          });
+        }
+      } else {
+        matchedInterview = await prisma.interview.findFirst({
+          where: {
+            candidateEmail: emailKey,
+            status: { in: statusCandidates }
+          },
+          orderBy: { createdAt: 'desc' }
+        });
+      }
+
+      if (!matchedInterview) {
+        matchedInterview = await prisma.interview.findFirst({
+          where: { candidateEmail: emailKey },
+          orderBy: { createdAt: 'desc' }
+        });
+      }
+
+      if (!matchedInterview) {
+        return res.status(404).json({
+          error: 'No interview found for this email',
+          triedStatuses: statusCandidates
+        });
+      }
+
+      if (!matchedInterview.token) {
+        return res.status(400).json({ error: 'Found interview but it has no token' });
+      }
+
+      finalLink = finalLink || `${process.env.FRONTEND_URL || 'http://localhost:8080'}/candidate.html?token=${encodeURIComponent(matchedInterview.token)}`;
+      finalStatus = finalStatus || matchedInterview.status;
+      finalExpires = finalExpires || matchedInterview.expiresAt;
+      finalStarted = finalStarted || matchedInterview.startedAt;
+      finalCompleted = finalCompleted || matchedInterview.completedAt;
+
+      if (!computedFup) {
+        try {
+          computedFup = (typeof computeFollowUpType === 'function')
+            ? computeFollowUpType(matchedInterview) || 'invite'
+            : 'invite';
+        } catch (e) {
+          console.warn('[preview-status] computeFollowUpType failed, defaulting to "invite":', e);
+          computedFup = 'invite';
+        }
+      }
+    }
+
+    const normalizedNotes = typeof notes === 'string' ? notes.trim() : null;
+
+    if (normalizedNotes && normalizedNotes.length > 3000) {
+      return res.status(400).json({ error: 'Notes too long (max 3000 characters)' });
+    }
+
+    // Generate the email preview without sending
+    const emailData = generateStatusEmail({
+      name,
+      link: finalLink,
+      role,
+      employmentType,
+      companyName,
+      productName,
+      status: finalStatus,
+      followUpType: computedFup,
+      expiresAt: finalExpires,
+      startedAt: finalStarted,
+      completedAt: finalCompleted,
+      contactEmail: contactEmail || process.env.SUPPORT_EMAIL,
+      buttonLabelOverride,
+      notes: normalizedNotes,
+      includeNoteInBody: includeNoteInBody === undefined ? true : Boolean(includeNoteInBody)
+    });
+
+    return res.json({
+      success: true,
+      preview: {
+        subject: emailData.subject,
+        html: emailData.html,
+        text: emailData.text,
+        to,
+        name,
+        role,
+        status: finalStatus,
+        followUpType: computedFup,
+        notes: normalizedNotes,
+        includeNoteInBody: emailData.noteEmbeddedInHtml
+      },
+      interviewId: matchedInterview ? matchedInterview.id : null
+    });
+  } catch (err) {
+    console.error('Failed to preview status email:', err);
+    const payload = {
+      error: 'Failed to generate preview',
+      details: String(err?.message || err)
+    };
+    if (process.env.NODE_ENV !== 'production' && err?.stack) payload.stack = err.stack;
+    return res.status(500).json(payload);
+  }
+});
 
 
 /**
